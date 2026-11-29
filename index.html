@@ -1099,6 +1099,8 @@ const STATUTS = [
 const stClass = st => (STATUTS.find(([n]) => n === st) || [null, 's-nouveau'])[1];
 const stLabel = st => st || 'Nouveau';
 let oFilter = 'all', oQuery = '', oCur = null, oPick = { statut: '', tentative: '' };
+// Numéro marocain lisible : +212 06… / 2126… / 6… → 06XXXXXXXX (10 chiffres, accepté par SENDIT)
+const telLocal = t => { const d = String(t || '').replace(/\D/g, ''); return d.length >= 9 ? '0' + d.slice(-9) : String(t || ''); };
 const waLink = (o, txt) => `https://wa.me/${o.wa}?text=${encodeURIComponent(txt)}`;
 const msgLivraison = o => `السلام لالة ${o.nom} 🌸 معاك سلمى من Guvae.\nالليفرور غادي يتصل بك اليوم إن شاء الله باش يوصّل ليك الطلبية ديالك 👜🤍\n\nمعلومات الطلب:\n• العنوان: ${o.adresse}\n• اللون: ${o.couleur}\n• المجموع: ${o.prix} DH (التوصيل بالمجان)\n\nشكراً على ثقتك فينا 🙏`;
 const msgFeedback = o => `السلام لالة ${o.nom} 🌸 معاك سلمى من Guvae.\nنتمناو يكون الساك عجبك 👜\nعافاك عطينا رأيك فيه، وإلا قدرتي صيفطي لينا تصويرة بيه 📸\nالرأي ديالك كيهمنا بزاف، شكراً على ثقتك فينا 🙏`;
@@ -1153,7 +1155,7 @@ const pingSheet = () => callScript();
 function openOrder(o) {
   oCur = o; oPick = { statut: stLabel(o.statut), tentative: String(o.tentative || '') };
   $('oName').textContent = o.nom || 'Commande';
-  $('oDetails').innerHTML = [['Téléphone', o.tel], ['Ville', o.senditVille || o.ville], ['Adresse', o.adresse], ['Couleur', o.couleur], ['Prix', o.prix ? fmt(o.prix) + ' DH' : ''], ['Date', o.date], ['Colis SENDIT', o.senditCode]]
+  $('oDetails').innerHTML = [['Téléphone', telLocal(o.tel)], ['Ville', o.senditVille || o.ville], ['Adresse', o.adresse], ['Couleur', o.couleur], ['Prix', o.prix ? fmt(o.prix) + ' DH' : ''], ['Date', o.date], ['Colis SENDIT', o.senditCode]]
     .filter(([, v]) => v).map(([k, v]) => `<div><span>${k}</span><span>${esc(v)}</span></div>`).join('');
   drawOrderPick();
   $('oErr').textContent = '';
@@ -1208,7 +1210,7 @@ function setVille(v) {
 function openKolis(o, pick) {
   kOrder = o; kPick = pick;
   $('kName').textContent = o.nom || 'Commande';
-  $('kAdr').value = o.adresse || ''; $('kTel').value = o.tel || ''; $('kMt').value = o.prix != null ? String(o.prix) : '';
+  $('kAdr').value = o.adresse || ''; $('kTel').value = telLocal(o.tel); $('kMt').value = o.prix != null ? String(o.prix) : '';
   $('kNote').value = o.couleur ? 'Sac ' + o.couleur : ''; $('kTry').checked = true;
   $('kVilleQ').value = ''; $('kErr').textContent = '';
   setVille(villeMatch(o.ville)); drawVilles();
