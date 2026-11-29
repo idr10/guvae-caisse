@@ -11,3 +11,6 @@ export const firebaseConfig = {
 
 // Les utilisateurs se connectent avec leur nom : "oussama" → oussama@guvae.app
 export const EMAIL_DOMAIN = "guvae.app";
+
+// Script Google Sheets déployé en « Web app » : l'app l'appelle pour que la feuille soit mise à jour tout de suite
+export const SYNC_URL = "https://script.google.com/macros/s/AKfycbymtep2-LgyrVlBslqGWIvGCaS-Wx4ibEEYQ1ijywv4jeDNO7oli-ArjyAhxposjruaZg/exec";

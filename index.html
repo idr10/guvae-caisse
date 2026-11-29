@@ -612,7 +612,10 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
 <div class="toast" id="toast" role="status"></div>
 
 <script type="module">
-import { firebaseConfig, EMAIL_DOMAIN } from './config.js';
+import * as CFG from './config.js';
+// Import souple : un ancien config.js en cache (sans SYNC_URL) ne doit pas bloquer l'app
+const { firebaseConfig, EMAIL_DOMAIN } = CFG;
+const SYNC_URL = CFG.SYNC_URL || '';
 
 const $ = id => document.getElementById(id);
 const show = id => ['loading', 'noconfig', 'login', 'app'].forEach(x => $(x).classList.toggle('hidden', x !== id));
@@ -988,6 +991,14 @@ $('olist').onclick = e => {
   const c = e.target.closest('[data-oid]'); if (!c) return;
   const o = orders.find(x => x.id === c.dataset.oid); if (o) { haptic(); openOrder(o); }
 };
+// Demande au script de la feuille d'appliquer le changement tout de suite (sinon : dans la minute)
+async function pingSheet() {
+  if (!SYNC_URL || !me) return;
+  try {
+    const token = await me.getIdToken();
+    await fetch(SYNC_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ token }) });
+  } catch (e) { /* le déclencheur de chaque minute prendra le relais */ }
+}
 function openOrder(o) {
   oCur = o; oPick = { statut: stLabel(o.statut), tentative: String(o.tentative || '') };
   $('oName').textContent = o.nom || 'Commande';
@@ -1009,6 +1020,7 @@ $('oSave').onclick = () => {
   if (!oCur) return;
   if (oPick.statut === stLabel(oCur.statut) && oPick.tentative === String(oCur.tentative || '')) { closeOrder(); return; }
   F.updateDoc(F.doc(fs, 'orders', oCur.id), { statut: oPick.statut, tentative: oPick.tentative, appEdit: true, appEditAt: Date.now(), appEditBy: nameOf(me) })
+    .then(pingSheet)
     .catch(err => toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur d’enregistrement', false));
   haptic(); closeOrder(); toast('Statut mis à jour');
 };

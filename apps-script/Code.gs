@@ -42,6 +42,30 @@ function synchroniserTout() {
   synchroniser();
 }
 
+/* ---------------- Appel direct depuis l'application ----------------
+ * Quand on change un statut dans l'app, elle appelle cette adresse pour que la feuille
+ * soit mise à jour tout de suite (sinon le déclencheur de chaque minute s'en charge).
+ * On vérifie que l'appel vient bien d'un des 2 comptes autorisés.
+ */
+const API_KEY = 'AIzaSyDhLMbiFQ9OT58rVOhniWSu_robn2Gn2C0';   // clé web Firebase (publique)
+const AUTORISES = ['oussama@guvae.app', 'othman@guvae.app'];
+function doPost(e) {
+  try {
+    const corps = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (!corps.token) return json_({ ok: false });
+    const res = UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + API_KEY, {
+      method: 'post', contentType: 'application/json', payload: JSON.stringify({ idToken: corps.token }), muteHttpExceptions: true
+    });
+    const u = (JSON.parse(res.getContentText()).users || [])[0];
+    if (!u || AUTORISES.indexOf(u.email) < 0) return json_({ ok: false });
+    synchroniser();
+    return json_({ ok: true });
+  } catch (err) {
+    return json_({ ok: false, erreur: String(err) });
+  }
+}
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
 /* ---------------- Synchronisation ---------------- */
 function synchroniser() {
   const lock = LockService.getScriptLock();
