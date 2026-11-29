@@ -39,6 +39,7 @@ function onOpen() {
 
 /** Force un envoi complet de la feuille vers l'application. */
 function synchroniserTout() {
+  FORCER_APP = true;
   PropertiesService.getScriptProperties().deleteProperty('hash');
   synchroniser();
 }
@@ -59,6 +60,7 @@ function doPost(e) {
     });
     const u = (JSON.parse(res.getContentText()).users || [])[0];
     if (!u || AUTORISES.indexOf(u.email) < 0) return json_({ ok: false });
+    FORCER_APP = true;
     synchroniser();
     return json_({ ok: true });
   } catch (err) {
@@ -68,6 +70,7 @@ function doPost(e) {
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 /* ---------------- Synchronisation ---------------- */
+let FORCER_APP = false;   // true quand l'app demande une mise à jour immédiate
 function synchroniser() {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return;
@@ -78,7 +81,8 @@ function synchroniser() {
     let rows = lireLignes_(sh, COL);
 
     // 1) Application → feuille
-    const enAttente = requete_('appEdit', true);
+    // Les changements faits dans l'app arrivent tout de suite par doPost ; ici on ne vérifie que toutes les 5 min (économise le quota Google)
+    const enAttente = (FORCER_APP || new Date().getMinutes() % 5 === 0) ? requete_('appEdit', true) : [];
     if (enAttente.length) {
       const parId = {};
       rows.forEach(r => parId[r.id] = r);

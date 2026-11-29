@@ -105,14 +105,14 @@ function synchroniserSendit() {
       const couleur = ex && ex.couleurManuelle ? ex.couleur : (couleurDe(t9, quand) || (ex ? ex.couleur : ''));
       const statut = String(c.status || '');
       const champs = {
-        code: c.code, tel9: t9, statut, libelle: SENDIT_LIBELLES[statut] || statut,
+        code: c.code, tel9: t9, statut, libelle: libelleSendit_(statut),
         retour: String(c.status_return || ''), montant: Number(c.amount) || 0,
         ville: (c.district && c.district.ville) || '', derniereAction: String(c.last_action_at || ''), ts: quand || 0,
         couleur
       };
       // Colis déjà livrés au moment du comptage du stock : ils ne doivent pas être retirés une 2e fois
       if (!ex) champs.avant = premier && statut === 'DELIVERED';
-      champs.h = md5_(JSON.stringify([statut, champs.retour, couleur, champs.derniereAction, champs.montant]));
+      champs.h = md5_(JSON.stringify([statut, champs.libelle, champs.retour, couleur, champs.derniereAction, champs.montant]));
       if (ex && ex.h === champs.h) return;
       writes.push({ update: { name: docColis_(c.code), fields: versChamps_(champs) }, updateMask: { fieldPaths: Object.keys(champs) } });
     });
@@ -146,4 +146,30 @@ function dateSendit_(s) {
   const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/);
   if (m) return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime();
   const d = new Date(s); return isNaN(d) ? 0 : d.getTime();
+}
+
+/** Diagnostic : résumé des colis par statut et par couleur (sans données clients). */
+function resumeColis() {
+  const out = {}, sansCouleur = {};
+  let page = '', n = 0, avant = 0;
+  do {
+    const res = appel_('get', BASE + '/colis?pageSize=300&mask.fieldPaths=statut&mask.fieldPaths=couleur&mask.fieldPaths=avant' + (page ? '&pageToken=' + encodeURIComponent(page) : ''));
+    (res.documents || []).forEach(d => {
+      const f = depuisChamps_(d.fields || {}); n++; if (f.avant) avant++;
+      const k = (f.couleur || '(sans couleur)') + ' / ' + f.statut;
+      out[k] = (out[k] || 0) + 1;
+      if (!f.couleur) sansCouleur[f.statut] = (sansCouleur[f.statut] || 0) + 1;
+    });
+    page = res.nextPageToken || '';
+  } while (page);
+  Logger.log('Colis : ' + n + ' (dont ' + avant + ' livrés avant le comptage)');
+  Object.keys(out).sort().forEach(k => Logger.log(k + ' : ' + out[k]));
+  Logger.log('Sans couleur : ' + JSON.stringify(sansCouleur));
+}
+
+// SENDIT renvoie parfois les codes sans « _ » (ex. TOPICKUP au lieu de TO_PICKUP)
+function libelleSendit_(s) {
+  const k = String(s || '').toUpperCase().replace(/_/g, '');
+  const hit = Object.keys(SENDIT_LIBELLES).find(x => x.replace(/_/g, '') === k);
+  return hit ? SENDIT_LIBELLES[hit] : String(s || '');
 }

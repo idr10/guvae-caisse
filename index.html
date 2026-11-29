@@ -1130,7 +1130,12 @@ $('oSave').onclick = () => {
 
 // ---------- stock (colis SENDIT) ----------
 // Disponible = stock possédé − colis en cours ; un colis livré sort du stock ; annulé / refusé = retour au stock
-const EN_COURS = ['PENDING', 'TO_PREPARE', 'NEW_DESTINATION', 'TO_PICKUP', 'PICKEDUP', 'WAREHOUSE', 'TRANSIT', 'DISTRIBUTED', 'UNREACHABLE', 'POSTPONED', 'DELIVERING'];
+// SENDIT renvoie parfois les codes sans « _ » (TOPICKUP) : on compare sans les « _ »
+const stK = s => String(s || '').toUpperCase().replace(/_/g, '');
+const EN_COURS_K = ['PENDING', 'TOPREPARE', 'NEWDESTINATION', 'TOPICKUP', 'PICKEDUP', 'WAREHOUSE', 'TRANSIT', 'DISTRIBUTED', 'UNREACHABLE', 'POSTPONED', 'DELIVERING'];
+const enCours = c => EN_COURS_K.includes(stK(c.statut));
+const estLivre = c => stK(c.statut) === 'DELIVERED';
+const estRetour = c => ['CANCELED', 'REJECTED'].includes(stK(c.statut));
 const STOCK_BAS = 5;
 const SWATCH = { camel: '#c19a6b', beige: '#e7d6bb', noir: '#121216', marron: '#6b4423', blanc: '#ffffff', gris: '#9a9a9e', rose: '#e8a3b5', bordeaux: '#6d1a2b', vert: '#4f6b4c', bleu: '#33518a' };
 const swatchOf = c => SWATCH[norm(c).trim()] || '#cbbcad';
@@ -1153,16 +1158,16 @@ function stockData() {
   colis.forEach(c => {
     if (!c.couleur || !by[keyOf(c.couleur)]) return;
     const s = get(c.couleur);
-    if (c.statut === 'DELIVERED') { if (!c.avant) { s.vendu++; s.possede--; } }
-    else if (EN_COURS.includes(c.statut)) s.enCours++;
-    else if (c.statut === 'CANCELED' || c.statut === 'REJECTED') s.retours++;
+    if (estLivre(c)) { if (!c.avant) { s.vendu++; s.possede--; } }
+    else if (enCours(c)) s.enCours++;
+    else if (estRetour(c)) s.retours++;
   });
   Object.values(by).forEach(s => s.dispo = s.possede - s.enCours);
   return Object.values(by).sort((a, b) => b.possede - a.possede);
 }
 const colorsKnown = () => stockData().map(s => s.nom);
 function colisPill(c) {
-  const cls = c.statut === 'DELIVERED' ? 'livre' : (c.statut === 'CANCELED' || c.statut === 'REJECTED') ? 'retour' : 'attente';
+  const cls = estLivre(c) ? 'livre' : estRetour(c) ? 'retour' : 'attente';
   return `<span class="cpill ${cls}">${esc(c.libelle || c.statut)}</span>`;
 }
 function colisRow(c) {
@@ -1189,11 +1194,11 @@ function renderStock(anim) {
       <div class="trio"><div><b class="num">${x.possede}</b><span>Possédés</span></div><div><b class="num" style="color:#8a6a00">${x.enCours}</b><span>En cours</span></div><div><b class="num" style="color:var(--in)">${x.vendu}</b><span>Vendus</span></div></div></div>`;
   }).join('') : `<div class="card">${EMPTY('Pas encore de stock', 'Touchez « Ajouter » pour enregistrer vos sacs.')}</div>`;
   const known = new Set(data.map(x => keyOf(x.nom)));
-  const unknown = colis.filter(c => (EN_COURS.includes(c.statut) || (c.statut === 'DELIVERED' && !c.avant)) && (!c.couleur || !known.has(keyOf(c.couleur))))
+  const unknown = colis.filter(c => (enCours(c) || (estLivre(c) && !c.avant)) && (!c.couleur || !known.has(keyOf(c.couleur))))
     .sort((a, b) => (b.ts || 0) - (a.ts || 0));
   $('stkUnknownCard').classList.toggle('hidden', !unknown.length);
   $('stkUnknown').innerHTML = unknown.slice(0, 30).map(colisRow).join('');
-  const pend = colis.filter(c => EN_COURS.includes(c.statut)).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  const pend = colis.filter(enCours).sort((a, b) => (b.ts || 0) - (a.ts || 0));
   $('stkPendSub').textContent = pend.length ? `${pend.length} colis chez SENDIT, pas encore livrés` : 'Aucun colis en cours';
   $('stkPending').innerHTML = pend.length ? pend.slice(0, 60).map(colisRow).join('') : EMPTY('Aucun colis en cours', m ? 'Tout est livré ou retourné.' : 'Les colis apparaîtront quand SENDIT sera connecté.');
   $('stkMoves').innerHTML = moves.length ? moves.slice(0, 30).map(mv => `<div class="crow"><span class="swatch" style="background:${swatchOf(mv.couleur)}"></span>
