@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f2f1ef">
+<meta name="theme-color" content="#ffffff">
 <meta name="color-scheme" content="light only">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -23,7 +23,7 @@
    ========================================================= */
 :root{
   --font: Futura, "Futura PT", "futura-pt", "Jost", sans-serif;
-  --page:#f2f1ef; --card:#ffffff; --ink:#121216; --body:#2f3336; --muted:#7a7a7e; --line:#ececec; --tile:#f2f1ef; --input:#e3e3e3;
+  --page:#ffffff; --card:#ffffff; --ink:#121216; --body:#2f3336; --muted:#7a7a7e; --line:#ececec; --tile:#f2f1ef; --input:#e3e3e3;
   --accent:#b4693a; --accent-2:#d9a27c; --taupe:#cbbcad;
   --in:#1f8a4c; --in-2:#7fcf9f; --in-bg:rgba(31,138,76,.12); --out:#e03a3a; --out-2:#f4a3a3; --out-dk:#9e1f1f; --out-bg:rgba(224,58,58,.12); --danger:#e03a3a; --danger-bg:rgba(224,58,58,.12);
   --r-card:22px; --r-tile:14px; --gutter:16px; --gap:12px;
@@ -49,7 +49,7 @@ h1,h2,h3,p{margin:0}
 
 /* ---------- en-tête ---------- */
 header{position:sticky;top:0;z-index:10;isolation:isolate;display:flex;align-items:center;justify-content:space-between;
-  padding:calc(env(safe-area-inset-top) + 10px) var(--gutter) 10px;background:rgba(242,241,239,.86);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+  padding:calc(env(safe-area-inset-top) + 10px) var(--gutter) 10px;background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 .logo{height:22px;display:block}
 .wordmark{font-size:22px;letter-spacing:.02em;font-weight:400}
 .user{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:40px;padding:4px 12px 4px 4px;box-shadow:var(--shadow)}
@@ -356,22 +356,13 @@ nav svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.7;fill:none}
    Liquid Glass — surfaces translucides avec reflet
    ========================================================= */
 body{background:var(--page)}
-.bg{position:fixed;inset:-10%;z-index:-1;pointer-events:none;
-  background:
-    radial-gradient(38% 30% at 12% 8%, rgba(31,138,76,.30), transparent 70%),
-    radial-gradient(34% 28% at 92% 18%, rgba(180,105,58,.30), transparent 70%),
-    radial-gradient(40% 32% at 85% 78%, rgba(224,58,58,.16), transparent 70%),
-    radial-gradient(42% 34% at 8% 88%, rgba(203,188,173,.45), transparent 70%),
-    var(--page);
-  animation:drift 30s ease-in-out infinite alternate}
-@keyframes drift{to{transform:translate3d(-3%,2%,0) scale(1.05)}}
 .card,.seg,.user{position:relative}
 .glass,.card,.seg,.user,nav,.hero{isolation:isolate}
 .glass,.card,.seg,.user,nav{
   background:linear-gradient(135deg,rgba(255,255,255,.72),rgba(255,255,255,.42));
   -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
-  border:1px solid rgba(255,255,255,.7);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 1px rgba(255,255,255,.35),0 1px 2px rgba(18,18,22,.04),0 10px 30px rgba(18,18,22,.07)}
+  border:1px solid rgba(18,18,22,.06);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 1px 2px rgba(18,18,22,.04),0 8px 24px rgba(18,18,22,.06)}
 /* reflet spéculaire en haut à gauche */
 .card::before,.seg::before,nav::before,.hero::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
   z-index:-1;background:linear-gradient(160deg,rgba(255,255,255,.6) 0%,rgba(255,255,255,0) 42%)}
@@ -385,7 +376,7 @@ body{background:var(--page)}
 .btn.dark,.btn.green,.btn.red{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 22px rgba(18,18,22,.16)}
 .seg button.on,.type-seg button.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 4px 12px rgba(18,18,22,.18)}
 header{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
-header::after{content:"";position:absolute;inset:0 0 -18px;z-index:-1;background:linear-gradient(rgba(242,241,239,.94) 55%,rgba(242,241,239,0));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+header::after{content:"";position:absolute;inset:0 0 -18px;z-index:-1;background:linear-gradient(rgba(255,255,255,.94) 55%,rgba(255,255,255,0));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
   -webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
 nav{background:linear-gradient(135deg,rgba(255,255,255,.75),rgba(255,255,255,.45));border-radius:28px}
 nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,18,22,.8));box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 6px 16px rgba(18,18,22,.2)}
@@ -401,11 +392,9 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
   .glass,.card,.seg,.user,nav,.sheet,.btn.light{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
   .card::before,.seg::before,nav::before{display:none}
 }
-@media (prefers-reduced-motion: reduce){ .bg{animation:none} }
 </style>
 </head>
 <body>
-<div class="bg" aria-hidden="true"></div>
 
 <!-- ===== Chargement ===== -->
 <section id="loading" class="auth">
