@@ -174,3 +174,72 @@ function libelleSendit_(s) {
   const hit = Object.keys(SENDIT_LIBELLES).find(x => x.replace(/_/g, '') === k);
   return hit ? SENDIT_LIBELLES[hit] : String(s || '');
 }
+
+/* ---------------- Villes SENDIT (pour choisir la ville à la confirmation) ---------------- */
+/** Télécharge la liste des villes/quartiers SENDIT et la met dans l'app (meta/villes). */
+function chargerVilles() {
+  const pickup = Number(PropertiesService.getScriptProperties().getProperty('SENDIT_PICKUP') || 46);   // 46 = Casablanca
+  const liste = [];
+  for (let page = 1; page <= 300; page++) {
+    const res = senditGet_('/districts?page=' + page + '&pickup-district=' + pickup);
+    const lot = res.data || [];
+    lot.forEach(d => { if (d && d.id) liste.push([Number(d.id), String(d.name || d.ville || ''), String(d.ville || ''), Number(d.price) || 0]); });
+    if (!lot.length || page >= (res.last_page || 1)) break;
+  }
+  commit_([{ update: { name: 'projects/' + PROJECT + '/databases/(default)/documents/meta/villes',
+    fields: versChamps_({ liste: JSON.stringify(liste), total: liste.length, maj: Date.now() }) } }]);
+  Logger.log('Villes SENDIT : ' + liste.length);
+}
+
+/* ---------------- Création d'un colis SENDIT depuis l'app ---------------- */
+function creerColis_(corps, u) {
+  const id = String(corps.id || '');
+  if (!/^[\w-]{6,40}$/.test(id)) return { ok: false, erreur: 'Commande inconnue' };
+  const doc = appel_('get', BASE + '/orders/' + id);
+  const o = depuisChamps_(doc.fields || {});
+  if (o.senditCode) return { ok: true, code: o.senditCode, deja: true };          // jamais deux colis pour la même commande
+  const districtId = Number(corps.district_id);
+  if (!districtId) return { ok: false, erreur: 'Choisissez la ville' };
+  const tel = String(corps.phone || o.tel || '').replace(/\D/g, '').slice(-9);
+  if (tel.length !== 9) return { ok: false, erreur: 'Téléphone invalide' };
+  const montant = Number(corps.amount);
+  const p = PropertiesService.getScriptProperties();
+  const payload = {
+    pickup_district_id: Number(p.getProperty('SENDIT_PICKUP') || 46),
+    district_id: districtId,
+    name: String(corps.name || o.nom || '').slice(0, 100),
+    amount: isFinite(montant) && montant >= 0 ? montant : (Number(o.prix) || 0),
+    address: String(corps.address || o.adresse || '').slice(0, 250),
+    phone: '0' + tel,
+    comment: String(corps.comment || '').slice(0, 250),
+    reference: 'GUVAE',
+    allow_open: 1,
+    allow_try: corps.allow_try === false ? 0 : 1,
+    products_from_stock: 0,
+    products: String(corps.products || ('Sac ' + (o.couleur || ''))).trim().slice(0, 120),
+    option_exchange: 0
+  };
+  const r = UrlFetchApp.fetch(SENDIT + '/deliveries', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + senditJeton_(), Accept: 'application/json' },
+    payload: JSON.stringify(payload)
+  });
+  let j = {}; try { j = JSON.parse(r.getContentText() || '{}'); } catch (e) {}
+  const code = j && j.data && (j.data.code || (j.data.delivery && j.data.delivery.code));
+  if (r.getResponseCode() >= 300 || !j.success || !code) {
+    Logger.log('SENDIT création ' + r.getResponseCode() + ' : ' + r.getContentText().slice(0, 500));
+    const msg = (j && (j.message || (j.errors && JSON.stringify(j.errors)))) || ('Erreur SENDIT ' + r.getResponseCode());
+    return { ok: false, erreur: String(msg).slice(0, 200) };
+  }
+  const ville = String(corps.ville || '');
+  commit_([{ update: { name: 'projects/' + PROJECT + '/databases/(default)/documents/orders/' + id,
+    fields: versChamps_({ senditCode: code, senditVille: ville, senditAt: Date.now(), senditPar: String(u.email).split('@')[0] }) },
+    updateMask: { fieldPaths: ['senditCode', 'senditVille', 'senditAt', 'senditPar'] } }]);
+  // Ville écrite aussi dans la feuille (colonne « Ville »)
+  try {
+    const sh = SpreadsheetApp.getActive().getSheetByName(SHEET), COL = colonnes_(sh);
+    const row = lireLignes_(sh, COL).find(x => x.id === id);
+    if (row && COL.ville && ville) sh.getRange(row.ligne, COL.ville).setValue(ville);
+  } catch (e) { Logger.log('Ville feuille : ' + e); }
+  return { ok: true, code };
+}

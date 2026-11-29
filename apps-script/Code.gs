@@ -29,6 +29,7 @@ function installer() {
   ScriptApp.newTrigger('synchroniser').timeBased().everyMinutes(1).create();
   ScriptApp.newTrigger('synchroniser').forSpreadsheet(SpreadsheetApp.getActive()).onChange().create();
   ScriptApp.newTrigger('synchroniserSendit').timeBased().everyMinutes(5).create();   // colis SENDIT → stock
+  ScriptApp.newTrigger('chargerVilles').timeBased().everyDays(1).atHour(4).create();  // liste des villes SENDIT
   PropertiesService.getScriptProperties().deleteProperty('hash');
   synchroniser();
 }
@@ -68,6 +69,7 @@ function doPost(e) {
       return json_({ ok: true });
     }
     if (action === 'stock') { verifierStockBas_(); return json_({ ok: true }); }
+    if (action === 'colis') return json_(creerColis_(corps, u));   // confirmation → colis SENDIT
     FORCER_APP = true;
     synchroniser();
     return json_({ ok: true });

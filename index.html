@@ -337,6 +337,21 @@ nav svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.7;fill:none}
 .colors button.on{border-color:var(--ink);background:#fff}
 .colors .swatch{width:24px;height:24px}
 
+/* ---------- envoi SENDIT ---------- */
+.sbadge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:#7a4b00;background:#fff3c4;padding:2px 8px;border-radius:40px}
+.ville-sel{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:14px;background:var(--in-bg);color:var(--in);font-weight:600;font-size:14px;margin-top:8px}
+.ville-sel button{color:var(--in);text-decoration:underline;font-size:12px}
+.vlist{max-height:210px;overflow:auto;margin-top:8px;border:1px solid var(--input);border-radius:14px;-webkit-overflow-scrolling:touch}
+.vlist button{display:flex;justify-content:space-between;gap:10px;width:100%;padding:11px 14px;text-align:left;border-bottom:1px solid rgba(18,18,22,.06);font-size:14px}
+.vlist button:last-child{border-bottom:0}
+.vlist button:active{background:var(--tile)}
+.vlist small{color:var(--muted);font-size:12px;white-space:nowrap}
+.ksheet{max-height:92vh;overflow:auto}
+.krow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kcheck{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:14px}
+.kcheck input{width:20px;height:20px;accent-color:var(--ink)}
+.linkbtn{display:block;width:100%;text-align:center;margin-top:12px;font-size:13px;color:var(--muted);text-decoration:underline}
+
 /* ---------- taux ---------- */
 .rate .bar{margin:8px 0 6px}
 .rate b{font-size:26px}
@@ -684,6 +699,32 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
   <button class="btn dark block press" id="cSave">Enregistrer</button>
 </div>
 
+<!-- ===== Confirmer → colis SENDIT ===== -->
+<div class="sheet ksheet" id="ksheet" role="dialog" aria-modal="true" aria-label="Colis SENDIT">
+  <div class="grabber"></div>
+  <div class="sheet-head"><button class="cancel" id="kCancel">Annuler</button><h3 style="font-size:15px;font-weight:600;text-align:center">Colis SENDIT</h3><span></span></div>
+  <p id="kName" style="text-align:center;font-size:18px;font-weight:600;margin:6px 0 2px"></p>
+  <p style="text-align:center;color:var(--muted);font-size:13px;margin-bottom:14px">La commande sera confirmée et le colis créé chez SENDIT.</p>
+  <div class="field-label">Ville de livraison</div>
+  <div id="kVilleSel" class="ville-sel hidden"><span id="kVilleTxt"></span><button id="kVilleChange">Changer</button></div>
+  <div id="kVillePick">
+    <input class="field" id="kVilleQ" placeholder="Rechercher la ville ou le quartier…" autocomplete="off">
+    <div class="vlist" id="kVilles"></div>
+  </div>
+  <div class="field-label" style="margin-top:14px">Adresse</div>
+  <input class="field" id="kAdr" autocomplete="off">
+  <div class="krow" style="margin-top:10px">
+    <div><div class="field-label">Téléphone</div><input class="field" id="kTel" inputmode="tel" autocomplete="off"></div>
+    <div><div class="field-label">Montant (DH)</div><input class="field" id="kMt" inputmode="decimal" autocomplete="off"></div>
+  </div>
+  <div class="field-label" style="margin-top:10px">Produit / note</div>
+  <input class="field" id="kNote" autocomplete="off">
+  <label class="kcheck"><input type="checkbox" id="kTry" checked> Autoriser l’essayage</label>
+  <div class="err" id="kErr"></div>
+  <button class="btn green block press" id="kSave">Confirmer et créer le colis</button>
+  <button class="linkbtn" id="kSkip">Confirmer sans créer de colis</button>
+</div>
+
 <!-- ===== Fiche commande ===== -->
 <div class="sheet osheet" id="osheet" role="dialog" aria-modal="true" aria-label="Commande">
   <div class="grabber"></div>
@@ -777,6 +818,7 @@ function reveal(v) {
   requestAnimationFrame(() => requestAnimationFrame(() => els.forEach(e => e.classList.add('on'))));
 }
 
+let villes = [];
 let me = null, ops = [], orders = [], colis = [], moves = [], senditMeta = null, unsub = null, unsubO = null, unsubX = [], view = 'home';
 
 // ---------- connexion ----------
@@ -821,6 +863,7 @@ A.onAuthStateChanged(auth, user => {
   unsubX.push(F.onSnapshot(F.collection(fs, 'colis'), snap => { colis = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderStock(); }, err => console.error('colis', err)));
   unsubX.push(F.onSnapshot(F.query(F.collection(fs, 'stockMoves'), F.orderBy('ts', 'desc')), snap => { moves = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderStock(); }, err => console.error('stock', err)));
   unsubX.push(F.onSnapshot(F.doc(fs, 'meta', 'sendit'), d => { senditMeta = d.exists() ? d.data() : null; renderStock(); }, () => {}));
+  unsubX.push(F.onSnapshot(F.doc(fs, 'meta', 'villes'), d => { try { villes = d.exists() ? JSON.parse(d.data().liste || '[]') : []; } catch { villes = []; } }, () => {}));
 });
 
 // ---------- navigation ----------
@@ -1069,7 +1112,7 @@ function orderCard(o) {
     <div class="o1"><div style="min-width:0"><div class="nm">${esc(o.nom || 'Sans nom')}</div>
       <div class="o2">${[o.ville, o.couleur, o.prix ? fmt(o.prix) + ' DH' : ''].filter(Boolean).map(esc).join(' · ')}</div></div>
       <span class="spill ${stClass(o.statut)}">${esc(stLabel(o.statut))}</span></div>
-    <div class="o3"><span>${esc(o.date || '')}</span>${tent}${sync}</div>
+    <div class="o3"><span>${esc(o.date || '')}</span>${tent}${sync}${o.senditCode ? `<span class="sbadge">SENDIT · ${esc(o.senditCode)}</span>` : ''}</div>
     ${o.wa ? `<div class="oact">
       <a class="call" href="tel:+${o.wa}" aria-label="Appeler">${PHONE}</a>
       <a class="wa" href="${waLink(o, msgLivraison(o))}" target="_blank" rel="noopener">${WA}Livraison</a>
@@ -1110,7 +1153,7 @@ const pingSheet = () => callScript();
 function openOrder(o) {
   oCur = o; oPick = { statut: stLabel(o.statut), tentative: String(o.tentative || '') };
   $('oName').textContent = o.nom || 'Commande';
-  $('oDetails').innerHTML = [['Téléphone', o.tel], ['Ville', o.ville], ['Adresse', o.adresse], ['Couleur', o.couleur], ['Prix', o.prix ? fmt(o.prix) + ' DH' : ''], ['Date', o.date]]
+  $('oDetails').innerHTML = [['Téléphone', o.tel], ['Ville', o.senditVille || o.ville], ['Adresse', o.adresse], ['Couleur', o.couleur], ['Prix', o.prix ? fmt(o.prix) + ' DH' : ''], ['Date', o.date], ['Colis SENDIT', o.senditCode]]
     .filter(([, v]) => v).map(([k, v]) => `<div><span>${k}</span><span>${esc(v)}</span></div>`).join('');
   drawOrderPick();
   $('oErr').textContent = '';
@@ -1124,13 +1167,79 @@ function closeOrder() { $('osheet').classList.remove('open'); if (!$('sheet').cl
 $('oStatus').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { haptic(); oPick.statut = b.dataset.v; drawOrderPick(); } };
 $('oTent').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { haptic(); oPick.tentative = b.dataset.v; drawOrderPick(); } };
 $('oCancel').onclick = closeOrder;
+function saveOrderStatus(o, pick, silent) {
+  return F.updateDoc(F.doc(fs, 'orders', o.id), { statut: pick.statut, tentative: pick.tentative, appEdit: true, appEditAt: Date.now(), appEditBy: nameOf(me) })
+    .then(pingSheet)
+    .catch(err => toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur d’enregistrement', false))
+    .finally(() => { if (!silent) toast('Statut mis à jour'); });
+}
 $('oSave').onclick = () => {
   if (!oCur) return;
-  if (oPick.statut === stLabel(oCur.statut) && oPick.tentative === String(oCur.tentative || '')) { closeOrder(); return; }
-  F.updateDoc(F.doc(fs, 'orders', oCur.id), { statut: oPick.statut, tentative: oPick.tentative, appEdit: true, appEditAt: Date.now(), appEditBy: nameOf(me) })
-    .then(pingSheet)
-    .catch(err => toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur d’enregistrement', false));
-  haptic(); closeOrder(); toast('Statut mis à jour');
+  const changed = !(oPick.statut === stLabel(oCur.statut) && oPick.tentative === String(oCur.tentative || ''));
+  // Confirmer → proposer de créer le colis SENDIT (s'il n'existe pas encore)
+  if (oPick.statut === 'Confirmé' && !oCur.senditCode) { const o = oCur, pick = { ...oPick }; closeOrder(); haptic(); openKolis(o, pick); return; }
+  if (!changed) { closeOrder(); return; }
+  saveOrderStatus(oCur, { ...oPick }); haptic(); closeOrder();
+};
+
+// ---------- confirmation → colis SENDIT ----------
+let kOrder = null, kPick = null, kVille = null;
+async function callScriptJson(extra) {
+  const token = await me.getIdToken();
+  const r = await fetch(SYNC_URL, { method: 'POST', body: JSON.stringify({ token, ...extra }) });
+  return r.json();
+}
+function villeMatch(nom) {
+  const n = norm(nom).trim(); if (!n) return null;
+  return villes.find(v => norm(v[1]) === n) || villes.find(v => norm(v[2]) === n && norm(v[1]) === norm(v[2])) || null;
+}
+function drawVilles() {
+  const q = norm($('kVilleQ').value).trim();
+  const l = (q ? villes.filter(v => norm(v[1] + ' ' + v[2]).includes(q)) : villes).slice(0, 40);
+  $('kVilles').innerHTML = villes.length
+    ? (l.length ? l.map(v => `<button data-vid="${v[0]}"><span>${esc(v[1])}${v[2] && norm(v[2]) !== norm(v[1]) ? ` <small>· ${esc(v[2])}</small>` : ''}</span><small>${v[3] ? fmt(v[3]) + ' DH' : ''}</small></button>`).join('') : '<p style="padding:12px 14px;color:var(--muted);font-size:13px">Aucune ville trouvée</p>')
+    : '<p style="padding:12px 14px;color:var(--muted);font-size:13px">Chargement de la liste des villes…</p>';
+}
+function setVille(v) {
+  kVille = v;
+  $('kVilleSel').classList.toggle('hidden', !v); $('kVillePick').classList.toggle('hidden', !!v);
+  if (v) $('kVilleTxt').textContent = '📍 ' + v[1] + (v[3] ? ' · livraison ' + fmt(v[3]) + ' DH' : '');
+}
+function openKolis(o, pick) {
+  kOrder = o; kPick = pick;
+  $('kName').textContent = o.nom || 'Commande';
+  $('kAdr').value = o.adresse || ''; $('kTel').value = o.tel || ''; $('kMt').value = o.prix != null ? String(o.prix) : '';
+  $('kNote').value = o.couleur ? 'Sac ' + o.couleur : ''; $('kTry').checked = true;
+  $('kVilleQ').value = ''; $('kErr').textContent = '';
+  setVille(villeMatch(o.ville)); drawVilles();
+  $('kSave').disabled = false; $('kSave').textContent = 'Confirmer et créer le colis';
+  $('scrim').classList.add('open'); $('ksheet').classList.add('open');
+}
+const closeKolis = () => { $('ksheet').classList.remove('open'); $('scrim').classList.remove('open'); kOrder = null; };
+$('kCancel').onclick = closeKolis;
+$('kVilleQ').oninput = drawVilles;
+$('kVilles').onclick = e => { const b = e.target.closest('[data-vid]'); if (!b) return; haptic(); setVille(villes.find(v => String(v[0]) === b.dataset.vid)); };
+$('kVilleChange').onclick = () => { setVille(null); $('kVilleQ').focus(); drawVilles(); };
+$('kSkip').onclick = () => { if (!kOrder) return; saveOrderStatus(kOrder, kPick); haptic(); closeKolis(); };
+$('kSave').onclick = async () => {
+  if (!kOrder) return;
+  const fail = m => { haptic(); shake($('kSave')); $('kErr').textContent = m; };
+  if (!kVille) return fail('Choisissez la ville de livraison.');
+  if ($('kTel').value.replace(/\D/g, '').length < 9) return fail('Téléphone invalide.');
+  if (!$('kAdr').value.trim()) return fail('Écrivez l’adresse.');
+  const o = kOrder, pick = kPick;
+  $('kSave').disabled = true; $('kSave').textContent = 'Création du colis…';
+  try {
+    const res = await callScriptJson({ action: 'colis', id: o.id, district_id: kVille[0], ville: kVille[2] || kVille[1],
+      name: o.nom, phone: $('kTel').value, amount: parseFloat($('kMt').value.replace(',', '.')) || 0,
+      address: $('kAdr').value.trim(), comment: $('kNote').value.trim(), products: $('kNote').value.trim(), allow_try: $('kTry').checked });
+    if (!res || !res.ok) { $('kSave').disabled = false; $('kSave').textContent = 'Confirmer et créer le colis'; return fail(res && res.erreur ? 'SENDIT : ' + res.erreur : 'Création impossible.'); }
+    await saveOrderStatus(o, pick, true);
+    haptic(); closeKolis(); toast(res.deja ? 'Colis déjà créé : ' + res.code : 'Confirmée · colis ' + res.code + ' créé');
+  } catch (e) {
+    console.error(e); $('kSave').disabled = false; $('kSave').textContent = 'Confirmer et créer le colis';
+    fail('Pas de connexion avec le serveur. Réessayez.');
+  }
 };
 
 // ---------- stock (colis SENDIT) ----------
@@ -1435,7 +1544,7 @@ function openSheet(t, op = null) {
 function closeSheet() { if (!$('osheet').classList.contains('open') && !$('ssheet').classList.contains('open') && !$('csheet').classList.contains('open')) $('scrim').classList.remove('open'); $('sheet').classList.remove('open'); document.activeElement.blur(); editing = null; }
 document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { haptic(); openSheet(b.dataset.add); });
 $('typeSeg').onclick = e => { const b = e.target.closest('[data-t]'); if (b && b.dataset.t !== mode) { haptic(); const keep = $('fMotif').value; setType(b.dataset.t); if (editing) $('fMotif').value = keep; } };
-$('scrim').onclick = () => { closeSheet(); closeOrder(); $('ssheet').classList.remove('open'); $('csheet').classList.remove('open'); }; $('cancel').onclick = closeSheet;
+$('scrim').onclick = () => { closeSheet(); closeOrder(); $('ssheet').classList.remove('open'); $('csheet').classList.remove('open'); $('ksheet').classList.remove('open'); }; $('cancel').onclick = closeSheet;
 
 function pickMotif(m, focus = true) {
   motifSel = m;
