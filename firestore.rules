@@ -44,6 +44,11 @@ service cloud.firestore {
         && request.resource.data.couleur is string && request.resource.data.couleur.size() > 0 && request.resource.data.couleur.size() <= 40
         && request.resource.data.uid == request.auth.uid;
     }
+    // Téléphones abonnés aux notifications : chacun gère son propre jeton
+    match /tokens/{t} {
+      allow create, update: if autorise() && request.resource.data.uid == request.auth.uid && request.resource.data.token == t;
+      allow delete: if autorise() && resource.data.uid == request.auth.uid;
+    }
     match /meta/{id} {
       allow read: if autorise();
     }

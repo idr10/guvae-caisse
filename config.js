@@ -13,4 +13,7 @@ export const firebaseConfig = {
 export const EMAIL_DOMAIN = "guvae.app";
 
 // Script Google Sheets déployé en « Web app » : l'app l'appelle pour que la feuille soit mise à jour tout de suite
+// Clé publique « Web Push » (Firebase → Paramètres → Cloud Messaging → Certificats Web Push)
+export const VAPID_KEY = "BNFODyb_B_lxMkp5nITKowAJmo1WSHAepqy3_fvQlbrOxJv_Zu8Vbi2v9EJtJVWKiQhMe1IftIvjfAg_ybb1grk";
+
 export const SYNC_URL = "https://script.google.com/macros/s/AKfycbymtep2-LgyrVlBslqGWIvGCaS-Wx4ibEEYQ1ijywv4jeDNO7oli-ArjyAhxposjruaZg/exec";

@@ -1,0 +1,89 @@
+/**
+ * Guvae — notifications sur le téléphone (Firebase Cloud Messaging)
+ *
+ *  • Opération ajoutée par l'autre utilisateur → « Othman : sortie −300 DH »
+ *  • Stock bas (5 sacs ou moins) → « Stock bas — Noir : 4 disponibles »
+ *
+ * Les téléphones s'abonnent depuis l'app (Compte → Notifications) : leur jeton est
+ * enregistré dans la collection « tokens ».
+ */
+
+const APP_URL = 'https://idr10.github.io/guvae-caisse/';
+const SEUIL_STOCK_BAS = 5;
+
+/** Envoie une notification à tous les téléphones abonnés, sauf ceux de l'utilisateur `saufUid`. */
+function envoyerNotif_(titre, corps, saufUid) {
+  const res = appel_('get', BASE + '/tokens?pageSize=100');
+  let envoyes = 0;
+  (res.documents || []).forEach(d => {
+    const f = depuisChamps_(d.fields || {});
+    if (!f.token || (saufUid && f.uid === saufUid)) return;
+    const r = UrlFetchApp.fetch('https://fcm.googleapis.com/v1/projects/' + PROJECT + '/messages:send', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Goog-User-Project': PROJECT },
+      payload: JSON.stringify({ message: {
+        token: f.token,
+        webpush: {
+          notification: { title: titre, body: corps, icon: APP_URL + 'icon-192.png', badge: APP_URL + 'favicon.png' },
+          fcm_options: { link: APP_URL }
+        }
+      } })
+    });
+    const code = r.getResponseCode();
+    if (code === 200) envoyes++;
+    // Jeton expiré ou désinstallé : on le supprime
+    else if (code === 404 || /UNREGISTERED|INVALID_ARGUMENT/.test(r.getContentText())) {
+      try { appel_('delete', 'https://firestore.googleapis.com/v1/' + d.name); } catch (e) {}
+    } else {
+      Logger.log('FCM ' + code + ' : ' + r.getContentText().slice(0, 300));
+    }
+  });
+  return envoyes;
+}
+
+/** Calcule le disponible par couleur (même calcul que l'app) et prévient quand il passe sous le seuil. */
+function verifierStockBas_() {
+  const lister = (col, champs) => {
+    const out = []; let page = '';
+    do {
+      const r = appel_('get', BASE + '/' + col + '?pageSize=300' + champs.map(c => '&mask.fieldPaths=' + c).join('') + (page ? '&pageToken=' + encodeURIComponent(page) : ''));
+      (r.documents || []).forEach(d => out.push(depuisChamps_(d.fields || {})));
+      page = r.nextPageToken || '';
+    } while (page);
+    return out;
+  };
+  const cle = c => String(c || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const stK = s => String(s || '').toUpperCase().replace(/_/g, '');
+  const EN_COURS = ['PENDING', 'TOPREPARE', 'NEWDESTINATION', 'TOPICKUP', 'PICKEDUP', 'WAREHOUSE', 'TRANSIT', 'DISTRIBUTED', 'UNREACHABLE', 'POSTPONED', 'DELIVERING'];
+  const stock = {};
+  lister('stockMoves', ['couleur', 'qty']).forEach(m => {
+    const k = cle(m.couleur); if (!k) return;
+    stock[k] = stock[k] || { nom: String(m.couleur).trim(), dispo: 0 };
+    stock[k].dispo += Number(m.qty) || 0;
+  });
+  lister('colis', ['couleur', 'statut', 'avant']).forEach(c => {
+    const s = stock[cle(c.couleur)]; if (!s) return;
+    const st = stK(c.statut);
+    if (st === 'DELIVERED') { if (!c.avant) s.dispo--; }
+    else if (EN_COURS.indexOf(st) >= 0) s.dispo--;
+  });
+  const props = PropertiesService.getScriptProperties();
+  Object.keys(stock).forEach(k => {
+    const s = stock[k], prop = 'stockbas_' + k, dernier = props.getProperty(prop);
+    if (s.dispo <= SEUIL_STOCK_BAS) {
+      // On prévient une fois à chaque nouveau palier (5, 4, 3…), pas à chaque passage du script
+      if (dernier === null || s.dispo < Number(dernier)) {
+        envoyerNotif_(s.dispo <= 0 ? '⚠️ Rupture de stock' : '⚠️ Stock bas',
+          s.nom + ' : ' + (s.dispo <= 0 ? 'plus aucun sac disponible' : s.dispo + (s.dispo === 1 ? ' sac disponible' : ' sacs disponibles')));
+        props.setProperty(prop, String(s.dispo));
+      }
+    } else if (dernier !== null) {
+      props.deleteProperty(prop);                       // réapprovisionné : on pourra re-prévenir plus tard
+    }
+  });
+}
+
+/** Test manuel : envoie une notification à tous les téléphones abonnés. */
+function testNotification() {
+  Logger.log('Envoyées : ' + envoyerNotif_('Guvae', 'Les notifications fonctionnent ✅'));
+}

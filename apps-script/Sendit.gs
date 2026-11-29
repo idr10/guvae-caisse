@@ -122,6 +122,7 @@ function synchroniserSendit() {
     commit_([{ update: { name: 'projects/' + PROJECT + '/databases/(default)/documents/meta/sendit',
       fields: versChamps_({ derniereSynchro: Date.now(), colis: colis.length }) } }]);
     props.setProperty('sendit_init', '1');
+    try { verifierStockBas_(); } catch (e) { Logger.log('Stock bas : ' + e); }
   } finally {
     lock.releaseLock();
   }

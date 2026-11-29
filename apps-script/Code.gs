@@ -60,6 +60,14 @@ function doPost(e) {
     });
     const u = (JSON.parse(res.getContentText()).users || [])[0];
     if (!u || AUTORISES.indexOf(u.email) < 0) return json_({ ok: false });
+    const action = corps.action || 'sync';
+    if (action === 'op') {                       // opération ajoutée dans la caisse → prévenir l'autre
+      const nom = String(u.email).split('@')[0].replace(/^./, c => c.toUpperCase());
+      const entree = corps.type === 'in', m = Math.round((Number(corps.montant) || 0) * 100) / 100;
+      envoyerNotif_(nom + ' : ' + (entree ? 'entrée +' : 'sortie −') + m + ' DH', String(corps.motif || '').slice(0, 80), u.localId);
+      return json_({ ok: true });
+    }
+    if (action === 'stock') { verifierStockBas_(); return json_({ ok: true }); }
     FORCER_APP = true;
     synchroniser();
     return json_({ ok: true });

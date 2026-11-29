@@ -1,4 +1,19 @@
-const CACHE = 'guvae-v25';
+// Notifications : le SDK Firebase reçoit les messages et affiche la notification
+importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js', 'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
+firebase.initializeApp({
+  apiKey: 'AIzaSyDhLMbiFQ9OT58rVOhniWSu_robn2Gn2C0', projectId: 'guvae-caisse',
+  messagingSenderId: '433780496850', appId: '1:433780496850:web:48445f210f0edfe4ed100b'
+});
+firebase.messaging();
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => {
+    const w = l.find(c => c.url.startsWith(self.registration.scope));
+    return w ? w.focus() : clients.openWindow(self.registration.scope);
+  }));
+});
+
+const CACHE = 'guvae-v26';
 const FILES = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon.png'];
 
 self.addEventListener('install', e => {

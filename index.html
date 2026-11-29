@@ -621,6 +621,9 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
       <div class="card profile rv"><span class="avatar" id="pInitial"></span><div><b id="pName"></b><span id="pMail"></span></div></div>
       <div class="group-label rv">Sécurité</div>
       <div class="card rv"><button class="row" id="chgPass"><span class="tile"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="t">Changer le mot de passe</span><span class="chev">›</span></button></div>
+      <div class="group-label rv">Notifications</div>
+      <div class="card rv"><button class="row" id="notifBtn"><span class="tile"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span>
+        <span class="t">Notifications<br><small id="notifSub" style="color:var(--muted);font-size:12px">Stock bas et opérations de l'autre utilisateur</small></span><span class="pill flat" id="notifPill">Désactivées</span></button></div>
       <div class="group-label rv">Données</div>
       <div class="card rv">
         <button class="row" id="expCsv"><span class="tile"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 13h7M9 17h7M9 9h3"/></svg></span><span class="t">Exporter vers Excel</span><span class="chev">›</span></button>
@@ -806,6 +809,7 @@ A.onAuthStateChanged(auth, user => {
   $('pInitial').textContent = name[0] || '?';
   $('pName').textContent = name; $('pMail').textContent = user.email;
   show('app'); go('home');
+  initNotifs();
   unsub = F.onSnapshot(F.query(opsCol, F.orderBy('ts', 'desc')), { includeMetadataChanges: true }, snap => {
     ops = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     renderAll(); checkMigration();
@@ -1095,13 +1099,14 @@ $('olist').onclick = e => {
   const o = orders.find(x => x.id === c.dataset.oid); if (o) { haptic(); openOrder(o); }
 };
 // Demande au script de la feuille d'appliquer le changement tout de suite (sinon : dans la minute)
-async function pingSheet() {
+async function callScript(extra = {}) {
   if (!SYNC_URL || !me) return;
   try {
     const token = await me.getIdToken();
-    await fetch(SYNC_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ token }) });
+    await fetch(SYNC_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ token, ...extra }) });
   } catch (e) { /* le déclencheur de chaque minute prendra le relais */ }
 }
+const pingSheet = () => callScript();
 function openOrder(o) {
   oCur = o; oPick = { statut: stLabel(o.statut), tentative: String(o.tentative || '') };
   $('oName').textContent = o.nom || 'Commande';
@@ -1241,6 +1246,7 @@ $('sSave').onclick = () => {
   if (sMode === 'add' && qty < 0) return fail('La quantité doit être positive.');
   if (!couleur) return fail('Choisissez une couleur.');
   F.addDoc(F.collection(fs, 'stockMoves'), { couleur, qty, type: sMode === 'add' ? 'ajout' : 'correction', note: $('sNote').value.trim(), ts: Date.now(), user: nameOf(me), uid: me.uid })
+    .then(() => callScript({ action: 'stock' }))
     .catch(err => toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur d’enregistrement', false));
   haptic(); closeStock(); toast(sMode === 'add' ? `+${qty} ${couleur} ajoutés` : 'Stock corrigé');
 };
@@ -1464,7 +1470,8 @@ $('fSave').onclick = () => {
     F.updateDoc(F.doc(fs, 'ops', editing.id), { type: mode, montant, motif, editedBy: nameOf(me), editedAt: Date.now() }).catch(onErr);
     haptic(); closeSheet(); editing = null; toast('Opération modifiée'); return;
   }
-  F.addDoc(opsCol, { type: mode, montant, motif, date: today(), ts: Date.now(), user: nameOf(me), uid: me.uid }).catch(onErr);
+  F.addDoc(opsCol, { type: mode, montant, motif, date: today(), ts: Date.now(), user: nameOf(me), uid: me.uid })
+    .then(() => callScript({ action: 'op', type: mode, montant, motif })).catch(onErr);
   haptic(); closeSheet(); toast(mode === 'in' ? 'Entrée enregistrée' : 'Sortie enregistrée');
 };
 
@@ -1523,6 +1530,63 @@ $('expCsv').onclick = () => {
 };
 $('expJson').onclick = () => download('guvae-copie-' + today() + '.json', JSON.stringify(ops), 'application/json');
 $('logout').onclick = () => { if (confirm('Se déconnecter ?')) A.signOut(auth); };
+
+// ---------- notifications (Firebase Cloud Messaging) ----------
+const NOTIF_KEY = 'guvae-notif-token';
+let MSG = null;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isStandalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+async function messaging() {
+  if (MSG) return MSG;
+  const M = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-messaging.js`);
+  if (!(await M.isSupported())) throw new Error('unsupported');
+  const m = M.getMessaging(fb);
+  M.onMessage(m, p => { const n = p.notification || {}; toast((n.title ? n.title + ' — ' : '') + (n.body || '')); });
+  return MSG = { M, m };
+}
+function notifUi(on, msg) {
+  $('notifPill').className = 'pill ' + (on ? 'up' : 'flat');
+  $('notifPill').textContent = on ? 'Activées' : 'Désactivées';
+  $('notifSub').textContent = msg || 'Stock bas et opérations de l\'autre utilisateur';
+}
+async function abonner(silencieux) {
+  const vapid = CFG.VAPID_KEY || '';
+  if (!vapid) throw new Error('novapid');
+  const { M, m } = await messaging();
+  const reg = await navigator.serviceWorker.ready;
+  const token = await M.getToken(m, { vapidKey: vapid, serviceWorkerRegistration: reg });
+  if (!token) throw new Error('notoken');
+  await F.setDoc(F.doc(fs, 'tokens', token), { token, uid: me.uid, user: nameOf(me), ts: Date.now(), appareil: navigator.userAgent.slice(0, 120) });
+  const ancien = localStorage.getItem(NOTIF_KEY);
+  if (ancien && ancien !== token) F.deleteDoc(F.doc(fs, 'tokens', ancien)).catch(() => {});
+  try { localStorage.setItem(NOTIF_KEY, token); } catch {}
+  notifUi(true);
+  if (!silencieux) toast('Notifications activées');
+}
+async function initNotifs() {
+  let tok = null; try { tok = localStorage.getItem(NOTIF_KEY); } catch {}
+  if (tok && 'Notification' in window && Notification.permission === 'granted') {
+    notifUi(true);
+    abonner(true).catch(() => {});                 // rafraîchit le jeton (il peut changer)
+  } else notifUi(false);
+}
+$('notifBtn').onclick = async () => {
+  haptic();
+  let tok = null; try { tok = localStorage.getItem(NOTIF_KEY); } catch {}
+  if (tok) {                                        // désactiver
+    if (!confirm('Désactiver les notifications sur ce téléphone ?')) return;
+    F.deleteDoc(F.doc(fs, 'tokens', tok)).catch(() => {});
+    try { const { M, m } = await messaging(); await M.deleteToken(m); } catch {}
+    try { localStorage.removeItem(NOTIF_KEY); } catch {}
+    notifUi(false); toast('Notifications désactivées'); return;
+  }
+  if (isIOS && !isStandalone) { notifUi(false, 'Sur iPhone : ajoutez d\'abord Guvae à l\'écran d\'accueil, puis ouvrez-la depuis l\'icône.'); return; }
+  if (!('Notification' in window) || !('serviceWorker' in navigator)) { notifUi(false, 'Ce téléphone ne permet pas les notifications.'); return; }
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') { notifUi(false, 'Autorisation refusée : activez-la dans les réglages du téléphone.'); return; }
+  try { await abonner(false); }
+  catch (e) { console.error(e); notifUi(false, e.message === 'novapid' ? 'Configuration du serveur incomplète.' : 'Impossible d\'activer les notifications.'); }
+};
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
