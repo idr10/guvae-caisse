@@ -298,6 +298,45 @@ nav svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.7;fill:none}
 /* ---------- rapport ---------- */
 .report-btn{margin-top:var(--gap)}
 
+/* ---------- stock ---------- */
+.stk-grid{display:grid;gap:10px}
+.stk{padding:16px}
+.stk .h{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.stk .nm{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600}
+.swatch{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(18,18,22,.12);flex:none}
+.stk .big{display:flex;align-items:baseline;gap:6px;margin-top:12px}
+.stk .big b{font-size:34px;font-weight:600;letter-spacing:-.02em;line-height:1}
+.stk .big span{font-size:13px;color:var(--muted)}
+.stk .trio{display:grid;grid-template-columns:repeat(3,1fr);margin-top:12px;padding-top:12px;border-top:1px solid rgba(18,18,22,.06)}
+.stk .trio div{min-width:0}
+.stk .trio div+div{padding-left:12px;border-left:1px solid rgba(18,18,22,.06)}
+.stk .trio b{display:block;font-size:17px;font-weight:600}
+.stk .trio span{font-size:11px;color:var(--muted)}
+.stk .bar{margin-top:12px}
+.low{background:var(--out-bg);color:var(--out)}
+.ok{background:var(--in-bg);color:var(--in)}
+.sync-line{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin:2px 6px 12px}
+.sync-line i{width:7px;height:7px;border-radius:50%;background:var(--in)}
+.sync-line i.off{background:var(--muted)}
+.clist{padding:2px 16px 6px}
+.crow{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0;border-bottom:1px solid rgba(18,18,22,.06)}
+.crow:last-child{border-bottom:0}
+.crow .t{flex:1;min-width:0}
+.crow .n{font-size:14px;font-weight:600}
+.crow .s{font-size:12px;color:var(--muted)}
+.crow .swatch{width:20px;height:20px}
+.cpill{font-size:11px;font-weight:600;padding:4px 9px;border-radius:40px;white-space:nowrap;background:rgba(18,18,22,.06)}
+.cpill.attente{background:#fff3c4;color:#8a6a00}
+.cpill.livre{background:var(--in-bg);color:var(--in)}
+.cpill.retour{background:var(--out-bg);color:var(--out)}
+.qty{display:flex;align-items:center;justify-content:center;gap:18px;margin:22px 0}
+.qty button{width:52px;height:52px;border-radius:50%;background:rgba(18,18,22,.06);font-size:24px;font-weight:500}
+.qty input{width:110px;border:0;background:none;outline:0;text-align:center;font-size:48px;font-weight:600;font-variant-numeric:tabular-nums}
+.colors{display:flex;flex-wrap:wrap;gap:8px}
+.colors button{display:flex;align-items:center;gap:8px;height:42px;padding:0 14px 0 8px;border-radius:40px;background:rgba(18,18,22,.05);font-size:13px;font-weight:600;border:2px solid transparent}
+.colors button.on{border-color:var(--ink);background:#fff}
+.colors .swatch{width:24px;height:24px}
+
 /* ---------- taux ---------- */
 .rate .bar{margin:8px 0 6px}
 .rate b{font-size:26px}
@@ -489,7 +528,29 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
 
     <!-- ================= Commandes ================= -->
     <section class="view hidden" id="v-cmd">
-      <div class="page-head rv"><div><h1>Commandes</h1><p id="cmdSub">Synchronisées avec Google Sheets</p></div></div>
+      <div class="page-head rv"><div><h1 id="cmdTitle">Commandes</h1><p id="cmdSub">Synchronisées avec Google Sheets</p><p id="stkSub" class="hidden"></p></div></div>
+      <div class="seg rv" id="cmdTabs"><button data-t="cmd" class="on">Commandes</button><button data-t="stk">Stock</button></div>
+      <div id="stkView" class="hidden">
+        <div class="sync-line" id="stkSync"><i class="off"></i><span>SENDIT pas encore connecté</span></div>
+        <div class="grid2" style="margin-bottom:var(--gap)">
+          <button class="btn dark press" id="stkAdd"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button>
+          <button class="btn light press" id="stkFix"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Corriger</button>
+        </div>
+        <div class="stk-grid" id="stkGrid"></div>
+        <div class="card" id="stkUnknownCard" style="margin-top:var(--gap)">
+          <div class="ch"><div><h2>Colis sans couleur</h2><p>Touchez un colis pour choisir la couleur</p></div></div>
+          <div class="clist" id="stkUnknown"></div>
+        </div>
+        <div class="card" style="margin-top:var(--gap)">
+          <div class="ch"><div><h2>Colis en cours</h2><p id="stkPendSub">Chez SENDIT, pas encore livrés</p></div></div>
+          <div class="clist" id="stkPending"></div>
+        </div>
+        <div class="card" style="margin-top:var(--gap)">
+          <div class="ch"><div><h2>Mouvements de stock</h2><p>Ajouts et corrections</p></div></div>
+          <div class="clist" id="stkMoves"></div>
+        </div>
+      </div>
+      <div id="cmdView">
       <div class="ostats rv">
         <div class="card"><b class="num" id="oTodo">0</b><span>À traiter</span></div>
         <div class="card"><b class="num" style="color:#1d4ed8" id="oConf">0</b><span>Confirmées</span></div>
@@ -501,6 +562,7 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
       </div>
       <div class="st-chips rv" id="oChips"></div>
       <div class="olist" id="olist"></div>
+      </div>
     </section>
 
     <!-- ================= Totaux ================= -->
@@ -593,6 +655,30 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
   <datalist id="fMotifList"></datalist>
   <div class="err" id="ferr"></div>
   <button class="btn dark block press" id="fSave">Enregistrer</button>
+</div>
+
+<!-- ===== Stock : ajouter / corriger ===== -->
+<div class="sheet" id="ssheet" role="dialog" aria-modal="true" aria-label="Stock">
+  <div class="grabber"></div>
+  <div class="sheet-head"><button class="cancel" id="sCancel">Annuler</button><h3 id="sTitle" style="font-size:15px;font-weight:600;text-align:center">Ajouter du stock</h3><span></span></div>
+  <p class="sub" id="sHelp" style="text-align:center;color:var(--muted);font-size:13px;margin-top:6px"></p>
+  <div class="qty"><button id="sMinus" aria-label="Moins">−</button><input id="sQty" type="text" inputmode="numeric" value="1"><button id="sPlus" aria-label="Plus">+</button></div>
+  <div class="field-label">Couleur</div>
+  <div class="colors" id="sColors"></div>
+  <input class="field hidden" id="sNew" placeholder="Nom de la nouvelle couleur" autocomplete="off" style="margin-top:10px">
+  <input class="field" id="sNote" placeholder="Note (facultatif)" autocomplete="off" style="margin-top:10px">
+  <div class="err" id="sErr"></div>
+  <button class="btn dark block press" id="sSave">Enregistrer</button>
+</div>
+
+<!-- ===== Couleur d'un colis ===== -->
+<div class="sheet" id="csheet" role="dialog" aria-modal="true" aria-label="Couleur du colis">
+  <div class="grabber"></div>
+  <div class="sheet-head"><button class="cancel" id="cCancel">Annuler</button><h3 id="cTitle" style="font-size:15px;font-weight:600;text-align:center">Couleur du colis</h3><span></span></div>
+  <p class="sub" id="cHelp" style="text-align:center;color:var(--muted);font-size:13px;margin:6px 0 18px"></p>
+  <div class="colors" id="cColors"></div>
+  <div class="err" id="cErr"></div>
+  <button class="btn dark block press" id="cSave">Enregistrer</button>
 </div>
 
 <!-- ===== Fiche commande ===== -->
@@ -688,7 +774,7 @@ function reveal(v) {
   requestAnimationFrame(() => requestAnimationFrame(() => els.forEach(e => e.classList.add('on'))));
 }
 
-let me = null, ops = [], orders = [], unsub = null, unsubO = null, view = 'home';
+let me = null, ops = [], orders = [], colis = [], moves = [], senditMeta = null, unsub = null, unsubO = null, unsubX = [], view = 'home';
 
 // ---------- connexion ----------
 const toEmail = n => { n = n.trim().toLowerCase(); return n.includes('@') ? n : `${n}@${EMAIL_DOMAIN}`; };
@@ -713,6 +799,7 @@ $('lu').onkeydown = e => { if (e.key === 'Enter') $('lp').focus(); };
 A.onAuthStateChanged(auth, user => {
   if (unsub) { unsub(); unsub = null; }
   if (unsubO) { unsubO(); unsubO = null; }
+  unsubX.forEach(f => f()); unsubX = [];
   me = user;
   if (!user) { ops = []; $('lp').value = ''; show('login'); return; }
   const name = nameOf(user);
@@ -727,6 +814,9 @@ A.onAuthStateChanged(auth, user => {
     orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     renderOrders(); renderTotals();
   }, err => console.error('orders', err));
+  unsubX.push(F.onSnapshot(F.collection(fs, 'colis'), snap => { colis = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderStock(); }, err => console.error('colis', err)));
+  unsubX.push(F.onSnapshot(F.query(F.collection(fs, 'stockMoves'), F.orderBy('ts', 'desc')), snap => { moves = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderStock(); }, err => console.error('stock', err)));
+  unsubX.push(F.onSnapshot(F.doc(fs, 'meta', 'sendit'), d => { senditMeta = d.exists() ? d.data() : null; renderStock(); }, () => {}));
 });
 
 // ---------- navigation ----------
@@ -750,7 +840,7 @@ function go(v, tab) {
   reveal(v); renderAll(true);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && (b.dataset.go !== view || b.dataset.tab)) { haptic(); go(b.dataset.go, b.dataset.tab); } });
-const renderAll = (fresh = false) => { renderOrders(); renderHome(fresh); if (typeof syncFilterUi === 'function') syncFilterUi(); renderHist(); renderTotals(fresh); };
+const renderAll = (fresh = false) => { renderOrders(); renderStock(); renderHome(fresh); if (typeof syncFilterUi === 'function') syncFilterUi(); renderHist(); renderTotals(fresh); };
 
 // ---------- lignes d'opération ----------
 const opTime = o => o.ts ? new Date(o.ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
@@ -1038,6 +1128,140 @@ $('oSave').onclick = () => {
   haptic(); closeOrder(); toast('Statut mis à jour');
 };
 
+// ---------- stock (colis SENDIT) ----------
+// Disponible = stock possédé − colis en cours ; un colis livré sort du stock ; annulé / refusé = retour au stock
+const EN_COURS = ['PENDING', 'TO_PREPARE', 'NEW_DESTINATION', 'TO_PICKUP', 'PICKEDUP', 'WAREHOUSE', 'TRANSIT', 'DISTRIBUTED', 'UNREACHABLE', 'POSTPONED', 'DELIVERING'];
+const STOCK_BAS = 5;
+const SWATCH = { camel: '#c19a6b', beige: '#e7d6bb', noir: '#121216', marron: '#6b4423', blanc: '#ffffff', gris: '#9a9a9e', rose: '#e8a3b5', bordeaux: '#6d1a2b', vert: '#4f6b4c', bleu: '#33518a' };
+const swatchOf = c => SWATCH[norm(c).trim()] || '#cbbcad';
+const keyOf = c => norm(c).trim();
+let cmdTab = 'cmd';
+function setCmdTab(t) {
+  cmdTab = t;
+  [...$('cmdTabs').children].forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  $('stkView').classList.toggle('hidden', t !== 'stk'); $('cmdView').classList.toggle('hidden', t !== 'cmd');
+  $('cmdTitle').textContent = t === 'stk' ? 'Stock' : 'Commandes';
+  $('cmdSub').classList.toggle('hidden', t !== 'cmd'); $('stkSub').classList.toggle('hidden', t !== 'stk');
+  if (t === 'stk') renderStock(true);
+}
+$('cmdTabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b && b.dataset.t !== cmdTab) { haptic(); setCmdTab(b.dataset.t); } };
+
+function stockData() {
+  const by = {};
+  const get = c => { const k = keyOf(c); return by[k] = by[k] || { nom: cap(String(c).trim()), possede: 0, enCours: 0, vendu: 0, retours: 0 }; };
+  moves.forEach(m => { if (m.couleur) get(m.couleur).possede += +m.qty || 0; });
+  colis.forEach(c => {
+    if (!c.couleur || !by[keyOf(c.couleur)]) return;
+    const s = get(c.couleur);
+    if (c.statut === 'DELIVERED') { if (!c.avant) { s.vendu++; s.possede--; } }
+    else if (EN_COURS.includes(c.statut)) s.enCours++;
+    else if (c.statut === 'CANCELED' || c.statut === 'REJECTED') s.retours++;
+  });
+  Object.values(by).forEach(s => s.dispo = s.possede - s.enCours);
+  return Object.values(by).sort((a, b) => b.possede - a.possede);
+}
+const colorsKnown = () => stockData().map(s => s.nom);
+function colisPill(c) {
+  const cls = c.statut === 'DELIVERED' ? 'livre' : (c.statut === 'CANCELED' || c.statut === 'REJECTED') ? 'retour' : 'attente';
+  return `<span class="cpill ${cls}">${esc(c.libelle || c.statut)}</span>`;
+}
+function colisRow(c) {
+  const when = c.ts ? new Date(c.ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '';
+  return `<div class="crow press" data-colis="${esc(c.id)}"><span class="swatch" style="background:${c.couleur ? swatchOf(c.couleur) : 'repeating-linear-gradient(45deg,#eee 0 4px,#ddd 4px 8px)'}"></span>
+    <div class="t"><div class="n">${esc(c.code)} · ${esc(c.couleur || 'Couleur ?')}</div><div class="s">${[c.ville, when].filter(Boolean).map(esc).join(' · ')}</div></div>${colisPill(c)}</div>`;
+}
+function renderStock(anim) {
+  if (!$('stkGrid')) return;
+  const data = stockData();
+  const totDispo = data.reduce((s, x) => s + x.dispo, 0), totCours = data.reduce((s, x) => s + x.enCours, 0);
+  $('stkSub').textContent = data.length ? `${totDispo} disponibles · ${totCours} en cours de livraison` : 'Aucun stock enregistré';
+  const m = senditMeta;
+  $('stkSync').innerHTML = m && m.derniereSynchro
+    ? `<i></i><span>SENDIT synchronisé ${new Date(m.derniereSynchro).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · ${m.colis || 0} colis</span>`
+    : `<i class="off"></i><span>SENDIT pas encore connecté</span>`;
+  $('stkGrid').innerHTML = data.length ? data.map(x => {
+    const low = x.dispo <= STOCK_BAS;
+    const pct = x.possede > 0 ? Math.max(0, Math.min(100, Math.round(x.dispo / x.possede * 100))) : 0;
+    return `<div class="card stk"><div class="h"><div class="nm"><span class="swatch" style="background:${swatchOf(x.nom)}"></span>${esc(x.nom)}</div>
+      <span class="pill ${low ? 'low' : 'ok'}">${low ? (x.dispo <= 0 ? 'Rupture' : 'Stock bas') : 'En stock'}</span></div>
+      <div class="big"><b class="num" style="color:${low ? 'var(--out)' : 'var(--ink)'}">${x.dispo}</b><span>disponibles</span></div>
+      <div class="bar"><i data-w="${pct}" style="background:${low ? 'var(--out)' : 'var(--in)'}"></i></div>
+      <div class="trio"><div><b class="num">${x.possede}</b><span>Possédés</span></div><div><b class="num" style="color:#8a6a00">${x.enCours}</b><span>En cours</span></div><div><b class="num" style="color:var(--in)">${x.vendu}</b><span>Vendus</span></div></div></div>`;
+  }).join('') : `<div class="card">${EMPTY('Pas encore de stock', 'Touchez « Ajouter » pour enregistrer vos sacs.')}</div>`;
+  const known = new Set(data.map(x => keyOf(x.nom)));
+  const unknown = colis.filter(c => (EN_COURS.includes(c.statut) || (c.statut === 'DELIVERED' && !c.avant)) && (!c.couleur || !known.has(keyOf(c.couleur))))
+    .sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  $('stkUnknownCard').classList.toggle('hidden', !unknown.length);
+  $('stkUnknown').innerHTML = unknown.slice(0, 30).map(colisRow).join('');
+  const pend = colis.filter(c => EN_COURS.includes(c.statut)).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  $('stkPendSub').textContent = pend.length ? `${pend.length} colis chez SENDIT, pas encore livrés` : 'Aucun colis en cours';
+  $('stkPending').innerHTML = pend.length ? pend.slice(0, 60).map(colisRow).join('') : EMPTY('Aucun colis en cours', m ? 'Tout est livré ou retourné.' : 'Les colis apparaîtront quand SENDIT sera connecté.');
+  $('stkMoves').innerHTML = moves.length ? moves.slice(0, 30).map(mv => `<div class="crow"><span class="swatch" style="background:${swatchOf(mv.couleur)}"></span>
+      <div class="t"><div class="n">${mv.qty > 0 ? '+' : '−'}${Math.abs(mv.qty)} · ${esc(mv.couleur)}</div><div class="s">${[mv.type === 'initial' ? 'Stock de départ' : mv.type === 'correction' ? 'Correction' : 'Ajout', mv.note, mv.user, mv.ts ? new Date(mv.ts).toLocaleDateString('fr-FR') : ''].filter(Boolean).map(esc).join(' · ')}</div></div></div>`).join('')
+    : EMPTY('Aucun mouvement', '');
+  requestAnimationFrame(() => requestAnimationFrame(() => $('stkGrid').querySelectorAll('.bar i').forEach(i => i.style.width = i.dataset.w + '%')));
+  if (anim && !reduceMotion) $('stkGrid').animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 350, easing: 'cubic-bezier(.2,.9,.25,1)' });
+}
+
+// Ajouter / corriger le stock
+let sMode = 'add', sColor = '';
+function colorChips(el, current, withNew) {
+  const list = colorsKnown();
+  el.innerHTML = list.map(n => `<button data-c="${esc(n)}" class="${keyOf(n) === keyOf(current) ? 'on' : ''}"><span class="swatch" style="background:${swatchOf(n)}"></span>${esc(n)}</button>`).join('')
+    + (withNew ? `<button data-c="__new" class="${current === '__new' ? 'on' : ''}"><span class="swatch" style="background:#fff"></span>Nouvelle</button>` : '');
+}
+function openStock(mode) {
+  sMode = mode; sColor = colorsKnown()[0] || '__new';
+  $('sTitle').textContent = mode === 'add' ? 'Ajouter du stock' : 'Corriger le stock';
+  $('sHelp').textContent = mode === 'add' ? 'Nouveaux sacs reçus (ils s’ajoutent au stock).' : 'Utilisez − pour retirer (sac abîmé, perdu…) et + pour ajouter.';
+  $('sQty').value = mode === 'add' ? '1' : '-1'; $('sNote').value = ''; $('sNew').value = ''; $('sErr').textContent = '';
+  colorChips($('sColors'), sColor, true); $('sNew').classList.toggle('hidden', sColor !== '__new');
+  $('sSave').className = 'btn block press ' + (mode === 'add' ? 'green' : 'dark');
+  $('scrim').classList.add('open'); $('ssheet').classList.add('open');
+}
+const closeStock = () => { $('ssheet').classList.remove('open'); $('scrim').classList.remove('open'); };
+$('stkAdd').onclick = () => { haptic(); openStock('add'); };
+$('stkFix').onclick = () => { haptic(); openStock('fix'); };
+$('sCancel').onclick = closeStock;
+$('sColors').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; haptic(); sColor = b.dataset.c; colorChips($('sColors'), sColor, true); $('sNew').classList.toggle('hidden', sColor !== '__new'); if (sColor === '__new') $('sNew').focus(); };
+const stepQty = d => { let v = parseInt($('sQty').value, 10) || 0; v += d; if (sMode === 'add' && v < 1) v = 1; if (v === 0) v += d; $('sQty').value = String(v); };
+$('sMinus').onclick = () => { haptic(); stepQty(-1); };
+$('sPlus').onclick = () => { haptic(); stepQty(1); };
+$('sQty').oninput = e => { e.target.value = e.target.value.replace(sMode === 'add' ? /[^\d]/g : /[^\d-]/g, '').replace(/(?!^)-/g, ''); };
+$('sSave').onclick = () => {
+  const qty = parseInt($('sQty').value, 10);
+  const couleur = sColor === '__new' ? cap($('sNew').value.trim()) : sColor;
+  const fail = m => { haptic(); shake($('sSave')); $('sErr').textContent = m; };
+  if (!qty) return fail('Entrez une quantité.');
+  if (sMode === 'add' && qty < 0) return fail('La quantité doit être positive.');
+  if (!couleur) return fail('Choisissez une couleur.');
+  F.addDoc(F.collection(fs, 'stockMoves'), { couleur, qty, type: sMode === 'add' ? 'ajout' : 'correction', note: $('sNote').value.trim(), ts: Date.now(), user: nameOf(me), uid: me.uid })
+    .catch(err => toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur d’enregistrement', false));
+  haptic(); closeStock(); toast(sMode === 'add' ? `+${qty} ${couleur} ajoutés` : 'Stock corrigé');
+};
+
+// Choisir la couleur d'un colis (quand elle n'a pas été trouvée automatiquement)
+let cCur = null, cColor = '';
+document.addEventListener('click', e => {
+  const r = e.target.closest('[data-colis]'); if (!r) return;
+  const c = colis.find(x => x.id === r.dataset.colis); if (!c) return;
+  haptic(); cCur = c; cColor = c.couleur || '';
+  $('cTitle').textContent = 'Colis ' + c.code;
+  $('cHelp').textContent = [c.libelle, c.ville].filter(Boolean).join(' · ');
+  colorChips($('cColors'), cColor, false); $('cErr').textContent = '';
+  $('scrim').classList.add('open'); $('csheet').classList.add('open');
+});
+const closeColis = () => { $('csheet').classList.remove('open'); $('scrim').classList.remove('open'); cCur = null; };
+$('cCancel').onclick = closeColis;
+$('cColors').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { haptic(); cColor = b.dataset.c; colorChips($('cColors'), cColor, false); } };
+$('cSave').onclick = () => {
+  if (!cCur) return;
+  if (!cColor) { haptic(); $('cErr').textContent = 'Choisissez une couleur.'; return; }
+  F.updateDoc(F.doc(fs, 'colis', cCur.id), { couleur: cColor, couleurManuelle: true })
+    .catch(err => toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur d’enregistrement', false));
+  haptic(); closeColis(); toast('Couleur enregistrée');
+};
+
 // ---------- rapport PDF ----------
 const periodLabel = () => tPeriod === 'all' ? 'complet' : 'du mois';
 function loadScript(src) {
@@ -1197,10 +1421,10 @@ function openSheet(t, op = null) {
   $('scrim').classList.add('open'); $('sheet').classList.add('open');
   setTimeout(() => $('fAmount').focus(), 60);
 }
-function closeSheet() { if (!$('osheet').classList.contains('open')) $('scrim').classList.remove('open'); $('sheet').classList.remove('open'); document.activeElement.blur(); editing = null; }
+function closeSheet() { if (!$('osheet').classList.contains('open') && !$('ssheet').classList.contains('open') && !$('csheet').classList.contains('open')) $('scrim').classList.remove('open'); $('sheet').classList.remove('open'); document.activeElement.blur(); editing = null; }
 document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { haptic(); openSheet(b.dataset.add); });
 $('typeSeg').onclick = e => { const b = e.target.closest('[data-t]'); if (b && b.dataset.t !== mode) { haptic(); const keep = $('fMotif').value; setType(b.dataset.t); if (editing) $('fMotif').value = keep; } };
-$('scrim').onclick = () => { closeSheet(); closeOrder(); }; $('cancel').onclick = closeSheet;
+$('scrim').onclick = () => { closeSheet(); closeOrder(); $('ssheet').classList.remove('open'); $('csheet').classList.remove('open'); }; $('cancel').onclick = closeSheet;
 
 function pickMotif(m, focus = true) {
   motifSel = m;

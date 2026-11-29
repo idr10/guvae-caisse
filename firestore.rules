@@ -29,5 +29,23 @@ service cloud.firestore {
         && request.resource.data.statut in ['Nouveau', 'Rappeler', 'Pas de réponse', 'Confirmé', 'Livré', 'Annulé']
         && request.resource.data.tentative in ['', '1', '2', '3', '4', '5'];
     }
+    // Colis SENDIT : ecrits par le script ; l'app peut seulement corriger la couleur.
+    match /colis/{code} {
+      allow read: if autorise();
+      allow update: if autorise()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['couleur', 'couleurManuelle'])
+        && request.resource.data.couleur is string && request.resource.data.couleur.size() <= 40;
+    }
+    // Mouvements de stock (ajouts / corrections) : on ajoute, on ne modifie pas et on ne supprime pas.
+    match /stockMoves/{id} {
+      allow read: if autorise();
+      allow create: if autorise()
+        && request.resource.data.qty is int && request.resource.data.qty != 0
+        && request.resource.data.couleur is string && request.resource.data.couleur.size() > 0 && request.resource.data.couleur.size() <= 40
+        && request.resource.data.uid == request.auth.uid;
+    }
+    match /meta/{id} {
+      allow read: if autorise();
+    }
   }
 }

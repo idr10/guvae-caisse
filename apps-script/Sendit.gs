@@ -1,0 +1,149 @@
+/**
+ * Guvae — colis SENDIT → application (gestion de stock)
+ *
+ * Récupère les colis depuis l'API SENDIT, retrouve la couleur du sac grâce au téléphone
+ * (feuille « Commandes ») et les enregistre dans Firestore (collection « colis »).
+ * L'application calcule ensuite : Disponible / En attente / Vendu pour chaque couleur.
+ *
+ * Les clés API ne sont PAS dans ce code : elles se mettent dans
+ * Paramètres du projet → Propriétés du script : SENDIT_PUBLIC et SENDIT_SECRET.
+ */
+
+const SENDIT = 'https://app.sendit.ma/api/v1';
+const SENDIT_LIBELLES = {
+  PENDING: 'En attente', TO_PREPARE: 'À préparer', NEW_DESTINATION: 'À changer', TO_PICKUP: 'Ramassage en cours',
+  PICKEDUP: 'Ramassé', WAREHOUSE: 'Entrepôt', TRANSIT: 'En transit', DISTRIBUTED: 'Distribué', UNREACHABLE: 'Injoignable',
+  POSTPONED: 'Reporté', DELIVERING: 'En cours de livraison', DELIVERED: 'Livré', CANCELED: 'Annulé', REJECTED: 'Refusé'
+};
+
+/** Stock de départ (compté le 29/11/2026, colis en route et annulés compris). À lancer une seule fois. */
+function initialiserStock() {
+  const existe = appel_('get', BASE + '/stockMoves?pageSize=1');
+  if ((existe.documents || []).length) { Logger.log('Stock déjà initialisé : rien à faire.'); return; }
+  const now = Date.now();
+  const writes = [['Camel', 28], ['Beige', 31], ['Noir', 13]].map(([couleur, qty], i) => ({
+    update: {
+      name: 'projects/' + PROJECT + '/databases/(default)/documents/stockMoves/initial-' + couleur.toLowerCase(),
+      fields: versChamps_({ couleur, qty, type: 'initial', note: 'Stock de départ', ts: now + i, user: 'Oussama', uid: 'script' })
+    }
+  }));
+  commit_(writes);
+  Logger.log('Stock initial créé.');
+}
+
+/* ---------------- Connexion à l'API SENDIT ---------------- */
+function senditJeton_(forcer) {
+  const cache = CacheService.getScriptCache();
+  if (!forcer) { const t = cache.get('sendit_jeton'); if (t) return t; }
+  const p = PropertiesService.getScriptProperties();
+  const pub = p.getProperty('SENDIT_PUBLIC'), sec = p.getProperty('SENDIT_SECRET');
+  if (!pub || !sec) throw new Error('Clés SENDIT manquantes : ajoutez SENDIT_PUBLIC et SENDIT_SECRET dans les propriétés du script.');
+  const r = UrlFetchApp.fetch(SENDIT + '/login', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    payload: JSON.stringify({ public_key: pub, secret_key: sec })
+  });
+  const j = JSON.parse(r.getContentText() || '{}');
+  if (!j.success || !j.data || !j.data.token) throw new Error('Connexion SENDIT refusée (' + r.getResponseCode() + ')');
+  cache.put('sendit_jeton', j.data.token, 3000);
+  return j.data.token;
+}
+function senditGet_(chemin) {
+  for (let essai = 0; essai < 2; essai++) {
+    const r = UrlFetchApp.fetch(SENDIT + chemin, {
+      headers: { Authorization: 'Bearer ' + senditJeton_(essai > 0), Accept: 'application/json' }, muteHttpExceptions: true
+    });
+    if (r.getResponseCode() === 401) continue;            // jeton expiré : on se reconnecte
+    if (r.getResponseCode() >= 300) throw new Error('SENDIT ' + r.getResponseCode() + ' : ' + r.getContentText().slice(0, 300));
+    return JSON.parse(r.getContentText());
+  }
+  throw new Error('SENDIT : authentification impossible');
+}
+
+/* ---------------- Synchronisation des colis ---------------- */
+function synchroniserSendit() {
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('SENDIT_PUBLIC')) return;        // pas encore configuré
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return;
+  try {
+    const premier = !props.getProperty('sendit_init');
+    const limite = Date.now() - 45 * 864e5;                // au-delà de 45 jours, les colis ne bougent plus
+
+    // 1) Colis SENDIT (du plus récent au plus ancien)
+    const colis = [];
+    for (let page = 1; page <= 200; page++) {
+      const res = senditGet_('/deliveries?page=' + page);
+      const lot = res.data || [];
+      lot.forEach(c => colis.push(c));
+      if (!lot.length || page >= (res.last_page || 1)) break;
+      if (!premier && lot.every(c => dateSendit_(c.last_action_at) < limite)) break;
+    }
+
+    // 2) Couleur : on retrouve la commande de la feuille avec le même téléphone
+    const sh = SpreadsheetApp.getActive().getSheetByName(SHEET);
+    const COL = colonnes_(sh);
+    const parTel = {};
+    lireLignes_(sh, COL).forEach(r => {
+      const t9 = String(r.tel).replace(/\D/g, '').slice(-9);
+      if (t9 && r.couleur) (parTel[t9] = parTel[t9] || []).push({ ts: r.ts, couleur: r.couleur });
+    });
+    const couleurDe = (t9, quand) => {
+      const l = (parTel[t9] || []).slice().sort((a, b) => b.ts - a.ts);
+      if (!l.length) return '';
+      const avant = l.find(x => !x.ts || !quand || x.ts <= quand + 864e5);
+      return (avant || l[l.length - 1]).couleur;
+    };
+
+    // 3) Comparaison avec ce qui est déjà dans l'application
+    const existants = listerColis_();
+    const writes = [];
+    colis.forEach(c => {
+      if (!c || !c.code) return;
+      const t9 = String(c.phone || '').replace(/\D/g, '').slice(-9);
+      const quand = dateSendit_(c.last_action_at);
+      const ex = existants[c.code];
+      const couleur = ex && ex.couleurManuelle ? ex.couleur : (couleurDe(t9, quand) || (ex ? ex.couleur : ''));
+      const statut = String(c.status || '');
+      const champs = {
+        code: c.code, tel9: t9, statut, libelle: SENDIT_LIBELLES[statut] || statut,
+        retour: String(c.status_return || ''), montant: Number(c.amount) || 0,
+        ville: (c.district && c.district.ville) || '', derniereAction: String(c.last_action_at || ''), ts: quand || 0,
+        couleur
+      };
+      // Colis déjà livrés au moment du comptage du stock : ils ne doivent pas être retirés une 2e fois
+      if (!ex) champs.avant = premier && statut === 'DELIVERED';
+      champs.h = md5_(JSON.stringify([statut, champs.retour, couleur, champs.derniereAction, champs.montant]));
+      if (ex && ex.h === champs.h) return;
+      writes.push({ update: { name: docColis_(c.code), fields: versChamps_(champs) }, updateMask: { fieldPaths: Object.keys(champs) } });
+    });
+    for (let i = 0; i < writes.length; i += 400) commit_(writes.slice(i, i + 400));
+
+    // 4) Heure de la dernière synchro (affichée dans l'app)
+    commit_([{ update: { name: 'projects/' + PROJECT + '/databases/(default)/documents/meta/sendit',
+      fields: versChamps_({ derniereSynchro: Date.now(), colis: colis.length }) } }]);
+    props.setProperty('sendit_init', '1');
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+const docColis_ = code => 'projects/' + PROJECT + '/databases/(default)/documents/colis/' + encodeURIComponent(code);
+function listerColis_() {
+  const out = {};
+  let page = '';
+  do {
+    const res = appel_('get', BASE + '/colis?pageSize=300&mask.fieldPaths=h&mask.fieldPaths=couleur&mask.fieldPaths=couleurManuelle' + (page ? '&pageToken=' + encodeURIComponent(page) : ''));
+    (res.documents || []).forEach(d => {
+      const f = depuisChamps_(d.fields || {});
+      out[decodeURIComponent(d.name.split('/').pop())] = { h: f.h, couleur: f.couleur || '', couleurManuelle: !!f.couleurManuelle };
+    });
+    page = res.nextPageToken || '';
+  } while (page);
+  return out;
+}
+function dateSendit_(s) {
+  if (!s) return 0;
+  const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/);
+  if (m) return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime();
+  const d = new Date(s); return isNaN(d) ? 0 : d.getTime();
+}

@@ -28,6 +28,7 @@ function installer() {
   ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('synchroniser').timeBased().everyMinutes(1).create();
   ScriptApp.newTrigger('synchroniser').forSpreadsheet(SpreadsheetApp.getActive()).onChange().create();
+  ScriptApp.newTrigger('synchroniserSendit').timeBased().everyMinutes(5).create();   // colis SENDIT → stock
   PropertiesService.getScriptProperties().deleteProperty('hash');
   synchroniser();
 }
