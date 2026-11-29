@@ -160,6 +160,21 @@ nav button.on svg{stroke:var(--accent)}
 .notice{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--fill);border-radius:14px;padding:12px 16px;margin:0 0 24px;font-size:14px}
 .notice .link{white-space:nowrap}
 .primary:disabled{opacity:.5}
+.totals{margin:0 0 32px}
+.totals .section-title{border-bottom:0;padding-bottom:10px}
+.mini-seg{display:flex;gap:4px}
+.mini-seg button{padding:5px 10px;border:1px solid var(--line);border-radius:40px;font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.mini-seg button.on{background:var(--text);border-color:var(--text);color:#fff}
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tcard{border:1px solid var(--line);border-radius:12px;padding:14px 14px 12px;min-width:0}
+.tcard .tk{display:flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.tcard .tk i{width:6px;height:6px;border-radius:50%;flex:none}
+.tcard b{display:block;font-size:20px;font-weight:500;margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tcard .tn{font-size:12px;color:var(--muted);margin-top:2px}
+.tcard.wide{grid-column:1/-1}
+.tsub{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);display:grid;gap:6px}
+.tsub div{display:flex;justify-content:space-between;font-size:13px;color:var(--body)}
+.tsub span:last-child{font-variant-numeric:tabular-nums;color:var(--text)}
 </style>
 </head>
 <body>
@@ -207,6 +222,12 @@ nav button.on svg{stroke:var(--accent)}
       <div class="notice hidden" id="migrate">
         <div>Ce téléphone contient <b id="migN">0</b> anciennes opérations.</div>
         <button class="link" id="migBtn">Envoyer au serveur</button>
+      </div>
+      <div class="totals">
+        <div class="section-title"><h2>Totaux par motif</h2>
+          <div class="mini-seg" id="tPeriod"><button data-p="all" class="on">Tout</button><button data-p="month">Ce mois</button></div>
+        </div>
+        <div class="tgrid" id="tGrid"></div>
       </div>
       <div class="section-title"><h2>Récent</h2><button class="link" data-go="hist">Tout voir</button></div>
       <div id="recent"></div>
@@ -361,8 +382,46 @@ function renderHome() {
   $('balance').classList.toggle('neg', bal < 0);
   $('mIn').textContent = '+' + fmt(sum(month, 'in'));
   $('mOut').textContent = '−' + fmt(sum(month, 'out'));
+  renderTotals();
   const rec = ops.slice(0, 5);
   $('recent').innerHTML = rec.length ? grouped(rec) : '<div class="empty"><svg viewBox="0 0 24 24"><path d="M6 8h12l-1 12H7z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg><p>Aucune opération</p><span>Touchez « Entrée » ou « Sortie » pour commencer.</span></div>';
+}
+
+// ---------- totaux par motif ----------
+let tPeriod = 'all';
+$('tPeriod').onclick = e => {
+  const b = e.target.closest('[data-p]'); if (!b) return;
+  tPeriod = b.dataset.p; [...$('tPeriod').children].forEach(x => x.classList.toggle('on', x === b)); renderTotals();
+};
+function categoryOf(o) {
+  const m = String(o.motif || '');
+  if (o.type === 'in') return m.toUpperCase() === 'SENDIT' ? 'sendit' : 'autreIn';
+  if (m.toUpperCase() === 'ADS') return 'ads';
+  if (/^(Marchandise|Sal3a) · /.test(m)) return 'march';
+  return 'autreOut';
+}
+function renderTotals() {
+  const list = tPeriod === 'month' ? ops.filter(o => (o.date || '').slice(0, 7) === today().slice(0, 7)) : ops;
+  const t = { sendit: [0, 0], autreIn: [0, 0], ads: [0, 0], march: [0, 0], autreOut: [0, 0] };
+  const items = {};
+  for (const o of list) {
+    const c = categoryOf(o), v = +o.montant || 0;
+    t[c][0] += v; t[c][1]++;
+    if (c === 'march') { const k = String(o.motif).split(' · ').slice(1).join(' · ').trim().toLowerCase() || '—'; items[k] = (items[k] || 0) + v; }
+  }
+  const nb = n => n + (n === 1 ? ' opération' : ' opérations');
+  const card = (label, [v, n], sign, color, extra = '', wide = false) =>
+    `<div class="tcard${wide ? ' wide' : ''}"><div class="tk"><i style="background:${color}"></i>${label}</div>
+      <b style="color:${color}">${sign}${fmt(v)} DH</b><div class="tn">${nb(n)}</div>${extra}</div>`;
+  const sub = Object.entries(items).sort((a, b) => b[1] - a[1])
+    .map(([k, v]) => `<div><span>${esc(cap(k))}</span><span>${fmt(v)} DH</span></div>`).join('');
+  const IN = 'var(--in)', OUT = 'var(--out)';
+  $('tGrid').innerHTML =
+    card('SENDIT', t.sendit, '+', IN) +
+    card('Autre · entrées', t.autreIn, '+', IN) +
+    card('ADS', t.ads, '−', OUT) +
+    card('Autre · sorties', t.autreOut, '−', OUT) +
+    card('Marchandise', t.march, '−', OUT, sub ? `<div class="tsub">${sub}</div>` : '', true);
 }
 
 // ---------- historique ----------
