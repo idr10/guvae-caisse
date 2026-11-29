@@ -266,6 +266,38 @@ nav svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.7;fill:none}
 }
 @media (max-width:350px){ :root{--gutter:12px} .hero .big b{font-size:34px} .stat b{font-size:19px} .donut{width:112px;height:112px} }
 
+/* ---------- recherche + filtres ---------- */
+.search{display:flex;gap:8px;margin-bottom:var(--gap)}
+.search label{flex:1;display:flex;align-items:center;gap:8px;height:46px;padding:0 14px;border-radius:40px}
+.search label svg{width:17px;height:17px;stroke:var(--muted);stroke-width:1.8;fill:none;flex:none}
+.search input{flex:1;min-width:0;border:0;background:none;outline:0;font-size:15px;height:100%}
+.search input::-webkit-search-cancel-button{-webkit-appearance:none}
+.search .clear{width:22px;height:22px;border-radius:50%;background:rgba(18,18,22,.08);font-size:13px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+.fbtn{position:relative;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.fbtn svg{width:19px;height:19px;stroke:var(--ink);stroke-width:1.8;fill:none}
+.fbtn.on{background:var(--ink)!important}.fbtn.on svg{stroke:#fff}
+.fbtn .badge{position:absolute;top:-2px;right:-2px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:#fff;font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;border:2px solid var(--page)}
+.filters{padding:14px 16px 12px;margin-bottom:var(--gap);animation:slide .3s var(--ease)}
+.frow+.frow{margin-top:14px}
+.frow>span{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:0 2px 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{height:32px;padding:0 12px;border-radius:40px;font-size:12px;font-weight:500;background:rgba(18,18,22,.05);transition:background .2s,color .2s}
+.chips button.on{background:var(--ink);color:#fff}
+.dates{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.dates input{height:38px;border:1px solid var(--input);border-radius:12px;background:rgba(255,255,255,.7);padding:0 10px;font-size:14px;min-width:0;width:100%}
+.dates span{color:var(--muted)}
+.ffoot{display:flex;justify-content:flex-end;margin-top:12px}
+.hsum{display:flex;justify-content:space-between;gap:8px;margin:2px 6px 0;font-size:13px;color:var(--muted)}
+.hsum b{font-weight:600}
+/* ---------- actions sur une ligne ---------- */
+.acts{position:absolute;right:0;top:50%;transform:translateY(-50%);display:flex;gap:6px;animation:pop .2s var(--ease)}
+.acts button{height:36px;padding:0 14px;border-radius:40px;font-size:13px;font-weight:600;color:#fff}
+.acts .edit{background:var(--ink)}
+.acts .del{position:static;transform:none;background:var(--danger);animation:none}
+.edited{color:var(--accent)}
+/* ---------- rapport ---------- */
+.report-btn{margin-top:var(--gap)}
+
 /* =========================================================
    Liquid Glass — surfaces translucides avec reflet
    ========================================================= */
@@ -416,6 +448,20 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
     <section class="view hidden" id="v-hist">
       <div class="page-head rv"><div><h1>Historique</h1><p id="histSub"></p></div></div>
       <div class="seg rv" id="hFilter"><button data-f="all" class="on">Tout</button><button data-f="in">Entrées</button><button data-f="out">Sorties</button></div>
+      <div class="search rv">
+        <label class="glass"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="hSearch" type="search" placeholder="Rechercher : motif, montant, nom…" autocomplete="off" enterkeyhint="search">
+          <button class="clear hidden" id="hClear" aria-label="Effacer">✕</button></label>
+        <button class="fbtn glass press" id="hFiltBtn" aria-label="Filtres"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="badge hidden" id="hFiltN"></span></button>
+      </div>
+      <div class="card filters hidden" id="hFilters">
+        <div class="frow"><span>Motif</span><div class="chips" id="fCat">
+          <button data-v="all" class="on">Tous</button><button data-v="sendit">SENDIT</button><button data-v="ads">ADS</button><button data-v="march">Marchandise</button><button data-v="autre">Autre</button></div></div>
+        <div class="frow"><span>Utilisateur</span><div class="chips" id="fUser"></div></div>
+        <div class="frow"><span>Période</span><div class="dates"><input type="date" id="fFrom" aria-label="Du"><span>→</span><input type="date" id="fTo" aria-label="Au"></div></div>
+        <div class="ffoot"><button class="link" id="fReset">Réinitialiser les filtres</button></div>
+      </div>
+      <div class="hsum" id="hSum"></div>
       <div id="hist"></div>
     </section>
 
@@ -423,6 +469,7 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
     <section class="view hidden" id="v-tot">
       <div class="page-head rv"><div><h1>Totaux</h1><p id="totSub"></p></div></div>
       <div class="seg rv" id="tPeriod"><button data-p="month" class="on">Ce mois</button><button data-p="prev">Mois dernier</button><button data-p="all">Tout</button></div>
+      <button class="btn light block press rv" id="pdfBtn" style="margin-bottom:var(--gap)"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M12 10v7M9 14l3 3 3-3"/></svg><span id="pdfLbl">Rapport PDF du mois</span></button>
       <div class="stack">
         <div class="grid2">
           <div class="card stat dots-bg rv"><div class="top"><span class="tile"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span></div>
@@ -602,13 +649,13 @@ function go(v) {
   reveal(v); renderAll(true);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && b.dataset.go !== view) { haptic(); go(b.dataset.go); } });
-const renderAll = (fresh = false) => { renderHome(fresh); renderHist(); renderTotals(fresh); };
+const renderAll = (fresh = false) => { renderHome(fresh); if (typeof syncFilterUi === 'function') syncFilterUi(); renderHist(); renderTotals(fresh); };
 
 // ---------- lignes d'opération ----------
 const opTime = o => o.ts ? new Date(o.ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
 const itemHtml = o => `<div class="item press" data-id="${o.id}">
     <span class="tile ${o.type}">${ICON[o.type]}</span>
-    <div class="t"><div class="n">${esc(o.motif || (o.type === 'in' ? 'Entrée' : 'Sortie'))}</div><div class="s">${[opTime(o), esc(o.user)].filter(Boolean).join(' · ')}</div></div>
+    <div class="t"><div class="n">${esc(o.motif || (o.type === 'in' ? 'Entrée' : 'Sortie'))}</div><div class="s">${[opTime(o), esc(o.user), o.editedBy ? `<span class="edited">modifié par ${esc(o.editedBy)}</span>` : ''].filter(Boolean).join(' · ')}</div></div>
     <div class="m num ${o.type}">${o.type === 'in' ? '+' : '−'}${fmt(o.montant)}</div></div>`;
 function dayLabel(d) {
   if (d === today()) return "Aujourd'hui";
@@ -718,10 +765,46 @@ $('hFilter').onclick = e => {
   const b = e.target.closest('[data-f]'); if (!b) return;
   hf = b.dataset.f; [...$('hFilter').children].forEach(x => x.classList.toggle('on', x === b)); renderHist(true);
 };
+// Recherche et filtres
+const F_ = { q: '', cat: 'all', user: 'all', from: '', to: '' };
+const norm = v => String(v ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function matches(o) {
+  if (hf !== 'all' && o.type !== hf) return false;
+  if (F_.cat !== 'all') { const c = categoryOf(o); if (F_.cat === 'autre' ? !(c === 'autreIn' || c === 'autreOut') : c !== F_.cat) return false; }
+  if (F_.user !== 'all' && o.user !== F_.user) return false;
+  if (F_.from && o.date < F_.from) return false;
+  if (F_.to && o.date > F_.to) return false;
+  if (F_.q) {
+    const hay = norm([o.motif, o.user, o.montant, fmt(o.montant), dayLabel(o.date), o.date, o.editedBy].join(' '));
+    if (!norm(F_.q).split(/\s+/).every(w => hay.includes(w))) return false;
+  }
+  return true;
+}
+function activeFilters() { return (F_.cat !== 'all') + (F_.user !== 'all') + !!(F_.from || F_.to); }
+function syncFilterUi() {
+  const n = activeFilters();
+  $('hFiltN').textContent = n; $('hFiltN').classList.toggle('hidden', !n);
+  $('hClear').classList.toggle('hidden', !F_.q);
+  [...$('fCat').children].forEach(b => b.classList.toggle('on', b.dataset.v === F_.cat));
+  const users = [...new Set(ops.map(o => o.user).filter(Boolean))].sort();
+  $('fUser').innerHTML = ['all', ...users].map(u => `<button data-v="${esc(u)}" class="${u === F_.user ? 'on' : ''}">${u === 'all' ? 'Tous' : esc(u)}</button>`).join('');
+}
+$('hSearch').oninput = e => { F_.q = e.target.value.trim(); syncFilterUi(); renderHist(); };
+$('hClear').onclick = e => { e.preventDefault(); $('hSearch').value = ''; F_.q = ''; syncFilterUi(); renderHist(); };
+$('hFiltBtn').onclick = () => { haptic(); $('hFilters').classList.toggle('hidden'); $('hFiltBtn').classList.toggle('on', !$('hFilters').classList.contains('hidden')); syncFilterUi(); };
+$('fCat').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { haptic(); F_.cat = b.dataset.v; syncFilterUi(); renderHist(true); } };
+$('fUser').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { haptic(); F_.user = b.dataset.v; syncFilterUi(); renderHist(true); } };
+$('fFrom').onchange = e => { F_.from = e.target.value; syncFilterUi(); renderHist(true); };
+$('fTo').onchange = e => { F_.to = e.target.value; syncFilterUi(); renderHist(true); };
+$('fReset').onclick = () => { Object.assign(F_, { cat: 'all', user: 'all', from: '', to: '' }); $('fFrom').value = $('fTo').value = ''; syncFilterUi(); renderHist(true); };
+
 function renderHist(anim) {
-  const l = ops.filter(o => hf === 'all' || o.type === hf);
-  $('histSub').textContent = l.length + (l.length === 1 ? ' opération' : ' opérations');
-  if (!l.length) { $('hist').innerHTML = `<div class="card">${EMPTY('Rien ici', 'Aucune opération dans ce filtre.')}</div>`; return; }
+  const l = ops.filter(matches);
+  const filtered = F_.q || activeFilters();
+  $('histSub').textContent = l.length + (l.length === 1 ? ' opération' : ' opérations') + (filtered ? ` sur ${ops.length}` : '');
+  const si = sumOf(l, 'in'), so = sumOf(l, 'out');
+  $('hSum').innerHTML = filtered && l.length ? `<span>Total trouvé</span><span><b style="color:var(--in)">+${fmt(si)}</b> · <b style="color:var(--out)">−${fmt(so)}</b></span>` : '';
+  if (!l.length) { $('hist').innerHTML = `<div class="card">${EMPTY('Aucun résultat', filtered ? 'Essayez un autre mot ou retirez des filtres.' : 'Aucune opération dans ce filtre.')}</div>`; return; }
   const days = [];
   for (const o of l) { const last = days[days.length - 1]; if (last && last.d === o.date) last.l.push(o); else days.push({ d: o.date, l: [o] }); }
   $('hist').innerHTML = days.map(({ d, l }) => {
@@ -736,7 +819,7 @@ function renderHist(anim) {
 let tPeriod = 'month', lastTotKey = '';
 $('tPeriod').onclick = e => {
   const b = e.target.closest('[data-p]'); if (!b) return;
-  tPeriod = b.dataset.p; [...$('tPeriod').children].forEach(x => x.classList.toggle('on', x === b)); renderTotals(true);
+  tPeriod = b.dataset.p; [...$('tPeriod').children].forEach(x => x.classList.toggle('on', x === b)); updatePdfLabel(); renderTotals(true);
 };
 function renderTotals(fresh) {
   const ym = tPeriod === 'month' ? monthKey(0) : tPeriod === 'prev' ? monthKey(-1) : null;
@@ -769,6 +852,87 @@ function renderTotals(fresh) {
   requestAnimationFrame(() => requestAnimationFrame(() => $('v-tot').querySelectorAll('.bar i').forEach(i => i.style.width = i.dataset.w + '%')));
 }
 
+// ---------- rapport PDF ----------
+const periodLabel = () => tPeriod === 'all' ? 'complet' : 'du mois';
+function loadScript(src) {
+  return new Promise((ok, ko) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
+}
+async function makePdf() {
+  const btn = $('pdfBtn'); btn.disabled = true; $('pdfLbl').textContent = 'Préparation…';
+  try {
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
+    const { jsPDF } = window.jspdf;
+    const ym = tPeriod === 'month' ? monthKey(0) : tPeriod === 'prev' ? monthKey(-1) : null;
+    const list = (ym ? inMonth(ops, ym) : ops).slice().sort((a, b) => (a.date + String(a.ts).padStart(15, '0')).localeCompare(b.date + String(b.ts).padStart(15, '0')));
+    const title = ym ? cap(monthName(ym)) : 'Depuis le début';
+    // Les polices du PDF ne connaissent pas les espaces fines ni le signe « − »
+    const P = n => (Math.round(n * 100) / 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 }).replace(/[\u202f\u00a0]/g, ' ');
+    const S = (n, sign) => `${sign}${P(n)} DH`;
+    const { t, items } = totalsOf(list);
+    const tin = sumOf(list, 'in'), tout = sumOf(list, 'out'), net = tin - tout;
+    const solde = sumOf(ops, 'in') - sumOf(ops, 'out');
+    const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+    const W = doc.internal.pageSize.getWidth(), M = 40;
+    const INK = [18, 18, 22], GREEN = [31, 138, 76], RED = [224, 58, 58], GREY = [122, 122, 126];
+    // En-tête
+    doc.setFillColor(...INK); doc.roundedRect(M, M, W - 2 * M, 92, 14, 14, 'F');
+    doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(20); doc.text('GUVAE', M + 20, M + 34);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.text('Rapport de caisse · ' + title, M + 20, M + 54);
+    doc.setFontSize(9); doc.setTextColor(200); doc.text('Édité le ' + new Date().toLocaleDateString('fr-FR') + ' par ' + nameOf(me), M + 20, M + 72);
+    doc.setTextColor(255); doc.setFontSize(9); doc.text('Solde de caisse actuel', W - M - 20, M + 34, { align: 'right' });
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.text((solde < 0 ? '-' : '') + P(Math.abs(solde)) + ' DH', W - M - 20, M + 58, { align: 'right' });
+    // Chiffres clés
+    let y = M + 116;
+    const boxW = (W - 2 * M - 20) / 3;
+    [['Entrées', S(tin, '+'), GREEN], ['Sorties', S(tout, '-'), RED], ['Résultat', S(Math.abs(net), net < 0 ? '-' : '+'), net < 0 ? RED : GREEN]].forEach(([lab, val, col], i) => {
+      const x = M + i * (boxW + 10);
+      doc.setFillColor(244, 243, 241); doc.roundedRect(x, y, boxW, 58, 10, 10, 'F');
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...GREY); doc.text(lab, x + 12, y + 20);
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(...col); doc.text(val, x + 12, y + 42);
+    });
+    y += 82;
+    // Totaux par motif
+    const pct = (v, tot) => tot ? Math.round(v / tot * 100) + ' %' : '0 %';
+    const motifRows = [
+      ['Entrée', 'SENDIT', t.sendit[1], S(t.sendit[0], '+'), pct(t.sendit[0], tin)],
+      ['Entrée', 'Autre', t.autreIn[1], S(t.autreIn[0], '+'), pct(t.autreIn[0], tin)],
+      ['Sortie', 'ADS', t.ads[1], S(t.ads[0], '-'), pct(t.ads[0], tout)],
+      ['Sortie', 'Marchandise', t.march[1], S(t.march[0], '-'), pct(t.march[0], tout)],
+      ...Object.entries(items).sort((a, b) => b[1] - a[1]).map(([k, v]) => ['', '   · ' + cap(k), '', S(v, '-'), pct(v, tout)]),
+      ['Sortie', 'Autre', t.autreOut[1], S(t.autreOut[0], '-'), pct(t.autreOut[0], tout)]
+    ];
+    const base = { theme: 'plain', styles: { font: 'helvetica', fontSize: 9, cellPadding: 6, textColor: INK }, headStyles: { fillColor: INK, textColor: 255, fontStyle: 'bold' },
+      alternateRowStyles: { fillColor: [247, 246, 244] }, margin: { left: M, right: M } };
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(...INK); doc.text('Totaux par motif', M, y);
+    doc.autoTable({ ...base, startY: y + 8, head: [['Type', 'Motif', 'Opérations', 'Montant', 'Part']], body: motifRows,
+      columnStyles: { 2: { halign: 'center' }, 3: { halign: 'right' }, 4: { halign: 'right' } },
+      didParseCell: d => { if (d.section === 'body' && d.column.index === 3) d.cell.styles.textColor = String(d.cell.raw).startsWith('+') ? GREEN : RED; } });
+    // Détail des opérations
+    y = doc.lastAutoTable.finalY + 26;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(...INK); doc.text(`Détail des opérations (${list.length})`, M, y);
+    doc.autoTable({ ...base, startY: y + 8, head: [['Date', 'Heure', 'Motif', 'Par', 'Montant']],
+      body: list.map(o => [new Date(o.date + 'T12:00').toLocaleDateString('fr-FR'), opTime(o), o.motif || '', o.user || '', S(+o.montant || 0, o.type === 'in' ? '+' : '-')]),
+      columnStyles: { 4: { halign: 'right' } },
+      didParseCell: d => { if (d.section === 'body' && d.column.index === 4) d.cell.styles.textColor = String(d.cell.raw).startsWith('+') ? GREEN : RED; } });
+    // Pied de page
+    const pages = doc.getNumberOfPages();
+    for (let i = 1; i <= pages; i++) { doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...GREY);
+      doc.text(`Guvae Caisse · ${title} · page ${i}/${pages}`, W / 2, doc.internal.pageSize.getHeight() - 20, { align: 'center' }); }
+    const name = `guvae-rapport-${ym || 'complet'}.pdf`;
+    const blob = doc.output('blob'), file = new File([blob], name, { type: 'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'Rapport Guvae · ' + title }); } catch (e) { if (e.name !== 'AbortError') throw e; }
+    } else {
+      download(name, blob, 'application/pdf');
+    }
+    toast('Rapport prêt');
+  } catch (e) { console.error(e); toast('Impossible de créer le PDF', false); }
+  btn.disabled = false; updatePdfLabel();
+}
+const updatePdfLabel = () => { $('pdfLbl').textContent = tPeriod === 'all' ? 'Rapport PDF complet' : tPeriod === 'prev' ? 'Rapport PDF du mois dernier' : 'Rapport PDF du mois'; };
+$('pdfBtn').onclick = () => { haptic(); makePdf(); };
+
 // ---------- suppression (toucher une ligne → bouton Supprimer) ----------
 async function reauth(msg) {
   const pw = prompt(msg); if (pw === null) return false;
@@ -776,16 +940,19 @@ async function reauth(msg) {
   catch { haptic(); toast('Mot de passe incorrect', false); return false; }
 }
 document.addEventListener('click', async e => {
-  const del = e.target.closest('.del');
-  if (del) {
-    const id = del.parentElement.dataset.id;
+  const del = e.target.closest('.acts .del'), edit = e.target.closest('.acts .edit');
+  if (del || edit) {
+    const id = e.target.closest('.item').dataset.id;
+    document.querySelectorAll('.item .acts').forEach(x => x.remove());
+    if (edit) { const o = ops.find(x => x.id === id); if (o) { haptic(); openSheet(o.type, o); } return; }
     if (!(await reauth('Mot de passe pour supprimer :'))) return;
     try { await F.deleteDoc(F.doc(fs, 'ops', id)); toast('Supprimé'); } catch { toast('Suppression impossible', false); }
     return;
   }
-  document.querySelectorAll('.item .del').forEach(x => x.remove());
   const it = e.target.closest('.item');
-  if (it && !it.querySelector('.del')) it.insertAdjacentHTML('beforeend', '<button class="del">Supprimer</button>');
+  const had = it && it.querySelector('.acts');
+  document.querySelectorAll('.item .acts').forEach(x => x.remove());
+  if (it && !had) it.insertAdjacentHTML('beforeend', '<div class="acts"><button class="edit">Modifier</button><button class="del">Supprimer</button></div>');
 });
 
 // ---------- feuille d'ajout ----------
@@ -796,28 +963,36 @@ const MOTIFS = {
 };
 const MARCH = 'Marchandise';
 const needsText = m => m === 'autre' || m === 'march';
-let mode = 'in', motifSel = null;
+let mode = 'in', motifSel = null, editing = null;
 const fitAmount = () => { const el = $('fAmount'); el.style.width = (Math.max(1, el.value.length) * 0.58 + 0.08) + 'em'; };
 
 function setType(t) {
   mode = t;
   [...$('typeSeg').children].forEach(b => b.classList.toggle('on', b.dataset.t === t));
   $('fSave').className = 'btn block press ' + (t === 'out' ? 'red' : 'green');
-  $('fSave').textContent = t === 'out' ? 'Enregistrer la sortie' : 'Enregistrer l’entrée';
+  $('fSave').textContent = editing ? 'Enregistrer les modifications' : t === 'out' ? 'Enregistrer la sortie' : 'Enregistrer l’entrée';
   const list = MOTIFS[t];
   $('motifs').style.setProperty('--n', list.length);
   $('motifs').innerHTML = list.map(([k, label]) => `<button data-m="${k}">${label}</button>`).join('');
   pickMotif(null, false);
 }
-function openSheet(t) {
-  $('fAmount').value = ''; $('fMotif').value = ''; fitAmount();
+function openSheet(t, op = null) {
+  editing = op;
+  $('fAmount').value = op ? String(op.montant) : ''; $('fMotif').value = ''; fitAmount();
   setType(t);
+  if (op) {
+    const c = categoryOf(op), m = String(op.motif || '');
+    if (c === 'sendit') pickMotif('SENDIT', false);
+    else if (c === 'ads') pickMotif('ADS', false);
+    else if (c === 'march') { pickMotif('march', false); $('fMotif').value = m.split(' · ').slice(1).join(' · '); }
+    else { pickMotif('autre', false); $('fMotif').value = m; }
+  }
   $('scrim').classList.add('open'); $('sheet').classList.add('open');
   setTimeout(() => $('fAmount').focus(), 60);
 }
-function closeSheet() { $('scrim').classList.remove('open'); $('sheet').classList.remove('open'); document.activeElement.blur(); }
+function closeSheet() { $('scrim').classList.remove('open'); $('sheet').classList.remove('open'); document.activeElement.blur(); editing = null; }
 document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { haptic(); openSheet(b.dataset.add); });
-$('typeSeg').onclick = e => { const b = e.target.closest('[data-t]'); if (b && b.dataset.t !== mode) { haptic(); setType(b.dataset.t); } };
+$('typeSeg').onclick = e => { const b = e.target.closest('[data-t]'); if (b && b.dataset.t !== mode) { haptic(); const keep = $('fMotif').value; setType(b.dataset.t); if (editing) $('fMotif').value = keep; } };
 $('scrim').onclick = closeSheet; $('cancel').onclick = closeSheet;
 
 function pickMotif(m, focus = true) {
@@ -847,9 +1022,13 @@ $('fSave').onclick = () => {
   const fail = msg => { haptic(); shake($('fSave')); $('ferr').textContent = msg; };
   if (!(montant > 0)) return fail('Entrez un montant.');
   if (!motif) return fail(motifSel === 'march' ? 'Écrivez la marchandise.' : motifSel === 'autre' ? 'Écrivez le motif.' : 'Choisissez un motif.');
+  const onErr = err => toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur d’enregistrement', false);
   // Pas d'await : Firestore garde l'écriture en local et l'envoie dès qu'il y a internet
-  F.addDoc(opsCol, { type: mode, montant, motif, date: today(), ts: Date.now(), user: nameOf(me), uid: me.uid })
-    .catch(err => toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur d’enregistrement', false));
+  if (editing) {
+    F.updateDoc(F.doc(fs, 'ops', editing.id), { type: mode, montant, motif, editedBy: nameOf(me), editedAt: Date.now() }).catch(onErr);
+    haptic(); closeSheet(); editing = null; toast('Opération modifiée'); return;
+  }
+  F.addDoc(opsCol, { type: mode, montant, motif, date: today(), ts: Date.now(), user: nameOf(me), uid: me.uid }).catch(onErr);
   haptic(); closeSheet(); toast(mode === 'in' ? 'Entrée enregistrée' : 'Sortie enregistrée');
 };
 
@@ -897,7 +1076,7 @@ $('chgPass').onclick = async () => {
   try { await A.updatePassword(me, nw); toast('Mot de passe changé'); } catch { toast('Changement impossible', false); }
 };
 function download(name, text, type) {
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(text instanceof Blob ? text : new Blob([text], { type })); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 $('expCsv').onclick = () => {
