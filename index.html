@@ -25,7 +25,7 @@
   --font: Futura, "Futura PT", "futura-pt", "Jost", sans-serif;
   --page:#f2f1ef; --card:#ffffff; --ink:#121216; --body:#2f3336; --muted:#7a7a7e; --line:#ececec; --tile:#f2f1ef; --input:#e3e3e3;
   --accent:#b4693a; --accent-2:#d9a27c; --taupe:#cbbcad;
-  --in:#2f6b4c; --in-2:#8fc0a4; --in-bg:#e4f1e9; --out:#b4693a; --out-bg:#f8ebe2; --danger:#d93f3f; --danger-bg:#fbe7e7;
+  --in:#1f8a4c; --in-2:#7fcf9f; --in-bg:rgba(31,138,76,.12); --out:#e03a3a; --out-2:#f4a3a3; --out-dk:#9e1f1f; --out-bg:rgba(224,58,58,.12); --danger:#e03a3a; --danger-bg:rgba(224,58,58,.12);
   --r-card:22px; --r-tile:14px; --gutter:16px; --gap:12px;
   --shadow:0 1px 2px rgba(18,18,22,.04),0 4px 16px rgba(18,18,22,.04);
   --nav-h:66px;
@@ -48,7 +48,7 @@ h1,h2,h3,p{margin:0}
 .rv.on{opacity:1;transform:none;transition:opacity .5s var(--ease),transform .6s var(--ease);transition-delay:calc(var(--i,0) * 60ms)}
 
 /* ---------- en-tête ---------- */
-header{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;
+header{position:sticky;top:0;z-index:10;isolation:isolate;display:flex;align-items:center;justify-content:space-between;
   padding:calc(env(safe-area-inset-top) + 10px) var(--gutter) 10px;background:rgba(242,241,239,.86);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 .logo{height:22px;display:block}
 .wordmark{font-size:22px;letter-spacing:.02em;font-weight:400}
@@ -88,7 +88,7 @@ section.view{padding-top:8px}
 .hero .big b{font-size:40px;font-weight:600;letter-spacing:-.02em;line-height:1.05}
 .hero .big small{font-size:16px;color:rgba(255,255,255,.6)}
 .hero .sub{font-size:11px;color:rgba(255,255,255,.55);line-height:1.25}
-.hero .pill.up{background:rgba(143,192,164,.2);color:#a6d6b9}
+.hero .pill.up{background:rgba(127,207,159,.2);color:#8fe0ae}
 .hero .pill.down{background:rgba(217,63,63,.22);color:#ffb3b3}
 .hero .pill.flat{background:rgba(255,255,255,.1);color:rgba(255,255,255,.7)}
 
@@ -104,8 +104,10 @@ section.view{padding-top:8px}
 .btn{height:52px;border-radius:40px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
 .btn svg{width:15px;height:15px;stroke:currentColor;stroke-width:2;fill:none}
 .btn.dark{background:var(--ink);color:#fff}
+.btn.green{background:var(--in);color:#fff}
 .btn.light{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
-.btn.copper{background:var(--accent);color:#fff}
+.btn.copper{background:var(--out);color:#fff}
+.btn.red{background:var(--out);color:#fff}
 .btn.block{width:100%}
 .btn:disabled{opacity:.5}
 
@@ -127,7 +129,7 @@ section.view{padding-top:8px}
 .bars{position:absolute;inset:0;display:flex;justify-content:space-around;align-items:flex-end}
 .bars .g{display:flex;gap:4px;align-items:flex-end;height:100%}
 .bars .b{width:12px;height:0;border-radius:8px;transition:height .8s var(--ease);transition-delay:calc(var(--i,0) * 50ms)}
-.bars .b.in{background:var(--in-2)} .bars .b.out{background:var(--ink)}
+.bars .b.in{background:var(--in)} .bars .b.out{background:var(--out)}
 .months{display:flex;justify-content:space-around;margin:8px 18px 16px 46px;font-size:11px;color:var(--muted)}
 
 /* Donut */
@@ -262,9 +264,61 @@ nav svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.7;fill:none}
   .rv{opacity:1;transform:none}
 }
 @media (max-width:350px){ :root{--gutter:12px} .hero .big b{font-size:34px} .stat b{font-size:19px} .donut{width:112px;height:112px} }
+
+/* =========================================================
+   Liquid Glass — surfaces translucides avec reflet
+   ========================================================= */
+body{background:var(--page)}
+.bg{position:fixed;inset:-10%;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(38% 30% at 12% 8%, rgba(31,138,76,.30), transparent 70%),
+    radial-gradient(34% 28% at 92% 18%, rgba(180,105,58,.30), transparent 70%),
+    radial-gradient(40% 32% at 85% 78%, rgba(224,58,58,.16), transparent 70%),
+    radial-gradient(42% 34% at 8% 88%, rgba(203,188,173,.45), transparent 70%),
+    var(--page);
+  animation:drift 30s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate3d(-3%,2%,0) scale(1.05)}}
+.card,.seg,.user{position:relative}
+.glass,.card,.seg,.user,nav,.hero{isolation:isolate}
+.glass,.card,.seg,.user,nav{
+  background:linear-gradient(135deg,rgba(255,255,255,.72),rgba(255,255,255,.42));
+  -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
+  border:1px solid rgba(255,255,255,.7);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 1px rgba(255,255,255,.35),0 1px 2px rgba(18,18,22,.04),0 10px 30px rgba(18,18,22,.07)}
+/* reflet spéculaire en haut à gauche */
+.card::before,.seg::before,nav::before,.hero::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  z-index:-1;background:linear-gradient(160deg,rgba(255,255,255,.6) 0%,rgba(255,255,255,0) 42%)}
+.dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,transparent 1.3px),linear-gradient(135deg,rgba(255,255,255,.72),rgba(255,255,255,.42));background-size:14px 14px,auto}
+.tile{background:rgba(255,255,255,.65);border:1px solid rgba(255,255,255,.8);box-shadow:inset 0 1px 0 #fff,0 2px 6px rgba(18,18,22,.05)}
+.hero{background:linear-gradient(140deg,rgba(18,18,22,.92),rgba(18,18,22,.78));-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);
+  border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 16px 40px rgba(18,18,22,.22)}
+.hero::before{background:linear-gradient(160deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,0) 40%);mix-blend-mode:normal}
+.hero .tile{background:rgba(255,255,255,.95)}
+.btn.light{background:linear-gradient(135deg,rgba(255,255,255,.8),rgba(255,255,255,.5));-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.8);box-shadow:inset 0 1px 0 #fff,0 6px 20px rgba(18,18,22,.07)}
+.btn.dark,.btn.green,.btn.red{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 22px rgba(18,18,22,.16)}
+.seg button.on,.type-seg button.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 4px 12px rgba(18,18,22,.18)}
+header{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+header::after{content:"";position:absolute;inset:0 0 -18px;z-index:-1;background:linear-gradient(rgba(242,241,239,.94) 55%,rgba(242,241,239,0));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+  -webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+nav{background:linear-gradient(135deg,rgba(255,255,255,.75),rgba(255,255,255,.45));border-radius:28px}
+nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,18,22,.8));box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 6px 16px rgba(18,18,22,.2)}
+.sheet{background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(255,255,255,.8));-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);
+  border-top:1px solid rgba(255,255,255,.9);box-shadow:inset 0 1px 0 #fff,0 -10px 40px rgba(18,18,22,.12)}
+.scrim{background:rgba(18,18,22,.22);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.motifs button,.type-seg,.chip-select{background:rgba(18,18,22,.05)}
+.field{background:rgba(255,255,255,.7)}
+.toast{background:rgba(18,18,22,.82);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.12)}
+.subs,.bar,.trow .bar{background:rgba(18,18,22,.05)}
+.item,.trow,.row{border-color:rgba(18,18,22,.06)}
+@media (prefers-reduced-transparency: reduce){
+  .glass,.card,.seg,.user,nav,.sheet,.btn.light{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .card::before,.seg::before,nav::before{display:none}
+}
+@media (prefers-reduced-motion: reduce){ .bg{animation:none} }
 </style>
 </head>
 <body>
+<div class="bg" aria-hidden="true"></div>
 
 <!-- ===== Chargement ===== -->
 <section id="loading" class="auth">
@@ -347,7 +401,7 @@ nav svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.7;fill:none}
 
         <div class="card rv">
           <div class="ch"><div><h2>Évolution</h2><p>Entrées et sorties sur 6 mois</p></div></div>
-          <div class="legend"><span><i style="background:var(--in-2)"></i>Entrées</span><span><i style="background:var(--ink)"></i>Sorties</span></div>
+          <div class="legend"><span><i style="background:var(--in)"></i>Entrées</span><span><i style="background:var(--out)"></i>Sorties</span></div>
           <div class="chart" id="chart"></div>
           <div class="months" id="months"></div>
         </div>
@@ -581,9 +635,9 @@ function categoryOf(o) {
 const CAT = {
   sendit: { label: 'SENDIT', color: 'var(--in)' },
   autreIn: { label: 'Autre', color: 'var(--in-2)' },
-  ads: { label: 'ADS', color: 'var(--accent)' },
-  march: { label: 'Marchandise', color: 'var(--ink)' },
-  autreOut: { label: 'Autre', color: 'var(--taupe)' }
+  ads: { label: 'ADS', color: 'var(--out)' },
+  march: { label: 'Marchandise', color: 'var(--out-dk)' },
+  autreOut: { label: 'Autre', color: 'var(--out-2)' }
 };
 function totalsOf(list) {
   const t = { sendit: [0, 0], autreIn: [0, 0], ads: [0, 0], march: [0, 0], autreOut: [0, 0] }, items = {};
@@ -628,10 +682,11 @@ function renderHome(fresh) {
   const ci = sumOf(cur, 'in'), co = sumOf(cur, 'out'), pi = sumOf(prev, 'in'), po = sumOf(prev, 'out');
   const D = v => (v < 0 ? '−' : '') + fmt(Math.abs(Math.round(v)));
   countTo($('balance'), bal, D);
+  $('balance').style.color = bal < 0 ? '#ff8a8a' : '#fff';
   countTo($('sIn'), ci, v => '+' + fmt(Math.round(v)));
   countTo($('sOut'), co, v => '−' + fmt(Math.round(v)));
   countTo($('sNet'), ci - co, v => signed(Math.round(v)));
-  $('sNet').style.color = ci - co < 0 ? 'var(--out)' : 'var(--ink)';
+  $('sNet').style.color = ci - co < 0 ? 'var(--out)' : ci - co > 0 ? 'var(--in)' : 'var(--ink)';
   countTo($('sCnt'), cur.length, v => fmt(Math.round(v)));
   $('sCntSub').textContent = `${cur.filter(o => o.type === 'in').length} entrées · ${cur.filter(o => o.type === 'out').length} sorties`;
   trendPill($('pIn'), ci, pi, true);
@@ -678,7 +733,7 @@ function renderHist(anim) {
   for (const o of l) { const last = days[days.length - 1]; if (last && last.d === o.date) last.l.push(o); else days.push({ d: o.date, l: [o] }); }
   $('hist').innerHTML = days.map(({ d, l }) => {
     const net = sumOf(l, 'in') - sumOf(l, 'out');
-    return `<div class="day-head"><span>${dayLabel(d)}</span><span class="num">${signed(net)} DH</span></div>
+    return `<div class="day-head"><span>${dayLabel(d)}</span><span class="num" style="color:${net < 0 ? 'var(--out)' : net > 0 ? 'var(--in)' : 'var(--muted)'}">${signed(net)} DH</span></div>
       <div class="card list">${l.map(itemHtml).join('')}</div>`;
   }).join('');
   if (anim && !reduceMotion) $('hist').animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 350, easing: 'cubic-bezier(.2,.9,.25,1)' });
@@ -700,6 +755,7 @@ function renderTotals(fresh) {
   countTo($('tIn'), tin, v => '+' + fmt(Math.round(v)));
   countTo($('tOut'), tout, v => '−' + fmt(Math.round(v)));
   countTo($('tNet'), net, v => signed(Math.round(v)));
+  $('tNet').style.color = net < 0 ? '#ff8a8a' : net > 0 ? '#8fe0ae' : '#fff';
   const nb = n => n + (n === 1 ? ' opération' : ' opérations');
   $('tInN').textContent = nb(nIn); $('tOutN').textContent = nb(nOut);
   $('tInP').textContent = nb(nIn); $('tOutP').textContent = nb(nOut);
@@ -707,7 +763,7 @@ function renderTotals(fresh) {
   if (key === lastTotKey) return; lastTotKey = key;
   const row = (k, total, sign, extra = '') => {
     const [v, n] = t[k], pct = total ? Math.round(v / total * 100) : 0;
-    return `<div class="trow"><div class="top"><span class="lab"><i style="background:${CAT[k].color}"></i>${CAT[k].label}</span><span class="val num">${sign}${fmt(v)} DH</span></div>
+    return `<div class="trow"><div class="top"><span class="lab"><i style="background:${CAT[k].color}"></i>${CAT[k].label}</span><span class="val num" style="color:${sign === '+' ? 'var(--in)' : 'var(--out)'}">${sign}${fmt(v)} DH</span></div>
       <div class="meta"><span>${nb(n)}</span><span>${pct} %</span></div>
       <div class="bar"><i data-w="${pct}" style="background:${CAT[k].color}"></i></div>${extra}</div>`;
   };
@@ -753,7 +809,7 @@ const fitAmount = () => { const el = $('fAmount'); el.style.width = (Math.max(1,
 function setType(t) {
   mode = t;
   [...$('typeSeg').children].forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  $('fSave').className = 'btn block press ' + (t === 'out' ? 'copper' : 'dark');
+  $('fSave').className = 'btn block press ' + (t === 'out' ? 'red' : 'green');
   $('fSave').textContent = t === 'out' ? 'Enregistrer la sortie' : 'Enregistrer l’entrée';
   const list = MOTIFS[t];
   $('motifs').style.setProperty('--n', list.length);
