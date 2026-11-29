@@ -1,0 +1,216 @@
+/**
+ * Guvae — synchronisation Google Sheet ⇄ application (Firebase)
+ *
+ *  • Feuille « Commandes » → collection Firestore « orders » (nouvelles commandes, modifications, suppressions)
+ *  • Application → feuille : quand le statut ou la tentative change dans l'app, la cellule est mise à jour ici
+ *
+ * Fonctionne avec le compte Google du propriétaire (pas de mot de passe stocké).
+ * Installation : exécuter une fois installer() et accepter les autorisations.
+ */
+
+const PROJECT = 'guvae-caisse';
+const SHEET = 'Commandes';
+const BASE = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents';
+// Colonnes trouvées par leur titre (ligne 1) : on peut les déplacer sans casser la synchro
+const TITRES = { nom: 'Nom', tel: 'Téléphone', ville: 'Ville', adresse: 'Adresse', couleur: 'Couleur', prix: 'Prix (DH)',
+  statut: 'Statut', date: 'Date de commande', tentative: 'Tentatives', confirmation: 'Date de confirmation' };
+function colonnes_(sh) {
+  const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(x => String(x).trim());
+  const c = {};
+  Object.keys(TITRES).forEach(k => { const i = h.indexOf(TITRES[k]); c[k] = i + 1; });
+  if (!c.prix) { const i = h.findIndex(x => /^prix/i.test(x)); c.prix = i + 1; }
+  ['nom', 'tel', 'statut', 'date'].forEach(k => { if (!c[k]) throw new Error('Colonne « ' + TITRES[k] + ' » introuvable'); });
+  return c;
+}
+
+/* ---------------- Installation ---------------- */
+function installer() {
+  ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('synchroniser').timeBased().everyMinutes(1).create();
+  ScriptApp.newTrigger('synchroniser').forSpreadsheet(SpreadsheetApp.getActive()).onChange().create();
+  PropertiesService.getScriptProperties().deleteProperty('hash');
+  synchroniser();
+}
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Guvae').addItem('Synchroniser maintenant', 'synchroniserTout').addToUi();
+}
+
+/** Force un envoi complet de la feuille vers l'application. */
+function synchroniserTout() {
+  PropertiesService.getScriptProperties().deleteProperty('hash');
+  synchroniser();
+}
+
+/* ---------------- Synchronisation ---------------- */
+function synchroniser() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return;
+  try {
+    const sh = SpreadsheetApp.getActive().getSheetByName(SHEET);
+    if (!sh) throw new Error('Feuille « ' + SHEET + ' » introuvable');
+    const COL = colonnes_(sh);
+    let rows = lireLignes_(sh, COL);
+
+    // 1) Application → feuille
+    const enAttente = requete_('appEdit', true);
+    if (enAttente.length) {
+      const parId = {};
+      rows.forEach(r => parId[r.id] = r);
+      enAttente.forEach(d => {
+        const id = d.name.split('/').pop(), f = depuisChamps_(d.fields || {}), r = parId[id];
+        if (r) {
+          if (f.statut !== undefined) {
+            sh.getRange(r.ligne, COL.statut).setValue(f.statut);
+            // Même règle que le script « dates automatiques » : date de confirmation quand Confirmé / Livré
+            if (COL.confirmation) {
+              const cell = sh.getRange(r.ligne, COL.confirmation);
+              if (f.statut === 'Confirmé' || f.statut === 'Livré') { if (cell.getValue() === '' || cell.getFormula() !== '') cell.setValue(new Date()); }
+              else if (cell.getValue() !== '' || cell.getFormula() !== '') cell.clearContent();
+            }
+          }
+          if (f.tentative !== undefined && COL.tentative) sh.getRange(r.ligne, COL.tentative).setValue(f.tentative === '' ? '' : Number(f.tentative));
+        }
+        // On retire le drapeau seulement si personne n'a re-modifié entre-temps
+        try {
+          commit_([{ update: { name: d.name, fields: { appEdit: { booleanValue: false } } }, updateMask: { fieldPaths: ['appEdit'] },
+            currentDocument: { updateTime: d.updateTime } }]);
+        } catch (e) { /* modifié à nouveau : sera traité au prochain passage */ }
+      });
+      SpreadsheetApp.flush();
+      rows = lireLignes_(sh, COL);
+    }
+
+    // 2) Feuille → application (seulement si la feuille a changé)
+    const props = PropertiesService.getScriptProperties();
+    const empreinte = md5_(JSON.stringify(rows.map(r => [r.id, r.h])));
+    if (props.getProperty('hash') === empreinte) return;
+
+    const existants = listerTout_();           // { id: { h, appEdit } }
+    const writes = [];
+    const vus = {};
+    rows.forEach(r => {
+      vus[r.id] = true;
+      const ex = existants[r.id];
+      if (ex && ex.h === r.h) return;
+      if (ex && ex.appEdit) return;            // une modification de l'app attend d'être appliquée
+      const champs = {
+        nom: r.nom, tel: r.tel, wa: r.wa, ville: r.ville, adresse: r.adresse, couleur: r.couleur,
+        prix: r.prix, statut: r.statut, tentative: r.tentative, date: r.date, ts: r.ts, ligne: r.ligne, h: r.h
+      };
+      if (!ex) champs.appEdit = false;
+      writes.push({ update: { name: docName_(r.id), fields: versChamps_(champs) }, updateMask: { fieldPaths: Object.keys(champs) } });
+    });
+    Object.keys(existants).forEach(id => { if (!vus[id]) writes.push({ delete: docName_(id) }); });
+    for (let i = 0; i < writes.length; i += 400) commit_(writes.slice(i, i + 400));
+    props.setProperty('hash', empreinte);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ---------------- Lecture de la feuille ---------------- */
+function lireLignes_(sh, COL) {
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  const w = sh.getLastColumn();
+  const vals = sh.getRange(2, 1, n, w).getValues();
+  const disp = sh.getRange(2, 1, n, w).getDisplayValues();
+  const cell = (row, k) => COL[k] ? row[COL[k] - 1] : '';
+  const out = [], dejaVu = {};
+  for (let i = 0; i < n; i++) {
+    const v = vals[i], d = disp[i];
+    const nom = String(cell(d, 'nom')).trim(), tel = String(cell(d, 'tel')).trim();
+    if (!nom && !tel) continue;
+    const chiffres = tel.replace(/\D/g, '');
+    const neuf = chiffres.slice(-9);
+    const date = String(cell(d, 'date')).trim();
+    let id = md5_(date + '|' + neuf).slice(0, 20);
+    if (dejaVu[id]) id = id + '-' + (++dejaVu[id]); else dejaVu[id] = 1;
+    const prixBrut = cell(v, 'prix');
+    const r = {
+      ligne: i + 2, id,
+      nom, tel, wa: neuf ? '212' + neuf : '',
+      ville: String(cell(d, 'ville')).trim().replace(/^-$/, ''),
+      adresse: String(cell(d, 'adresse')).trim(),
+      couleur: String(cell(d, 'couleur')).trim(),
+      prix: typeof prixBrut === 'number' ? prixBrut : (parseFloat(String(prixBrut).replace(',', '.').replace(/[^\d.]/g, '')) || 0),
+      statut: String(cell(d, 'statut')).trim(),
+      tentative: String(cell(d, 'tentative')).trim(),
+      date, ts: lireDate_(cell(v, 'date'), date)
+    };
+    r.h = md5_(JSON.stringify([r.nom, r.tel, r.ville, r.adresse, r.couleur, r.prix, r.statut, r.tentative, r.date, r.ligne]));
+    out.push(r);
+  }
+  return out;
+}
+
+function lireDate_(brut, texte) {
+  if (brut instanceof Date) return brut.getTime();
+  let m = texte.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if (m) return new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime();
+  m = texte.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if (m) return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime();
+  return 0;
+}
+
+/* ---------------- Firestore (REST) ---------------- */
+function appel_(methode, url, corps) {
+  const res = UrlFetchApp.fetch(url, {
+    method: methode,
+    contentType: 'application/json',
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Goog-User-Project': PROJECT },
+    payload: corps ? JSON.stringify(corps) : undefined,
+    muteHttpExceptions: true
+  });
+  const code = res.getResponseCode(), txt = res.getContentText();
+  if (code >= 300) throw new Error('Firestore ' + code + ' : ' + txt.slice(0, 500));
+  return txt ? JSON.parse(txt) : {};
+}
+const docName_ = id => 'projects/' + PROJECT + '/databases/(default)/documents/orders/' + id;
+function commit_(writes) { if (writes.length) appel_('post', BASE + ':commit', { writes }); }
+
+function requete_(champ, valeur) {
+  const res = appel_('post', BASE + ':runQuery', { structuredQuery: {
+    from: [{ collectionId: 'orders' }],
+    where: { fieldFilter: { field: { fieldPath: champ }, op: 'EQUAL', value: { booleanValue: valeur } } }
+  } });
+  return res.filter(x => x.document).map(x => x.document);
+}
+
+function listerTout_() {
+  const out = {};
+  let page = '';
+  do {
+    const res = appel_('get', BASE + '/orders?pageSize=300&mask.fieldPaths=h&mask.fieldPaths=appEdit' + (page ? '&pageToken=' + encodeURIComponent(page) : ''));
+    (res.documents || []).forEach(d => {
+      const f = depuisChamps_(d.fields || {});
+      out[d.name.split('/').pop()] = { h: f.h, appEdit: !!f.appEdit };
+    });
+    page = res.nextPageToken || '';
+  } while (page);
+  return out;
+}
+
+function versChamps_(o) {
+  const f = {};
+  Object.keys(o).forEach(k => {
+    const v = o[k];
+    if (typeof v === 'boolean') f[k] = { booleanValue: v };
+    else if (typeof v === 'number') f[k] = Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+    else f[k] = { stringValue: String(v == null ? '' : v) };
+  });
+  return f;
+}
+function depuisChamps_(f) {
+  const o = {};
+  Object.keys(f).forEach(k => {
+    const v = f[k];
+    o[k] = 'stringValue' in v ? v.stringValue : 'integerValue' in v ? Number(v.integerValue) : 'doubleValue' in v ? v.doubleValue : 'booleanValue' in v ? v.booleanValue : null;
+  });
+  return o;
+}
+function md5_(s) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, s, Utilities.Charset.UTF_8)
+    .map(b => ('0' + (b & 0xff).toString(16)).slice(-2)).join('');
+}

@@ -1,4 +1,4 @@
-const CACHE = 'guvae-v19';
+const CACHE = 'guvae-v20';
 const FILES = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon.png'];
 
 self.addEventListener('install', e => {

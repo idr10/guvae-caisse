@@ -298,6 +298,56 @@ nav svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.7;fill:none}
 /* ---------- rapport ---------- */
 .report-btn{margin-top:var(--gap)}
 
+/* ---------- commandes ---------- */
+.st-chips{display:flex;gap:6px;overflow-x:auto;margin:0 calc(-1 * var(--gutter)) var(--gap);padding:2px var(--gutter);scrollbar-width:none}
+.st-chips::-webkit-scrollbar{display:none}
+.st-chips button{flex:none;display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:40px;font-size:12px;font-weight:600;
+  background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.8);box-shadow:0 2px 8px rgba(18,18,22,.05);transition:background .2s,color .2s}
+.st-chips button b{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:rgba(18,18,22,.07);font-size:10px;display:flex;align-items:center;justify-content:center}
+.st-chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.st-chips button.on b{background:rgba(255,255,255,.2)}
+.ostats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:var(--gap)}
+.ostats .card{padding:12px 12px 10px}
+.ostats b{display:block;font-size:22px;font-weight:600;letter-spacing:-.01em}
+.ostats span{font-size:11px;color:var(--muted)}
+.olist{display:grid;gap:10px}
+.ocard{padding:14px 14px 12px}
+.ocard .o1{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.ocard .nm{font-size:16px;font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ocard .o2{font-size:13px;color:var(--body);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ocard .o3{display:flex;gap:10px;font-size:12px;color:var(--muted);margin-top:2px}
+.ocard .oact{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;margin-top:12px}
+.oact a,.oact button{height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:600;text-decoration:none;color:var(--ink);
+  background:rgba(18,18,22,.05);transition:transform .12s,background .2s}
+.oact a:active,.oact button:active{transform:scale(.96)}
+.oact .call{width:38px}
+.oact svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.8;fill:none}
+.oact .wa{background:rgba(37,211,102,.14);color:#128c4a}
+.spill{flex:none;display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:40px;font-size:11px;font-weight:600;white-space:nowrap}
+.spill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.s-nouveau{background:rgba(18,18,22,.07);color:#55555a}
+.s-rappeler{background:#fff3c4;color:#8a6a00}
+.s-pas{background:#ffe2cc;color:#b45309}
+.s-confirme{background:#dbeafe;color:#1d4ed8}
+.s-livre{background:var(--in-bg);color:var(--in)}
+.s-annule{background:var(--out-bg);color:var(--out)}
+.tent{display:inline-flex;align-items:center;gap:3px}
+.syncing{color:var(--accent)}
+.navbadge{position:absolute;top:4px;right:calc(50% - 20px);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--out);color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;z-index:1}
+/* fiche commande */
+.osheet .od{display:grid;gap:8px;margin:14px 0 18px;padding:12px 14px;background:rgba(18,18,22,.04);border-radius:14px;font-size:14px}
+.osheet .od div{display:flex;justify-content:space-between;gap:12px}
+.osheet .od span:first-child{color:var(--muted);flex:none}
+.osheet .od span:last-child{text-align:right;font-weight:500;overflow-wrap:anywhere}
+.osheet h3{font-size:19px;font-weight:600;text-align:center}
+.st-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.st-grid button{height:44px;border-radius:14px;font-size:12px;font-weight:600;border:2px solid transparent;transition:transform .12s,border-color .2s}
+.st-grid button:active{transform:scale(.96)}
+.st-grid button.on{border-color:var(--ink)}
+.tn-row{display:flex;gap:6px}
+.tn-row button{flex:1;height:40px;border-radius:12px;background:rgba(18,18,22,.05);font-size:14px;font-weight:600;transition:background .2s,color .2s}
+.tn-row button.on{background:var(--ink);color:#fff}
+
 /* =========================================================
    Liquid Glass — surfaces translucides avec reflet
    ========================================================= */
@@ -444,6 +494,22 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
       </div>
     </section>
 
+    <!-- ================= Commandes ================= -->
+    <section class="view hidden" id="v-cmd">
+      <div class="page-head rv"><div><h1>Commandes</h1><p id="cmdSub">Synchronisées avec Google Sheets</p></div></div>
+      <div class="ostats rv">
+        <div class="card"><b class="num" id="oTodo">0</b><span>À traiter</span></div>
+        <div class="card"><b class="num" style="color:#1d4ed8" id="oConf">0</b><span>Confirmées</span></div>
+        <div class="card"><b class="num" style="color:var(--in)" id="oLiv">0</b><span>Livrées</span></div>
+      </div>
+      <div class="search rv">
+        <label class="glass"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="oSearch" type="search" placeholder="Nom, téléphone, ville…" autocomplete="off" enterkeyhint="search"></label>
+      </div>
+      <div class="st-chips rv" id="oChips"></div>
+      <div class="olist" id="olist"></div>
+    </section>
+
     <!-- ================= Historique ================= -->
     <section class="view hidden" id="v-hist">
       <div class="page-head rv"><div><h1>Historique</h1><p id="histSub"></p></div></div>
@@ -504,6 +570,7 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
 
   <nav>
     <button data-go="home" class="on"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg><span>Accueil</span></button>
+    <button data-go="cmd"><i class="navbadge hidden" id="cmdBadge"></i><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/></svg><span>Commandes</span></button>
     <button data-go="hist"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg><span>Historique</span></button>
     <button data-go="tot"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg><span>Totaux</span></button>
     <button data-go="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Compte</span></button>
@@ -526,6 +593,20 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
   <datalist id="fMotifList"></datalist>
   <div class="err" id="ferr"></div>
   <button class="btn dark block press" id="fSave">Enregistrer</button>
+</div>
+
+<!-- ===== Fiche commande ===== -->
+<div class="sheet osheet" id="osheet" role="dialog" aria-modal="true" aria-label="Commande">
+  <div class="grabber"></div>
+  <div class="sheet-head"><button class="cancel" id="oCancel">Fermer</button><span></span><span></span></div>
+  <h3 id="oName"></h3>
+  <div class="od" id="oDetails"></div>
+  <div class="field-label">Statut</div>
+  <div class="st-grid" id="oStatus"></div>
+  <div class="field-label" style="margin-top:16px">Tentatives</div>
+  <div class="tn-row" id="oTent"></div>
+  <div class="err" id="oErr"></div>
+  <button class="btn dark block press" id="oSave">Enregistrer</button>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
@@ -604,7 +685,7 @@ function reveal(v) {
   requestAnimationFrame(() => requestAnimationFrame(() => els.forEach(e => e.classList.add('on'))));
 }
 
-let me = null, ops = [], unsub = null, view = 'home';
+let me = null, ops = [], orders = [], unsub = null, unsubO = null, view = 'home';
 
 // ---------- connexion ----------
 const toEmail = n => { n = n.trim().toLowerCase(); return n.includes('@') ? n : `${n}@${EMAIL_DOMAIN}`; };
@@ -628,6 +709,7 @@ $('lu').onkeydown = e => { if (e.key === 'Enter') $('lp').focus(); };
 
 A.onAuthStateChanged(auth, user => {
   if (unsub) { unsub(); unsub = null; }
+  if (unsubO) { unsubO(); unsubO = null; }
   me = user;
   if (!user) { ops = []; $('lp').value = ''; show('login'); return; }
   const name = nameOf(user);
@@ -638,18 +720,22 @@ A.onAuthStateChanged(auth, user => {
     ops = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     renderAll(); checkMigration();
   }, err => { console.error(err); toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur serveur', false); });
+  unsubO = F.onSnapshot(F.query(F.collection(fs, 'orders'), F.orderBy('ts', 'desc')), snap => {
+    orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderOrders();
+  }, err => console.error('orders', err));
 });
 
 // ---------- navigation ----------
 function go(v) {
   view = v;
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.go === v));
-  ['home', 'hist', 'tot', 'set'].forEach(x => $('v-' + x).classList.toggle('hidden', x !== v));
+  ['home', 'cmd', 'hist', 'tot', 'set'].forEach(x => $('v-' + x).classList.toggle('hidden', x !== v));
   window.scrollTo(0, 0);
   reveal(v); renderAll(true);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && b.dataset.go !== view) { haptic(); go(b.dataset.go); } });
-const renderAll = (fresh = false) => { renderHome(fresh); if (typeof syncFilterUi === 'function') syncFilterUi(); renderHist(); renderTotals(fresh); };
+const renderAll = (fresh = false) => { renderOrders(); renderHome(fresh); if (typeof syncFilterUi === 'function') syncFilterUi(); renderHist(); renderTotals(fresh); };
 
 // ---------- lignes d'opération ----------
 const opTime = o => o.ts ? new Date(o.ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
@@ -852,6 +938,81 @@ function renderTotals(fresh) {
   requestAnimationFrame(() => requestAnimationFrame(() => $('v-tot').querySelectorAll('.bar i').forEach(i => i.style.width = i.dataset.w + '%')));
 }
 
+// ---------- commandes (synchronisées avec Google Sheets) ----------
+const STATUTS = [
+  ['Nouveau', 's-nouveau'], ['Rappeler', 's-rappeler'], ['Pas de réponse', 's-pas'],
+  ['Confirmé', 's-confirme'], ['Livré', 's-livre'], ['Annulé', 's-annule']
+];
+const stClass = st => (STATUTS.find(([n]) => n === st) || [null, 's-nouveau'])[1];
+const stLabel = st => st || 'Nouveau';
+let oFilter = 'all', oQuery = '', oCur = null, oPick = { statut: '', tentative: '' };
+const waLink = (o, txt) => `https://wa.me/${o.wa}?text=${encodeURIComponent(txt)}`;
+const msgLivraison = o => `السلام لالة ${o.nom} 🌸 معاك سلمى من Guvae.\nالليفرور غادي يتصل بك اليوم إن شاء الله باش يوصّل ليك الطلبية ديالك 👜🤍\n\nمعلومات الطلب:\n• العنوان: ${o.adresse}\n• اللون: ${o.couleur}\n• المجموع: ${o.prix} DH (التوصيل بالمجان)\n\nشكراً على ثقتك فينا 🙏`;
+const msgFeedback = o => `السلام لالة ${o.nom} 🌸 معاك سلمى من Guvae.\nنتمناو يكون الساك عجبك 👜\nعافاك عطينا رأيك فيه، وإلا قدرتي صيفطي لينا تصويرة بيه 📸\nالرأي ديالك كيهمنا بزاف، شكراً على ثقتك فينا 🙏`;
+const WA = '<svg viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1-.5-1.5-1-2-2l1-1-1-2z"/></svg>';
+const PHONE = '<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>';
+
+function orderCard(o) {
+  const tent = o.tentative ? `<span class="tent">↻ Tentative ${esc(o.tentative)}</span>` : '';
+  const sync = o.appEdit ? '<span class="syncing">· envoi vers la feuille…</span>' : '';
+  return `<div class="card ocard press" data-oid="${o.id}">
+    <div class="o1"><div style="min-width:0"><div class="nm">${esc(o.nom || 'Sans nom')}</div>
+      <div class="o2">${[o.ville, o.couleur, o.prix ? fmt(o.prix) + ' DH' : ''].filter(Boolean).map(esc).join(' · ')}</div></div>
+      <span class="spill ${stClass(o.statut)}">${esc(stLabel(o.statut))}</span></div>
+    <div class="o3"><span>${esc(o.date || '')}</span>${tent}${sync}</div>
+    ${o.wa ? `<div class="oact">
+      <a class="call" href="tel:+${o.wa}" aria-label="Appeler">${PHONE}</a>
+      <a class="wa" href="${waLink(o, msgLivraison(o))}" target="_blank" rel="noopener">${WA}Livraison</a>
+      <a class="wa" href="${waLink(o, msgFeedback(o))}" target="_blank" rel="noopener">${WA}Feedback</a></div>` : ''}
+  </div>`;
+}
+function renderOrders() {
+  if (!$('olist')) return;
+  const count = st => orders.filter(o => stLabel(o.statut) === st).length;
+  const todo = count('Nouveau') + count('Rappeler') + count('Pas de réponse');
+  $('oTodo').textContent = todo; $('oConf').textContent = count('Confirmé'); $('oLiv').textContent = count('Livré');
+  $('cmdBadge').textContent = count('Nouveau'); $('cmdBadge').classList.toggle('hidden', !count('Nouveau'));
+  $('cmdSub').textContent = orders.length + (orders.length === 1 ? ' commande' : ' commandes') + ' · synchronisées avec Google Sheets';
+  $('oChips').innerHTML = [['all', 'Toutes', orders.length], ...STATUTS.map(([n]) => [n, n, count(n)])]
+    .map(([k, l, n]) => `<button data-st="${esc(k)}" class="${oFilter === k ? 'on' : ''}">${esc(l)}<b>${n}</b></button>`).join('');
+  const q = norm(oQuery);
+  const l = orders.filter(o => (oFilter === 'all' || stLabel(o.statut) === oFilter) &&
+    (!q || norm([o.nom, o.tel, o.ville, o.adresse, o.couleur].join(' ')).includes(q)));
+  $('olist').innerHTML = l.length ? l.map(orderCard).join('')
+    : `<div class="card">${EMPTY(orders.length ? 'Aucune commande' : 'Pas encore de commandes', orders.length ? 'Rien dans ce filtre.' : 'Les commandes de la feuille Google apparaîtront ici.')}</div>`;
+}
+$('oChips').onclick = e => { const b = e.target.closest('[data-st]'); if (b) { haptic(); oFilter = b.dataset.st; renderOrders(); } };
+$('oSearch').oninput = e => { oQuery = e.target.value.trim(); renderOrders(); };
+$('olist').onclick = e => {
+  if (e.target.closest('a')) return;                 // appel / WhatsApp : laisser le lien s'ouvrir
+  const c = e.target.closest('[data-oid]'); if (!c) return;
+  const o = orders.find(x => x.id === c.dataset.oid); if (o) { haptic(); openOrder(o); }
+};
+function openOrder(o) {
+  oCur = o; oPick = { statut: stLabel(o.statut), tentative: String(o.tentative || '') };
+  $('oName').textContent = o.nom || 'Commande';
+  $('oDetails').innerHTML = [['Téléphone', o.tel], ['Ville', o.ville], ['Adresse', o.adresse], ['Couleur', o.couleur], ['Prix', o.prix ? fmt(o.prix) + ' DH' : ''], ['Date', o.date]]
+    .filter(([, v]) => v).map(([k, v]) => `<div><span>${k}</span><span>${esc(v)}</span></div>`).join('');
+  drawOrderPick();
+  $('oErr').textContent = '';
+  $('scrim').classList.add('open'); $('osheet').classList.add('open');
+}
+function drawOrderPick() {
+  $('oStatus').innerHTML = STATUTS.map(([n, c]) => `<button class="${c}${oPick.statut === n ? ' on' : ''}" data-v="${esc(n)}">${esc(n)}</button>`).join('');
+  $('oTent').innerHTML = ['', '1', '2', '3', '4', '5'].map(t => `<button data-v="${t}" class="${oPick.tentative === t ? 'on' : ''}">${t || '—'}</button>`).join('');
+}
+function closeOrder() { $('osheet').classList.remove('open'); if (!$('sheet').classList.contains('open')) $('scrim').classList.remove('open'); oCur = null; }
+$('oStatus').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { haptic(); oPick.statut = b.dataset.v; drawOrderPick(); } };
+$('oTent').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { haptic(); oPick.tentative = b.dataset.v; drawOrderPick(); } };
+$('oCancel').onclick = closeOrder;
+$('oSave').onclick = () => {
+  if (!oCur) return;
+  if (oPick.statut === stLabel(oCur.statut) && oPick.tentative === String(oCur.tentative || '')) { closeOrder(); return; }
+  F.updateDoc(F.doc(fs, 'orders', oCur.id), { statut: oPick.statut, tentative: oPick.tentative, appEdit: true, appEditAt: Date.now(), appEditBy: nameOf(me) })
+    .catch(err => toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur d’enregistrement', false));
+  haptic(); closeOrder(); toast('Statut mis à jour');
+};
+
 // ---------- rapport PDF ----------
 const periodLabel = () => tPeriod === 'all' ? 'complet' : 'du mois';
 function loadScript(src) {
@@ -990,10 +1151,10 @@ function openSheet(t, op = null) {
   $('scrim').classList.add('open'); $('sheet').classList.add('open');
   setTimeout(() => $('fAmount').focus(), 60);
 }
-function closeSheet() { $('scrim').classList.remove('open'); $('sheet').classList.remove('open'); document.activeElement.blur(); editing = null; }
+function closeSheet() { if (!$('osheet').classList.contains('open')) $('scrim').classList.remove('open'); $('sheet').classList.remove('open'); document.activeElement.blur(); editing = null; }
 document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { haptic(); openSheet(b.dataset.add); });
 $('typeSeg').onclick = e => { const b = e.target.closest('[data-t]'); if (b && b.dataset.t !== mode) { haptic(); const keep = $('fMotif').value; setType(b.dataset.t); if (editing) $('fMotif').value = keep; } };
-$('scrim').onclick = closeSheet; $('cancel').onclick = closeSheet;
+$('scrim').onclick = () => { closeSheet(); closeOrder(); }; $('cancel').onclick = closeSheet;
 
 function pickMotif(m, focus = true) {
   motifSel = m;

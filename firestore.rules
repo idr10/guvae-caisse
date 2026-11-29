@@ -20,5 +20,14 @@ service cloud.firestore {
         && request.resource.data.date == resource.data.date
         && request.resource.data.ts == resource.data.ts;
     }
+    // Commandes : creees et supprimees par la feuille Google (script) ;
+    // l'application peut seulement changer le statut et la tentative.
+    match /orders/{id} {
+      allow read: if autorise();
+      allow update: if autorise()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['statut', 'tentative', 'appEdit', 'appEditAt', 'appEditBy'])
+        && request.resource.data.statut in ['Nouveau', 'Rappeler', 'Pas de réponse', 'Confirmé', 'Livré', 'Annulé']
+        && request.resource.data.tentative in ['', '1', '2', '3', '4', '5'];
+    }
   }
 }
