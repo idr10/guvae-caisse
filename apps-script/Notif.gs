@@ -32,10 +32,11 @@ function envoyerNotif_(titre, corps, saufUid) {
     const code = r.getResponseCode();
     if (code === 200) envoyes++;
     // Jeton expiré ou désinstallé : on le supprime
-    else if (code === 404 || /UNREGISTERED|INVALID_ARGUMENT/.test(r.getContentText())) {
-      try { appel_('delete', 'https://firestore.googleapis.com/v1/' + d.name); } catch (e) {}
-    } else {
-      Logger.log('FCM ' + code + ' : ' + r.getContentText().slice(0, 300));
+    else {
+      Logger.log('FCM ' + code + ' (' + (f.user || '?') + ') : ' + r.getContentText().slice(0, 500));
+      if (code === 404 || /UNREGISTERED/.test(r.getContentText())) {
+        try { appel_('delete', 'https://firestore.googleapis.com/v1/' + d.name); } catch (e) {}
+      }
     }
   });
   return envoyes;
@@ -85,5 +86,7 @@ function verifierStockBas_() {
 
 /** Test manuel : envoie une notification à tous les téléphones abonnés. */
 function testNotification() {
+  const t = appel_('get', BASE + '/tokens?pageSize=100');
+  Logger.log('Téléphones abonnés : ' + (t.documents || []).length);
   Logger.log('Envoyées : ' + envoyerNotif_('Guvae', 'Les notifications fonctionnent ✅'));
 }
