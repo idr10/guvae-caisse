@@ -60,7 +60,7 @@ header{position:sticky;top:0;z-index:10;isolation:isolate;display:flex;align-ite
 .avatar .sync.pending{background:var(--accent)}
 
 main{max-width:600px;margin:0 auto;padding:0 var(--gutter)}
-section.view{padding-top:8px}
+section.view{padding-top:calc(env(safe-area-inset-top) + 20px)}
 .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:6px 4px 16px}
 .page-head h1{font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1.15}
 .page-head p{font-size:13px;color:var(--muted);margin-top:2px}
@@ -346,13 +346,6 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
 
 <!-- ===== Application ===== -->
 <div id="app" class="hidden">
-  <header>
-    <img class="logo" src="https://guvae.com/cdn/shop/files/Guvae_logosite.png?width=280" alt="Guvae" onerror="this.outerHTML='<p class=wordmark>Guvae</p>'">
-    <button class="user press" data-go="set" aria-label="Compte">
-      <span class="avatar"><span id="initial"></span><i class="sync" id="sync"></i></span>
-      <span><b id="uName"></b><small>Guvae</small></span>
-    </button>
-  </header>
 
   <main>
     <!-- ================= Tableau de bord ================= -->
@@ -590,12 +583,11 @@ A.onAuthStateChanged(auth, user => {
   me = user;
   if (!user) { ops = []; $('lp').value = ''; show('login'); return; }
   const name = nameOf(user);
-  $('initial').textContent = $('pInitial').textContent = name[0] || '?';
-  $('uName').textContent = $('pName').textContent = name; $('pMail').textContent = user.email;
+  $('pInitial').textContent = name[0] || '?';
+  $('pName').textContent = name; $('pMail').textContent = user.email;
   show('app'); go('home');
   unsub = F.onSnapshot(F.query(opsCol, F.orderBy('ts', 'desc')), { includeMetadataChanges: true }, snap => {
     ops = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    $('sync').classList.toggle('pending', snap.metadata.hasPendingWrites || snap.metadata.fromCache);
     renderAll(); checkMigration();
   }, err => { console.error(err); toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur serveur', false); });
 });
