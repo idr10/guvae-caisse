@@ -446,6 +446,23 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
 /* =========================================================
    Responsive : tablette et ordinateur
    ========================================================= */
+/* argent chez SENDIT */
+.snd-dates{padding:14px 18px 0}
+.snd-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px 18px 0}
+.snd-grid>div,.snd-cmp>div{min-width:0}
+.snd-grid>div{padding:12px 14px;border-radius:14px;background:rgba(18,18,22,.04)}
+.snd-grid span,.snd-cmp span{display:block;font-size:12px;color:var(--muted)}
+.snd-grid b{display:block;font-size:19px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.snd-grid .snd-net{background:var(--ink);color:#fff}
+.snd-grid .snd-net span{color:rgba(255,255,255,.65)}
+.snd-cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 18px 0;padding-top:12px;border-top:1px solid rgba(18,18,22,.06)}
+.snd-cmp b{font-size:16px;font-weight:600}
+.snd-note{font-size:12px;color:var(--accent);margin:10px 18px 0}
+.snd-toggle{display:block;margin:12px 18px 16px}
+#sdList{padding-top:0;border-top:1px solid rgba(18,18,22,.06)}
+.snd-l{text-align:right}
+.snd-l b{display:block;font-size:14px;font-weight:600}
+.snd-l small{font-size:11px;color:var(--muted)}
 .side-brand,.side-label,.side-user,nav .desk-only{display:none}
 @media (min-width:700px){
   main{max-width:900px}
@@ -515,8 +532,12 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
   /* Totaux */
   #totSum>.seg{display:inline-flex;width:440px;margin-right:var(--gap);vertical-align:middle}
   #pdfBtn{display:inline-flex;width:auto;padding:0 26px;vertical-align:middle}
-  .tot-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"io net" "rate rate" "tin tout";align-items:stretch}
-  .t-io{grid-area:io}.t-net{grid-area:net;display:flex;flex-direction:column;justify-content:center}.t-rate{grid-area:rate}.t-in{grid-area:tin}.t-out{grid-area:tout}
+  .tot-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"io net" "rate rate" "snd snd" "tin tout";align-items:stretch}
+  .t-io{grid-area:io}.t-net{grid-area:net;display:flex;flex-direction:column;justify-content:center}.t-rate{grid-area:rate}.t-snd{grid-area:snd}
+  .snd-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .snd-grid b{font-size:24px}
+  .snd-dates{max-width:420px}
+  .snd-cmp{max-width:620px}.t-in{grid-area:tin}.t-out{grid-area:tout}
   #totHist{max-width:900px}
 
   /* Compte */
@@ -713,6 +734,23 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
           <div class="card stat rate rv"><div class="top"><span class="tile"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></span><span class="pill flat" id="rRetN">—</span></div>
             <div class="lab">Taux de retour</div><b class="num" style="color:var(--out)" id="rRet">—</b>
             <div class="bar"><i id="rRetBar" style="background:var(--out)"></i></div><div class="sub" id="rRetSub">Aucune commande confirmée</div></div>
+        </div>
+        <div class="card t-snd rv">
+          <div class="ch"><div><h2>Argent chez SENDIT</h2><p>Colis livrés : montant encaissé − frais SENDIT</p></div></div>
+          <div class="dates snd-dates"><input type="date" id="sdFrom" aria-label="Du"><span>→</span><input type="date" id="sdTo" aria-label="Au"></div>
+          <div class="snd-grid">
+            <div><span>Colis livrés</span><b class="num" id="sdN">0</b></div>
+            <div><span>Encaissé</span><b class="num" id="sdAmt">0</b></div>
+            <div><span>Frais SENDIT</span><b class="num" style="color:var(--out)" id="sdFee">0</b></div>
+            <div class="snd-net"><span>À recevoir</span><b class="num" id="sdNet">0</b></div>
+          </div>
+          <div class="snd-cmp">
+            <div><span>Entrées SENDIT enregistrées</span><b class="num" id="sdRecu">0</b></div>
+            <div><span id="sdEcartL">Écart</span><b class="num" id="sdEcart">0</b></div>
+          </div>
+          <p class="snd-note hidden" id="sdNote"></p>
+          <button class="link snd-toggle" id="sdToggle">Voir les colis livrés</button>
+          <div class="clist hidden" id="sdList"></div>
         </div>
         <div class="card t-in rv"><div class="ch"><div><h2>Entrées par motif</h2><p id="tInP"></p></div></div><div id="tInDonut"></div><div id="tInList"></div></div>
         <div class="card t-out rv"><div class="ch"><div><h2>Sorties par motif</h2><p id="tOutP"></p></div></div><div id="tOutDonut"></div><div id="tOutList"></div></div>
@@ -956,7 +994,7 @@ A.onAuthStateChanged(auth, user => {
     orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     renderOrders(); renderTotals(); renderStock();
   }, err => console.error('orders', err));
-  unsubX.push(F.onSnapshot(F.collection(fs, 'colis'), snap => { colis = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderStock(); }, err => console.error('colis', err)));
+  unsubX.push(F.onSnapshot(F.collection(fs, 'colis'), snap => { colis = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderStock(); renderSendit(); }, err => console.error('colis', err)));
   unsubX.push(F.onSnapshot(F.query(F.collection(fs, 'stockMoves'), F.orderBy('ts', 'desc')), snap => { moves = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderStock(); }, err => console.error('stock', err)));
   unsubX.push(F.onSnapshot(F.doc(fs, 'meta', 'sendit'), d => { senditMeta = d.exists() ? d.data() : null; renderStock(); }, () => {}));
   unsubX.push(F.onSnapshot(F.doc(fs, 'meta', 'villes'), d => { try { villes = d.exists() ? JSON.parse(d.data().liste || '[]') : []; } catch { villes = []; } }, () => {}));
@@ -1169,7 +1207,34 @@ $('tPeriod').onclick = e => {
   const b = e.target.closest('[data-p]'); if (!b) return;
   tPeriod = b.dataset.p; [...$('tPeriod').children].forEach(x => x.classList.toggle('on', x === b)); updatePdfLabel(); renderTotals(true);
 };
+// ---------- argent chez SENDIT ----------
+(() => { const d = new Date(); $('sdFrom').value = isoDay(new Date(d.getFullYear(), d.getMonth(), 1)); $('sdTo').value = today(); })();
+function renderSendit() {
+  if (!$('sdFrom')) return;
+  const from = $('sdFrom').value || '0000', to = $('sdTo').value || '9999';
+  const liv = colis.filter(c => estLivre(c) && c.ts && isoDay(c.ts) >= from && isoDay(c.ts) <= to).sort((a, b) => b.ts - a.ts);
+  const amt = liv.reduce((s, c) => s + (+c.montant || 0), 0), fee = liv.reduce((s, c) => s + (+c.frais || 0), 0), net = amt - fee;
+  const recu = ops.filter(o => categoryOf(o) === 'sendit' && o.date >= from && o.date <= to).reduce((s, o) => s + (+o.montant || 0), 0);
+  $('sdN').textContent = liv.length;
+  $('sdAmt').textContent = fmt(amt) + ' DH';
+  $('sdFee').textContent = '−' + fmt(fee) + ' DH';
+  $('sdNet').textContent = fmt(net) + ' DH';
+  $('sdRecu').textContent = fmt(recu) + ' DH';
+  const ecart = recu - net;
+  $('sdEcartL').textContent = Math.abs(ecart) < 1 ? 'Écart' : ecart < 0 ? 'SENDIT doit encore' : 'Reçu en plus';
+  $('sdEcart').textContent = (Math.abs(ecart) < 1 ? '0' : fmt(Math.abs(ecart))) + ' DH';
+  $('sdEcart').style.color = Math.abs(ecart) < 1 ? 'var(--in)' : ecart < 0 ? 'var(--out)' : 'var(--accent)';
+  const sansFrais = liv.filter(c => c.frais == null).length;
+  $('sdNote').classList.toggle('hidden', !sansFrais);
+  $('sdNote').textContent = sansFrais ? `Frais pas encore chargés pour ${sansFrais} colis (synchronisation SENDIT en cours).` : '';
+  $('sdList').innerHTML = liv.length ? liv.map(c => `<div class="crow"><div class="t"><div class="n">${esc(c.code)}</div><div class="s">${new Date(c.ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} · ${esc(c.ville || '')}</div></div>
+      <div class="snd-l"><b class="num">${fmt((+c.montant || 0) - (+c.frais || 0))}</b><small>${fmt(+c.montant || 0)} − ${fmt(+c.frais || 0)}</small></div></div>`).join('')
+    : EMPTY('Aucun colis livré', 'Sur cette période.');
+}
+['sdFrom', 'sdTo'].forEach(id => $(id).addEventListener('change', renderSendit));
+$('sdToggle').onclick = () => { haptic(); const h = $('sdList').classList.toggle('hidden'); $('sdToggle').textContent = h ? 'Voir les colis livrés' : 'Masquer les colis'; };
 function renderTotals(fresh) {
+  renderSendit();
   const ym = tPeriod === 'month' ? monthKey(0) : tPeriod === 'prev' ? monthKey(-1) : null;
   const list = ym ? inMonth(ops, ym) : ops;
   $('totSub').textContent = ym ? cap(monthName(ym)) : 'Depuis le début';

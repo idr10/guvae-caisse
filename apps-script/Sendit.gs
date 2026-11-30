@@ -106,13 +106,13 @@ function synchroniserSendit() {
       const statut = String(c.status || '');
       const champs = {
         code: c.code, tel9: t9, statut, libelle: libelleSendit_(statut),
-        retour: String(c.status_return || ''), montant: Number(c.amount) || 0,
+        retour: String(c.status_return || ''), montant: Number(c.amount) || 0, frais: Number(c.fee) || 0,
         ville: (c.district && c.district.ville) || '', derniereAction: String(c.last_action_at || ''), ts: quand || 0,
         couleur
       };
       // Colis déjà livrés au moment du comptage du stock : ils ne doivent pas être retirés une 2e fois
       if (!ex) champs.avant = premier && statut === 'DELIVERED';
-      champs.h = md5_(JSON.stringify([statut, champs.libelle, champs.retour, couleur, champs.derniereAction, champs.montant]));
+      champs.h = md5_(JSON.stringify([statut, champs.libelle, champs.retour, couleur, champs.derniereAction, champs.montant, champs.frais]));
       if (ex && ex.h === champs.h) return;
       writes.push({ update: { name: docColis_(c.code), fields: versChamps_(champs) }, updateMask: { fieldPaths: Object.keys(champs) } });
     });
