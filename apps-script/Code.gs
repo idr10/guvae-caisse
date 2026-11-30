@@ -76,7 +76,7 @@ function doPost(e) {
       envoyerNotif_(nom + ' : ' + (entree ? 'entrée +' : 'sortie −') + m + ' DH', String(corps.motif || '').slice(0, 80), u.localId);
       return json_({ ok: true });
     }
-    if (action === 'stock') { verifierStockBas_(); return json_({ ok: true }); }
+    if (action === 'stock') { cacheVider_('colis'); verifierStockBas_(); return json_({ ok: true }); }
     if (action === 'colis') return json_(creerColis_(corps, u));   // confirmation → colis SENDIT
     FORCER_APP = true;
     synchroniser();
@@ -133,7 +133,7 @@ function synchroniser() {
     const empreinte = md5_(JSON.stringify(rows.map(r => [r.id, r.h])));
     if (props.getProperty('hash') === empreinte) return;
 
-    const existants = listerTout_();           // { id: { h, appEdit } }
+    const existants = listerTout_();           // { id: { h, appEdit } } (h en cache, appEdit toujours frais)
     const writes = [];
     const vus = {};
     rows.forEach(r => {
@@ -150,6 +150,8 @@ function synchroniser() {
     });
     Object.keys(existants).forEach(id => { if (!vus[id]) writes.push({ delete: docName_(id) }); });
     for (let i = 0; i < writes.length; i += 400) commit_(writes.slice(i, i + 400));
+    const h = {}; rows.forEach(r => { const ex = existants[r.id]; h[r.id] = ex && ex.appEdit ? ex.h : r.h; });
+    cacheEcrire_('orders', h);
     props.setProperty('hash', empreinte);
   } finally {
     lock.releaseLock();
@@ -243,6 +245,13 @@ function requete_(champ, valeur) {
 }
 
 function listerTout_() {
+  const enCache = cacheLire_('orders');
+  if (enCache) {                              // h : en cache ; appEdit : petite requête (seulement les commandes concernées)
+    const out = {};
+    Object.keys(enCache).forEach(id => out[id] = { h: enCache[id], appEdit: false });
+    requete_('appEdit', true).forEach(d => { const id = d.name.split('/').pop(); if (out[id]) out[id].appEdit = true; });
+    return out;
+  }
   const out = {};
   let page = '';
   do {
@@ -274,6 +283,30 @@ function depuisChamps_(f) {
   });
   return o;
 }
+/* ---------------- Cache (économise le quota Firestore : 50 000 lectures / jour) ----------------
+ * Les scripts tournent toutes les 1 à 5 minutes : au lieu de relire toutes les commandes / tous les colis
+ * à chaque fois, on garde ce qu'on a écrit dans le cache Google (6 h max, puis relecture complète). */
+const CACHE_TTL = 6 * 3600;
+function cacheEcrire_(nom, obj) {
+  try {
+    const c = CacheService.getScriptCache(), s = JSON.stringify(obj), parts = {}, n = Math.ceil(s.length / 30000);
+    for (let i = 0; i < n; i++) parts[nom + '_' + i] = s.slice(i * 30000, (i + 1) * 30000);
+    parts[nom + '_n'] = String(n);
+    c.putAll(parts, CACHE_TTL);
+  } catch (e) { cacheVider_(nom); }
+}
+function cacheLire_(nom) {
+  try {
+    const c = CacheService.getScriptCache(), n = Number(c.get(nom + '_n'));
+    if (!n) return null;
+    const keys = []; for (let i = 0; i < n; i++) keys.push(nom + '_' + i);
+    const got = c.getAll(keys);
+    if (keys.some(k => got[k] == null)) return null;
+    return JSON.parse(keys.map(k => got[k]).join(''));
+  } catch (e) { return null; }
+}
+function cacheVider_(nom) { try { CacheService.getScriptCache().remove(nom + '_n'); } catch (e) {} }
+
 function md5_(s) {
   return Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, s, Utilities.Charset.UTF_8)
     .map(b => ('0' + (b & 0xff).toString(16)).slice(-2)).join('');

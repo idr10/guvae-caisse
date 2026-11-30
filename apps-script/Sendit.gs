@@ -98,6 +98,7 @@ function synchroniserSendit() {
     // 3) Comparaison avec ce qui est déjà dans l'application
     const existants = listerColis_();
     const changes = [];
+    let bouge = premier;            // un statut de colis a changé → commandes + stock bas à revoir
     const writes = [];
     colis.forEach(c => {
       if (!c || !c.code) return;
@@ -119,6 +120,9 @@ function synchroniserSendit() {
       champs.h = md5_(JSON.stringify([statut, champs.libelle, champs.retour, couleur, champs.derniereAction, champs.montant, champs.frais]));
       if (ex && ex.h === champs.h) return;
       const k = statut.toUpperCase().replace(/_/g, '');
+      if (!ex || String(ex.statut || '') !== statut) bouge = true;
+      existants[c.code] = { h: champs.h, couleur, couleurManuelle: !!(ex && ex.couleurManuelle), statut,
+        livreAt: champs.livreAt || (ex && ex.livreAt) || 0 };
       if (!premier && ex && String(ex.statut || '').toUpperCase().replace(/_/g, '') !== k && FINAUX[k])
         changes.push({ code: c.code, k, couleur, ville: champs.ville, net: champs.montant - champs.frais, montant: champs.montant });
       writes.push({ update: { name: docColis_(c.code), fields: versChamps_(champs) }, updateMask: { fieldPaths: Object.keys(champs) } });
@@ -133,19 +137,23 @@ function synchroniserSendit() {
       if (senditExiste_(code) !== false) return;
       commit_([{ delete: docColis_(code) }]);
       oublierColis_(code);
+      delete existants[code]; bouge = true;
       Logger.log('Colis supprimé dans SENDIT, retiré de l’app : ' + code);
     });
 
     // 3 ter) Statut des commandes envoyées depuis l'app : Livré / Annulé suivent le colis SENDIT
     let noms = {};
-    try { const r = statutsCommandes_(colis); majCommandes = r.maj; noms = r.noms; } catch (e) { Logger.log('Statut commandes : ' + e); }
+    if (bouge || changes.length) {   // lit toutes les commandes : seulement quand un colis a bougé (quota Firestore)
+      try { const r = statutsCommandes_(colis); majCommandes = r.maj; noms = r.noms; } catch (e) { Logger.log('Statut commandes : ' + e); }
+    }
     try { notifierColis_(changes, noms); } catch (e) { Logger.log('Notif colis : ' + e); }
 
     // 4) Heure de la dernière synchro (affichée dans l'app)
     commit_([{ update: { name: 'projects/' + PROJECT + '/databases/(default)/documents/meta/sendit',
       fields: versChamps_({ derniereSynchro: Date.now(), colis: colis.length }) } }]);
     props.setProperty('sendit_init', '1');
-    try { verifierStockBas_(); } catch (e) { Logger.log('Stock bas : ' + e); }
+    cacheEcrire_('colis', existants);
+    if (bouge) try { verifierStockBas_(); } catch (e) { Logger.log('Stock bas : ' + e); }
   } finally {
     lock.releaseLock();
   }
@@ -227,6 +235,8 @@ function oublierColis_(code) {
 }
 const docColis_ = code => 'projects/' + PROJECT + '/databases/(default)/documents/colis/' + encodeURIComponent(code);
 function listerColis_() {
+  const enCache = cacheLire_('colis');
+  if (enCache) return enCache;
   const out = {};
   let page = '';
   do {

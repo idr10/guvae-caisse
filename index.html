@@ -1624,6 +1624,7 @@ $('cSave').onclick = () => {
   if (!cCur) return;
   if (!cColor) { haptic(); $('cErr').textContent = 'Choisissez une couleur.'; return; }
   F.updateDoc(F.doc(fs, 'colis', cCur.id), { couleur: cColor, couleurManuelle: true })
+    .then(() => callScript({ action: 'stock' }))
     .catch(err => toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur d’enregistrement', false));
   haptic(); closeColis(); toast('Couleur enregistrée');
 };
@@ -1991,7 +1992,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v41';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v42';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
