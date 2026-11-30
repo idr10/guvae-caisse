@@ -97,6 +97,7 @@ function synchroniserSendit() {
 
     // 3) Comparaison avec ce qui est déjà dans l'application
     const existants = listerColis_();
+    const changes = [];
     const writes = [];
     colis.forEach(c => {
       if (!c || !c.code) return;
@@ -115,6 +116,9 @@ function synchroniserSendit() {
       if (!ex) champs.avant = premier && statut === 'DELIVERED';
       champs.h = md5_(JSON.stringify([statut, champs.libelle, champs.retour, couleur, champs.derniereAction, champs.montant, champs.frais]));
       if (ex && ex.h === champs.h) return;
+      const k = statut.toUpperCase().replace(/_/g, '');
+      if (!premier && ex && String(ex.statut || '').toUpperCase().replace(/_/g, '') !== k && FINAUX[k])
+        changes.push({ code: c.code, k, couleur, ville: champs.ville, net: champs.montant - champs.frais, montant: champs.montant });
       writes.push({ update: { name: docColis_(c.code), fields: versChamps_(champs) }, updateMask: { fieldPaths: Object.keys(champs) } });
     });
     for (let i = 0; i < writes.length; i += 400) commit_(writes.slice(i, i + 400));
@@ -131,7 +135,9 @@ function synchroniserSendit() {
     });
 
     // 3 ter) Statut des commandes envoyées depuis l'app : Livré / Annulé suivent le colis SENDIT
-    try { majCommandes = statutsCommandes_(colis); } catch (e) { Logger.log('Statut commandes : ' + e); }
+    let noms = {};
+    try { const r = statutsCommandes_(colis); majCommandes = r.maj; noms = r.noms; } catch (e) { Logger.log('Statut commandes : ' + e); }
+    try { notifierColis_(changes, noms); } catch (e) { Logger.log('Notif colis : ' + e); }
 
     // 4) Heure de la dernière synchro (affichée dans l'app)
     commit_([{ update: { name: 'projects/' + PROJECT + '/databases/(default)/documents/meta/sendit',
@@ -154,12 +160,13 @@ function statutsCommandes_(colis) {
   const parCode = {};
   colis.forEach(c => { if (c && c.code) parCode[c.code] = String(c.status || '').toUpperCase().replace(/_/g, ''); });
   const VERS = { DELIVERED: 'Livré', CANCELED: 'Annulé', REJECTED: 'Annulé' };
-  const writes = [];
+  const writes = [], noms = {};
   let page = '';
   do {
-    const res = appel_('get', BASE + '/orders?pageSize=300&mask.fieldPaths=senditCode&mask.fieldPaths=senditStatut&mask.fieldPaths=statut' + (page ? '&pageToken=' + encodeURIComponent(page) : ''));
+    const res = appel_('get', BASE + '/orders?pageSize=300&mask.fieldPaths=senditCode&mask.fieldPaths=senditStatut&mask.fieldPaths=statut&mask.fieldPaths=nom' + (page ? '&pageToken=' + encodeURIComponent(page) : ''));
     (res.documents || []).forEach(d => {
       const f = depuisChamps_(d.fields || {});
+      if (f.senditCode && f.nom) noms[f.senditCode] = String(f.nom);
       const st = f.senditCode && parCode[f.senditCode];
       if (!st || st === f.senditStatut) return;
       const champs = { senditStatut: st };
@@ -170,7 +177,27 @@ function statutsCommandes_(colis) {
     page = res.nextPageToken || '';
   } while (page);
   for (let i = 0; i < writes.length; i += 400) commit_(writes.slice(i, i + 400));
-  return writes.some(w => w.updateMask.fieldPaths.indexOf('statut') >= 0);
+  return { maj: writes.some(w => w.updateMask.fieldPaths.indexOf('statut') >= 0), noms };
+}
+
+const FINAUX = { DELIVERED: 'livré', CANCELED: 'annulé', REJECTED: 'refusé' };
+/** Notification « colis livré / annulé / refusé » (regroupée s'il y en a beaucoup d'un coup). */
+function notifierColis_(changes, noms) {
+  if (!changes.length) return;
+  const dh = v => Math.round(v).toLocaleString('fr-FR') + ' DH';
+  if (changes.length > 4) {
+    const liv = changes.filter(c => c.k === 'DELIVERED'), ann = changes.filter(c => c.k !== 'DELIVERED');
+    const corps = [liv.length ? liv.length + ' livré' + (liv.length > 1 ? 's' : '') + ' (+' + dh(liv.reduce((s, c) => s + c.net, 0)) + ')' : '',
+                   ann.length ? ann.length + ' annulé' + (ann.length > 1 ? 's' : '') + '/refusé' + (ann.length > 1 ? 's' : '') : ''].filter(Boolean).join(' · ');
+    envoyerNotif_('📦 SENDIT : ' + changes.length + ' colis mis à jour', corps);
+    return;
+  }
+  changes.forEach(c => {
+    const qui = noms[c.code] || c.code;
+    const detail = [c.couleur ? 'Sac ' + c.couleur : '', c.ville].filter(Boolean).join(' · ');
+    if (c.k === 'DELIVERED') envoyerNotif_('✅ Colis livré', qui + (detail ? ' — ' + detail : '') + ' · +' + dh(c.net));
+    else envoyerNotif_('❌ Colis ' + FINAUX[c.k], qui + (detail ? ' — ' + detail : '') + ' · le sac revient en stock');
+  });
 }
 
 const SENDIT_EN_COURS = ['PENDING', 'TOPREPARE', 'NEWDESTINATION', 'TOPICKUP', 'PICKEDUP', 'WAREHOUSE', 'TRANSIT', 'DISTRIBUTED', 'UNREACHABLE', 'POSTPONED', 'DELIVERING'];
