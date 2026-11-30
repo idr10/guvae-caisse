@@ -490,18 +490,16 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
 
   /* Accueil : grille type tableau de bord */
   .home-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);
-    grid-template-areas:"hero stats donut" "act stats donut" "mig mig mig" "chart chart recent";align-items:stretch}
+    grid-template-areas:"hero stats recent" "act stats recent" "mig mig mig" "chart chart din" "chart chart dout";align-items:stretch}
   .a-hero{grid-area:hero}.a-act{grid-area:act}.a-stats{grid-area:stats}.a-mig{grid-area:mig}
-  .a-chart{grid-area:chart}.a-donut{grid-area:donut}.a-recent{grid-area:recent}
+  .a-chart{grid-area:chart}.a-donut{grid-area:dout}.a-donut-in{grid-area:din}.a-recent{grid-area:recent}
   .a-stats .stat{padding:18px 18px 20px}
   .a-stats .stat b{font-size:26px}
   .a-hero{padding:24px 24px 26px}
   .a-hero .big b{font-size:46px}
-  .a-donut .donut-wrap{flex-direction:column;align-items:stretch;gap:22px;padding:22px 22px 10px}
-  .a-donut .donut{width:190px;height:190px;margin:0 auto}
-  .a-donut .donut .ctr b{font-size:22px}
-  .a-chart .chart{height:250px}
-  .a-recent .list{max-height:330px;overflow:auto}
+  .a-donut .donut-wrap,.a-donut-in .donut-wrap{padding:16px 22px 14px;gap:22px}
+  .a-chart{display:flex;flex-direction:column}
+  .a-chart .chart{flex:1;height:auto;min-height:240px}
   .ocard,.stk{transition:transform .25s var(--ease),box-shadow .25s}
   .ocard:hover,.stk:hover{transform:translateY(-2px);box-shadow:inset 0 1px 0 #fff,0 14px 34px rgba(18,18,22,.1)}
 
@@ -614,6 +612,11 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
           <div class="legend"><span><i style="background:var(--in)"></i>Entrées</span><span><i style="background:var(--out)"></i>Sorties</span></div>
           <div class="chart" id="chart"></div>
           <div class="months" id="months"></div>
+        </div>
+
+        <div class="card a-donut-in rv">
+          <div class="ch"><div><h2>Répartition des entrées</h2><p>D'où vient l'argent ce mois-ci</p></div><button class="link" data-go="tot">Détails</button></div>
+          <div id="homeDonutIn"></div>
         </div>
 
         <div class="card a-donut rv">
@@ -1092,6 +1095,8 @@ function renderHome(fresh) {
     const { t } = totalsOf(cur);
     $('homeDonut').innerHTML = co ? donutHtml(['ads', 'march', 'autreOut'], t, 'Sorties', '−') : EMPTY('Aucune sortie ce mois', 'La répartition apparaîtra ici.');
     animateDonuts($('homeDonut'));
+    $('homeDonutIn').innerHTML = ci ? donutHtml(['sendit', 'autreIn'], t, 'Entrées', '+') : EMPTY('Aucune entrée ce mois', 'La répartition apparaîtra ici.');
+    animateDonuts($('homeDonutIn'));
   }
   const rec = ops.slice(0, 5);
   $('recent').innerHTML = rec.length ? rec.map(itemHtml).join('') : EMPTY('Aucune opération', 'Touchez « Entrée » ou « Sortie » pour commencer.');
