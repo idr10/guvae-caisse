@@ -442,6 +442,91 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
 .toast{background:rgba(18,18,22,.82);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.12)}
 .subs,.bar,.trow .bar{background:rgba(18,18,22,.05)}
 .item,.trow,.row{border-color:rgba(18,18,22,.06)}
+
+/* =========================================================
+   Responsive : tablette et ordinateur
+   ========================================================= */
+.side-brand,.side-label,.side-user{display:none}
+@media (min-width:700px){
+  main{max-width:900px}
+  .olist{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  /* Feuilles → fenêtres centrées */
+  .sheet{left:50%;right:auto;bottom:auto;top:50%;width:min(480px,calc(100vw - 48px));max-height:calc(100vh - 48px);overflow:auto;
+    border-radius:28px;padding:18px 24px 24px;border:1px solid rgba(255,255,255,.9);
+    transform:translate(-50%,-46%) scale(.96);opacity:0;visibility:hidden;
+    transition:transform .35s var(--ease),opacity .25s,visibility .25s;box-shadow:inset 0 1px 0 #fff,0 30px 80px rgba(18,18,22,.25)}
+  .sheet.open{transform:translate(-50%,-50%);opacity:1;visibility:visible}
+  .sheet .grabber{display:none}
+}
+@media (min-width:1024px){
+  :root{--gutter:28px;--gap:16px;--side:248px}
+  body{padding-bottom:40px}
+  main{max-width:1320px;margin:0 0 0 calc(var(--side) + 32px);padding:0 32px 0 0}
+  section.view{padding-top:28px}
+  .page-head{margin:0 4px 22px}
+  .page-head h1{font-size:30px}
+  .page-head p{font-size:14px}
+
+  /* Barre latérale */
+  nav{left:16px;top:16px;bottom:16px;right:auto;width:var(--side);height:auto;max-width:none;margin:0;flex-direction:column;align-items:stretch;
+    gap:4px;padding:22px 14px 14px;border-radius:30px}
+  nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;height:48px;padding:0 16px;font-size:15px;font-weight:500;color:var(--body);border-radius:16px}
+  nav button:not(.on):hover{background:rgba(18,18,22,.05)}
+  nav button::before{border-radius:16px}
+  nav svg{width:20px;height:20px}
+  .navbadge{position:relative;top:auto;right:auto;margin-left:auto;order:3;min-width:20px;height:20px;border-radius:10px;font-size:10px}
+  .side-brand{display:flex;align-items:center;gap:12px;padding:0 10px 22px;margin-bottom:8px;border-bottom:1px solid rgba(18,18,22,.06)}
+  .side-brand img{height:22px;display:block}
+  .side-brand small{font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:3px 8px;border-radius:40px;background:rgba(18,18,22,.05)}
+  .side-label{display:block;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:8px 16px}
+  .side-user{display:flex;align-items:center;gap:10px;margin-top:auto;padding:14px 12px;border-radius:20px;background:var(--ink);color:#fff;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 12px 30px rgba(18,18,22,.2)}
+  .side-user .avatar{background:#fff;color:var(--ink)}
+  .side-user b{display:block;font-size:14px;font-weight:600;line-height:1.2}
+  .side-user small{font-size:11px;color:rgba(255,255,255,.6)}
+
+  /* Accueil : grille type tableau de bord */
+  .home-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);
+    grid-template-areas:"hero stats donut" "act stats donut" "mig mig mig" "chart chart recent";align-items:stretch}
+  .a-hero{grid-area:hero}.a-act{grid-area:act}.a-stats{grid-area:stats}.a-mig{grid-area:mig}
+  .a-chart{grid-area:chart}.a-donut{grid-area:donut}.a-recent{grid-area:recent}
+  .a-stats .stat{padding:18px 18px 20px}
+  .a-stats .stat b{font-size:26px}
+  .a-hero{padding:24px 24px 26px}
+  .a-hero .big b{font-size:46px}
+  .a-donut .donut-wrap{flex-direction:column;align-items:stretch;gap:22px;padding:22px 22px 10px}
+  .a-donut .donut{width:190px;height:190px;margin:0 auto}
+  .a-donut .donut .ctr b{font-size:22px}
+  .a-chart .chart{height:250px}
+  .a-recent .list{max-height:330px;overflow:auto}
+  .ocard,.stk{transition:transform .25s var(--ease),box-shadow .25s}
+  .ocard:hover,.stk:hover{transform:translateY(-2px);box-shadow:inset 0 1px 0 #fff,0 14px 34px rgba(18,18,22,.1)}
+
+  /* Commandes / stock */
+  .seg{max-width:440px}
+  #cmdView .search{max-width:520px}
+  .ostats{grid-template-columns:repeat(3,minmax(0,220px))}
+  .olist{grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:var(--gap)}
+  .stk-grid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:var(--gap)}
+  #stkView>.grid2{max-width:440px}
+  .st-chips{margin-left:0;margin-right:0;padding-left:0;padding-right:0;flex-wrap:wrap;overflow:visible}
+
+  /* Totaux */
+  #totSum>.seg{display:inline-flex;width:440px;margin-right:var(--gap);vertical-align:middle}
+  #pdfBtn{display:inline-flex;width:auto;padding:0 26px;vertical-align:middle}
+  .tot-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"io net" "rate rate" "tin tout";align-items:stretch}
+  .t-io{grid-area:io}.t-net{grid-area:net;display:flex;flex-direction:column;justify-content:center}.t-rate{grid-area:rate}.t-in{grid-area:tin}.t-out{grid-area:tout}
+  #totHist{max-width:900px}
+
+  /* Compte */
+  #v-set{max-width:640px}
+
+  .toast{bottom:28px;left:calc(50% + var(--side) / 2)}
+}
+@media (min-width:1440px){
+  .home-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.05fr)}
+}
 @media (prefers-reduced-transparency: reduce){
   .glass,.card,.seg,.user,nav,.sheet,.btn.light{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
   .card::before,.seg::before,nav::before{display:none}
@@ -482,8 +567,8 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
     <section class="view" id="v-home">
       <div class="page-head rv"><div><h1 id="hello">Tableau de bord</h1><p id="today"></p></div></div>
 
-      <div class="stack">
-        <div class="hero rv">
+      <div class="stack home-grid">
+        <div class="hero a-hero rv">
           <div class="top">
             <span class="tile"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/></svg></span>
             <span class="pill flat" id="hPill">—</span>
@@ -493,12 +578,12 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
           <div class="sub" id="hSub">Résultat du mois vs mois dernier</div>
         </div>
 
-        <div class="actions rv">
+        <div class="actions a-act rv">
           <button class="btn dark press" data-add="in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Entrée</button>
           <button class="btn light press" data-add="out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>Sortie</button>
         </div>
 
-        <div class="grid2">
+        <div class="grid2 a-stats">
           <div class="card stat dots-bg rv">
             <div class="top"><span class="tile"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span><span class="pill flat" id="pIn">—</span></div>
             <div class="lab">Entrées du mois</div><b class="num" style="color:var(--in)" id="sIn">0</b><div class="sub">vs mois dernier</div>
@@ -517,24 +602,24 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
           </div>
         </div>
 
-        <div class="notice card hidden" id="migrate" style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;font-size:14px">
+        <div class="notice card a-mig hidden" id="migrate" style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;font-size:14px">
           <div>Ce téléphone contient <b id="migN">0</b> anciennes opérations.</div>
           <button class="link" id="migBtn">Envoyer</button>
         </div>
 
-        <div class="card rv">
+        <div class="card a-chart rv">
           <div class="ch"><div><h2>Évolution</h2><p>Entrées et sorties sur 6 mois</p></div></div>
           <div class="legend"><span><i style="background:var(--in)"></i>Entrées</span><span><i style="background:var(--out)"></i>Sorties</span></div>
           <div class="chart" id="chart"></div>
           <div class="months" id="months"></div>
         </div>
 
-        <div class="card rv">
+        <div class="card a-donut rv">
           <div class="ch"><div><h2>Répartition des sorties</h2><p>Où part l'argent ce mois-ci</p></div><button class="link" data-go="tot">Détails</button></div>
           <div id="homeDonut"></div>
         </div>
 
-        <div class="card rv">
+        <div class="card a-recent rv">
           <div class="ch"><div><h2>Récent</h2><p>Dernières opérations</p></div><button class="link" data-go="tot" data-tab="hist">Tout voir</button></div>
           <div class="list" id="recent"></div>
         </div>
@@ -605,18 +690,18 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
       <div id="totSum">
       <div class="seg rv" id="tPeriod"><button data-p="month" class="on">Ce mois</button><button data-p="prev">Mois dernier</button><button data-p="all">Tout</button></div>
       <button class="btn light block press rv" id="pdfBtn" style="margin-bottom:var(--gap)"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M12 10v7M9 14l3 3 3-3"/></svg><span id="pdfLbl">Rapport PDF du mois</span></button>
-      <div class="stack">
-        <div class="grid2">
+      <div class="stack tot-grid">
+        <div class="grid2 t-io">
           <div class="card stat dots-bg rv"><div class="top"><span class="tile"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span></div>
             <div class="lab">Entrées</div><b class="num" style="color:var(--in)" id="tIn">0</b><div class="sub" id="tInN"></div></div>
           <div class="card stat dots-bg rv"><div class="top"><span class="tile"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span></div>
             <div class="lab">Sorties</div><b class="num" style="color:var(--out)" id="tOut">0</b><div class="sub" id="tOutN"></div></div>
         </div>
-        <div class="hero rv" style="padding:16px 18px">
+        <div class="hero t-net rv" style="padding:16px 18px">
           <div class="top" style="align-items:center"><div><div class="lab" style="margin:0">Résultat</div><div class="big"><b class="num" id="tNet" style="font-size:30px">0</b><small>DH</small></div></div>
             <span class="tile"><svg viewBox="0 0 24 24"><path d="M4 16l5-5 4 4 7-7"/><path d="M15 8h5v5"/></svg></span></div>
         </div>
-        <div class="grid2">
+        <div class="grid2 t-rate">
           <div class="card stat rate rv"><div class="top"><span class="tile"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span class="pill flat" id="rConfN">—</span></div>
             <div class="lab">Taux de confirmation</div><b class="num" style="color:var(--in)" id="rConf">—</b>
             <div class="bar"><i id="rConfBar" style="background:var(--in)"></i></div><div class="sub" id="rConfSub">Aucune commande traitée</div></div>
@@ -624,8 +709,8 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
             <div class="lab">Taux de retour</div><b class="num" style="color:var(--out)" id="rRet">—</b>
             <div class="bar"><i id="rRetBar" style="background:var(--out)"></i></div><div class="sub" id="rRetSub">Aucune commande confirmée</div></div>
         </div>
-        <div class="card rv"><div class="ch"><div><h2>Entrées par motif</h2><p id="tInP"></p></div></div><div id="tInDonut"></div><div id="tInList"></div></div>
-        <div class="card rv"><div class="ch"><div><h2>Sorties par motif</h2><p id="tOutP"></p></div></div><div id="tOutDonut"></div><div id="tOutList"></div></div>
+        <div class="card t-in rv"><div class="ch"><div><h2>Entrées par motif</h2><p id="tInP"></p></div></div><div id="tInDonut"></div><div id="tInList"></div></div>
+        <div class="card t-out rv"><div class="ch"><div><h2>Sorties par motif</h2><p id="tOutP"></p></div></div><div id="tOutDonut"></div><div id="tOutList"></div></div>
       </div>
       </div>
     </section>
@@ -650,10 +735,13 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
   </main>
 
   <nav>
+    <div class="side-brand"><img src="https://guvae.com/cdn/shop/files/Guvae_logosite.png?width=400" alt="Guvae" onerror="this.outerHTML='<span class=wordmark>Guvae</span>'"><small>Caisse</small></div>
+    <div class="side-label">Menu</div>
     <button data-go="home" class="on"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg><span>Accueil</span></button>
     <button data-go="cmd"><i class="navbadge hidden" id="cmdBadge"></i><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/></svg><span>Commandes</span></button>
     <button data-go="tot"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg><span>Totaux</span></button>
     <button data-go="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Compte</span></button>
+    <div class="side-user"><span class="avatar" id="sideAv"></span><div><b id="sideName"></b><small>Guvae · Caisse</small></div></div>
   </nav>
 </div>
 
@@ -850,6 +938,7 @@ A.onAuthStateChanged(auth, user => {
   const name = nameOf(user);
   $('pInitial').textContent = name[0] || '?';
   $('pName').textContent = name; $('pMail').textContent = user.email;
+  $('sideAv').textContent = name[0] || '?'; $('sideName').textContent = name;
   show('app'); go('home');
   initNotifs();
   unsub = F.onSnapshot(F.query(opsCol, F.orderBy('ts', 'desc')), { includeMetadataChanges: true }, snap => {
