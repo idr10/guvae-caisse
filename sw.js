@@ -13,7 +13,7 @@ self.addEventListener('notificationclick', e => {
   }));
 });
 
-const CACHE = 'guvae-v35';
+const CACHE = 'guvae-v36';
 const FILES = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon.png'];
 
 self.addEventListener('install', e => {
