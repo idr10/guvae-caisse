@@ -1925,6 +1925,22 @@ $('notifBtn').onclick = async () => {
 };
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+// Mise à jour automatique : sur iPhone l'app reste en mémoire et ne se recharge pas toute seule.
+// Quand on revient dans l'app, on regarde si une nouvelle version est en ligne et on recharge.
+const APP_V = 'guvae-v37';                              // = nom du cache dans sw.js (à changer ensemble)
+async function verifierVersion() {
+  try {
+    const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
+    const v = (txt.match(/guvae-v\d+/) || [])[0];
+    if (!v || v === APP_V || document.querySelector('.sheet.open')) return;
+    let deja = ''; try { deja = sessionStorage.getItem('guvae-maj') || ''; } catch {}
+    if (deja === v) return;                             // une seule tentative par version (jamais de boucle)
+    try { sessionStorage.setItem('guvae-maj', v); } catch {}
+    location.reload();
+  } catch {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verifierVersion(); });
+setInterval(verifierVersion, 10 * 60e3);
 </script>
 </body>
 </html>
