@@ -68,6 +68,12 @@ function verifierStockBas_() {
     if (st === 'DELIVERED') { if (!c.avant) s.dispo--; }
     else if (EN_COURS.indexOf(st) >= 0) s.dispo--;
   });
+  // Commandes livrées à la main (sans SENDIT)
+  lister('orders', ['couleur', 'statut', 'livraison']).forEach(o => {
+    if (o.livraison !== 'main') return;
+    const s = stock[cle(o.couleur)]; if (!s) return;
+    if (o.statut === 'Livré' || o.statut === 'Confirmé') s.dispo--;
+  });
   const props = PropertiesService.getScriptProperties();
   Object.keys(stock).forEach(k => {
     const s = stock[k], prop = 'stockbas_' + k, dernier = props.getProperty(prop);

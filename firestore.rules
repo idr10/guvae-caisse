@@ -25,9 +25,10 @@ service cloud.firestore {
     match /orders/{id} {
       allow read: if autorise();
       allow update: if autorise()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['statut', 'tentative', 'appEdit', 'appEditAt', 'appEditBy'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['statut', 'tentative', 'appEdit', 'appEditAt', 'appEditBy', 'livraison'])
         && request.resource.data.statut in ['Nouveau', 'Rappeler', 'Pas de réponse', 'Confirmé', 'Livré', 'Annulé']
-        && request.resource.data.tentative in ['', '1', '2', '3', '4', '5'];
+        && request.resource.data.tentative in ['', '1', '2', '3', '4', '5']
+        && (!('livraison' in request.resource.data) || request.resource.data.livraison in ['', 'main']);
     }
     // Colis SENDIT : ecrits par le script ; l'app peut seulement corriger la couleur.
     match /colis/{code} {

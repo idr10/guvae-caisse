@@ -722,7 +722,7 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
   <label class="kcheck"><input type="checkbox" id="kTry" checked> Autoriser l’essayage</label>
   <div class="err" id="kErr"></div>
   <button class="btn green block press" id="kSave">Confirmer et créer le colis</button>
-  <button class="linkbtn" id="kSkip">Confirmer sans créer de colis</button>
+  <button class="linkbtn" id="kSkip">Je livre moi-même (sans SENDIT)</button>
 </div>
 
 <!-- ===== Fiche commande ===== -->
@@ -858,7 +858,7 @@ A.onAuthStateChanged(auth, user => {
   }, err => { console.error(err); toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur serveur', false); });
   unsubO = F.onSnapshot(F.query(F.collection(fs, 'orders'), F.orderBy('ts', 'desc')), snap => {
     orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    renderOrders(); renderTotals();
+    renderOrders(); renderTotals(); renderStock();
   }, err => console.error('orders', err));
   unsubX.push(F.onSnapshot(F.collection(fs, 'colis'), snap => { colis = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderStock(); }, err => console.error('colis', err)));
   unsubX.push(F.onSnapshot(F.query(F.collection(fs, 'stockMoves'), F.orderBy('ts', 'desc')), snap => { moves = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderStock(); }, err => console.error('stock', err)));
@@ -1155,7 +1155,7 @@ const pingSheet = () => callScript();
 function openOrder(o) {
   oCur = o; oPick = { statut: stLabel(o.statut), tentative: String(o.tentative || '') };
   $('oName').textContent = o.nom || 'Commande';
-  $('oDetails').innerHTML = [['Téléphone', telLocal(o.tel)], ['Ville', o.senditVille || o.ville], ['Adresse', o.adresse], ['Couleur', o.couleur], ['Prix', o.prix ? fmt(o.prix) + ' DH' : ''], ['Date', o.date], ['Colis SENDIT', o.senditCode]]
+  $('oDetails').innerHTML = [['Téléphone', telLocal(o.tel)], ['Ville', o.senditVille || o.ville], ['Adresse', o.adresse], ['Couleur', o.couleur], ['Prix', o.prix ? fmt(o.prix) + ' DH' : ''], ['Date', o.date], ['Colis SENDIT', o.senditCode], ['Livraison', o.livraison === 'main' ? 'Par vous (sans SENDIT)' : '']]
     .filter(([, v]) => v).map(([k, v]) => `<div><span>${k}</span><span>${esc(v)}</span></div>`).join('');
   drawOrderPick();
   $('oErr').textContent = '';
@@ -1170,8 +1170,11 @@ $('oStatus').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { h
 $('oTent').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { haptic(); oPick.tentative = b.dataset.v; drawOrderPick(); } };
 $('oCancel').onclick = closeOrder;
 function saveOrderStatus(o, pick, silent) {
-  return F.updateDoc(F.doc(fs, 'orders', o.id), { statut: pick.statut, tentative: pick.tentative, appEdit: true, appEditAt: Date.now(), appEditBy: nameOf(me) })
-    .then(pingSheet)
+  const maj = { statut: pick.statut, tentative: pick.tentative, appEdit: true, appEditAt: Date.now(), appEditBy: nameOf(me) };
+  if (pick.livraison !== undefined) maj.livraison = pick.livraison;
+  const main = (pick.livraison ?? o.livraison) === 'main';
+  return F.updateDoc(F.doc(fs, 'orders', o.id), maj)
+    .then(() => { pingSheet(); if (main) callScript({ action: 'stock' }); })
     .catch(err => toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur d’enregistrement', false))
     .finally(() => { if (!silent) toast('Statut mis à jour'); });
 }
@@ -1181,7 +1184,12 @@ $('oSave').onclick = () => {
   // Confirmer → proposer de créer le colis SENDIT (s'il n'existe pas encore)
   if (oPick.statut === 'Confirmé' && !oCur.senditCode) { const o = oCur, pick = { ...oPick }; closeOrder(); haptic(); openKolis(o, pick); return; }
   if (!changed) { closeOrder(); return; }
-  saveOrderStatus(oCur, { ...oPick }); haptic(); closeOrder();
+  const pick = { ...oPick };
+  // Livré sans colis SENDIT : livraison à la main (Casablanca) → le sac sort du stock
+  if (pick.statut === 'Livré' && !oCur.senditCode && oCur.livraison !== 'main'
+      && confirm(`Livrée par vous-même, sans SENDIT ?
+1 sac ${oCur.couleur || ''} sera retiré du stock.`)) pick.livraison = 'main';
+  saveOrderStatus(oCur, pick); haptic(); closeOrder();
 };
 
 // ---------- confirmation → colis SENDIT ----------
@@ -1222,7 +1230,7 @@ $('kCancel').onclick = closeKolis;
 $('kVilleQ').oninput = drawVilles;
 $('kVilles').onclick = e => { const b = e.target.closest('[data-vid]'); if (!b) return; haptic(); setVille(villes.find(v => String(v[0]) === b.dataset.vid)); };
 $('kVilleChange').onclick = () => { setVille(null); $('kVilleQ').focus(); drawVilles(); };
-$('kSkip').onclick = () => { if (!kOrder) return; saveOrderStatus(kOrder, kPick); haptic(); closeKolis(); };
+$('kSkip').onclick = () => { if (!kOrder) return; saveOrderStatus(kOrder, { ...kPick, livraison: 'main' }); haptic(); closeKolis(); };
 $('kSave').onclick = async () => {
   if (!kOrder) return;
   const fail = m => { haptic(); shake($('kSave')); $('kErr').textContent = m; };
@@ -1277,6 +1285,13 @@ function stockData() {
     if (estLivre(c)) { if (!c.avant) { s.vendu++; s.possede--; } }
     else if (enCours(c)) s.enCours++;
     else if (estRetour(c)) s.retours++;
+  });
+  // Commandes livrées à la main (sans SENDIT) : Confirmé = sac réservé, Livré = vendu
+  orders.forEach(o => {
+    if (o.livraison !== 'main' || !o.couleur || !by[keyOf(o.couleur)]) return;
+    const s = get(o.couleur);
+    if (o.statut === 'Livré') { s.vendu++; s.possede--; }
+    else if (o.statut === 'Confirmé') s.enCours++;
   });
   Object.values(by).forEach(s => s.dispo = s.possede - s.enCours);
   return Object.values(by).sort((a, b) => b.possede - a.possede);
