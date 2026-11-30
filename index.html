@@ -17,6 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<script>if (/Android/i.test(navigator.userAgent)) document.documentElement.classList.add('android');</script>
 <style>
 /* =========================================================
    Style « dashboard » — palette Guvae, grille de 4 px
@@ -565,6 +566,17 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
 @media (min-width:1440px){
   .home-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.05fr)}
 }
+/* Performance : le fond est blanc, donc le flou derrière les cartes ne se voit pas
+   mais coûte cher au téléphone (surtout Android) → on l'enlève partout sur les cartes. */
+.card,.seg,.user,.glass,.tile,.btn.light,.dots-bg{-webkit-backdrop-filter:none;backdrop-filter:none}
+/* Android : aucun flou du tout (barre, fenêtres, fond assombri), fonds pleins */
+html.android nav,html.android .sheet,html.android .scrim,html.android .toast,html.android .hero,html.android header::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.android nav{background:rgba(255,255,255,.98)}
+html.android .sheet{background:#fff}
+html.android .scrim{background:rgba(18,18,22,.4)}
+html.android .hero{background:linear-gradient(140deg,#1d1d22,#2c2c31)}
+html.android .card,html.android .seg,html.android .glass{background:#fff}
+html.android .dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,transparent 1.3px);background-color:#fff}
 @media (prefers-reduced-transparency: reduce){
   .glass,.card,.seg,.user,nav,.sheet,.btn.light{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
   .card::before,.seg::before,nav::before{display:none}
@@ -1890,7 +1902,13 @@ async function abonner(silencieux) {
   if (!vapid) throw new Error('novapid');
   const { M, m } = await messaging();
   const reg = await navigator.serviceWorker.ready;
-  const token = await M.getToken(m, { vapidKey: vapid, serviceWorkerRegistration: reg });
+  let token;
+  try { token = await M.getToken(m, { vapidKey: vapid, serviceWorkerRegistration: reg }); }
+  catch (e) {                                        // Android : le 1er essai échoue parfois, on réessaie une fois
+    await new Promise(r => setTimeout(r, 1500));
+    try { await M.deleteToken(m); } catch {}
+    token = await M.getToken(m, { vapidKey: vapid, serviceWorkerRegistration: reg });
+  }
   if (!token) throw new Error('notoken');
   await F.setDoc(F.doc(fs, 'tokens', token), { token, uid: me.uid, user: nameOf(me), ts: Date.now(), appareil: navigator.userAgent.slice(0, 120) });
   const ancien = localStorage.getItem(NOTIF_KEY);
@@ -1921,13 +1939,21 @@ $('notifBtn').onclick = async () => {
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') { notifUi(false, 'Autorisation refusée : activez-la dans les réglages du téléphone.'); return; }
   try { await abonner(false); }
-  catch (e) { console.error(e); notifUi(false, e.message === 'novapid' ? 'Configuration du serveur incomplète.' : 'Impossible d\'activer les notifications.'); }
+  catch (e) {
+    console.error(e);
+    const txt = String((e && (e.code || e.message)) || e);
+    notifUi(false,
+      txt === 'novapid' ? 'Configuration du serveur incomplète.'
+      : txt === 'unsupported' ? 'Ce navigateur ne gère pas les notifications. Ouvrez Guvae avec Google Chrome (pas le navigateur Xiaomi), puis ⋮ → Installer l\'application.'
+      : /push service|AbortError|token-subscribe|Registration failed/i.test(txt) ? 'Le téléphone bloque les notifications de Chrome. Réglages → Applis → Chrome : autoriser Notifications, Démarrage auto et « Pas de restriction » pour la batterie, puis réessayez.'
+      : 'Impossible d\'activer les notifications (' + txt.slice(0, 80) + ').');
+  }
 };
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Mise à jour automatique : sur iPhone l'app reste en mémoire et ne se recharge pas toute seule.
 // Quand on revient dans l'app, on regarde si une nouvelle version est en ligne et on recharge.
-const APP_V = 'guvae-v37';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v38';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
