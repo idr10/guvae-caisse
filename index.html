@@ -970,7 +970,7 @@ function reveal(v) {
 }
 
 let villes = [];
-let me = null, ops = [], orders = [], colis = [], moves = [], senditMeta = null, unsub = null, unsubO = null, unsubX = [], view = 'home';
+let me = null, ops = [], orders = [], ordersMain = [], ordersRecent = [], unsubM = null, colis = [], moves = [], senditMeta = null, unsub = null, unsubO = null, unsubX = [], view = 'home';
 
 // ---------- connexion ----------
 const toEmail = n => { n = n.trim().toLowerCase(); return n.includes('@') ? n : `${n}@${EMAIL_DOMAIN}`; };
@@ -995,6 +995,8 @@ $('lu').onkeydown = e => { if (e.key === 'Enter') $('lp').focus(); };
 A.onAuthStateChanged(auth, user => {
   if (unsub) { unsub(); unsub = null; }
   if (unsubO) { unsubO(); unsubO = null; }
+  if (unsubM) { unsubM(); unsubM = null; }
+  ordersRecent = []; ordersMain = [];
   unsubX.forEach(f => f()); unsubX = [];
   me = user;
   if (!user) { ops = []; $('lp').value = ''; show('login'); return; }
@@ -1008,10 +1010,19 @@ A.onAuthStateChanged(auth, user => {
     ops = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     renderAll(); checkMigration();
   }, err => { console.error(err); toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur serveur', false); });
-  unsubO = F.onSnapshot(F.query(F.collection(fs, 'orders'), F.orderBy('ts', 'desc')), snap => {
-    orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  // Quota Firebase : on ne charge que les commandes des 70 derniers jours (les anciennes restent dans Google Sheets),
+  // plus toutes les commandes livrées à la main (nécessaires pour le stock).
+  const mergeOrders = () => {
+    const m = new Map(); ordersRecent.concat(ordersMain).forEach(o => m.set(o.id, o));
+    orders = [...m.values()].sort((a, b) => (b.ts || 0) - (a.ts || 0));
     renderOrders(); renderTotals(); renderStock();
+  };
+  unsubO = F.onSnapshot(F.query(F.collection(fs, 'orders'), F.where('ts', '>=', Date.now() - 70 * 864e5), F.orderBy('ts', 'desc')), snap => {
+    ordersRecent = snap.docs.map(d => ({ id: d.id, ...d.data() })); mergeOrders();
   }, err => console.error('orders', err));
+  unsubM = F.onSnapshot(F.query(F.collection(fs, 'orders'), F.where('livraison', '==', 'main')), snap => {
+    ordersMain = snap.docs.map(d => ({ id: d.id, ...d.data() })); mergeOrders();
+  }, err => console.error('orders main', err));
   unsubX.push(F.onSnapshot(F.collection(fs, 'colis'), snap => { colis = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderStock(); renderSendit(); renderPay(); }, err => console.error('colis', err)));
   unsubX.push(F.onSnapshot(F.query(F.collection(fs, 'stockMoves'), F.orderBy('ts', 'desc')), snap => { moves = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderStock(); }, err => console.error('stock', err)));
   unsubX.push(F.onSnapshot(F.doc(fs, 'meta', 'sendit'), d => { senditMeta = d.exists() ? d.data() : null; renderStock(); }, () => {}));
@@ -1992,7 +2003,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v42';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v43';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();

@@ -43,7 +43,7 @@ function envoyerNotif_(titre, corps, saufUid) {
 }
 
 /** Calcule le disponible par couleur (même calcul que l'app) et prévient quand il passe sous le seuil. */
-function verifierStockBas_() {
+function verifierStockBas_(colisConnus) {   // colisConnus : liste déjà en mémoire (évite de tout relire)
   const lister = (col, champs) => {
     const out = []; let page = '';
     do {
@@ -62,15 +62,18 @@ function verifierStockBas_() {
     stock[k] = stock[k] || { nom: String(m.couleur).trim(), dispo: 0 };
     stock[k].dispo += Number(m.qty) || 0;
   });
-  lister('colis', ['couleur', 'statut', 'avant']).forEach(c => {
+  (colisConnus || lister('colis', ['couleur', 'statut', 'avant'])).forEach(c => {
     const s = stock[cle(c.couleur)]; if (!s) return;
     const st = stK(c.statut);
     if (st === 'DELIVERED') { if (!c.avant) s.dispo--; }
     else if (EN_COURS.indexOf(st) >= 0) s.dispo--;
   });
   // Commandes livrées à la main (sans SENDIT)
-  lister('orders', ['couleur', 'statut', 'livraison']).forEach(o => {
-    if (o.livraison !== 'main') return;
+  // seulement les commandes livrées à la main (petite requête, pas toutes les commandes)
+  appel_('post', BASE + ':runQuery', { structuredQuery: {
+    from: [{ collectionId: 'orders' }],
+    where: { fieldFilter: { field: { fieldPath: 'livraison' }, op: 'EQUAL', value: { stringValue: 'main' } } }
+  } }).filter(x => x.document).map(x => depuisChamps_(x.document.fields || {})).forEach(o => {
     const s = stock[cle(o.couleur)]; if (!s) return;
     if (o.statut === 'Livré' || o.statut === 'Confirmé') s.dispo--;
   });

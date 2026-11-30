@@ -76,7 +76,7 @@ function doPost(e) {
       envoyerNotif_(nom + ' : ' + (entree ? 'entrée +' : 'sortie −') + m + ' DH', String(corps.motif || '').slice(0, 80), u.localId);
       return json_({ ok: true });
     }
-    if (action === 'stock') { cacheVider_('colis'); verifierStockBas_(); return json_({ ok: true }); }
+    if (action === 'stock') { cacheVider_('colisB'); verifierStockBas_(); return json_({ ok: true }); }
     if (action === 'colis') return json_(creerColis_(corps, u));   // confirmation → colis SENDIT
     FORCER_APP = true;
     synchroniser();

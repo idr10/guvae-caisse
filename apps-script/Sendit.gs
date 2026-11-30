@@ -99,6 +99,7 @@ function synchroniserSendit() {
     const existants = listerColis_();
     const changes = [];
     let bouge = premier;            // un statut de colis a changé → commandes + stock bas à revoir
+    const codesBouges = [];
     const writes = [];
     colis.forEach(c => {
       if (!c || !c.code) return;
@@ -120,9 +121,9 @@ function synchroniserSendit() {
       champs.h = md5_(JSON.stringify([statut, champs.libelle, champs.retour, couleur, champs.derniereAction, champs.montant, champs.frais]));
       if (ex && ex.h === champs.h) return;
       const k = statut.toUpperCase().replace(/_/g, '');
-      if (!ex || String(ex.statut || '') !== statut) bouge = true;
+      if (!ex || String(ex.statut || '') !== statut) { bouge = true; codesBouges.push(c.code); }
       existants[c.code] = { h: champs.h, couleur, couleurManuelle: !!(ex && ex.couleurManuelle), statut,
-        livreAt: champs.livreAt || (ex && ex.livreAt) || 0 };
+        livreAt: champs.livreAt || (ex && ex.livreAt) || 0, avant: 'avant' in champs ? champs.avant : !!(ex && ex.avant) };
       if (!premier && ex && String(ex.statut || '').toUpperCase().replace(/_/g, '') !== k && FINAUX[k])
         changes.push({ code: c.code, k, couleur, ville: champs.ville, net: champs.montant - champs.frais, montant: champs.montant });
       writes.push({ update: { name: docColis_(c.code), fields: versChamps_(champs) }, updateMask: { fieldPaths: Object.keys(champs) } });
@@ -144,7 +145,7 @@ function synchroniserSendit() {
     // 3 ter) Statut des commandes envoyées depuis l'app : Livré / Annulé suivent le colis SENDIT
     let noms = {};
     if (bouge || changes.length) {   // lit toutes les commandes : seulement quand un colis a bougé (quota Firestore)
-      try { const r = statutsCommandes_(colis); majCommandes = r.maj; noms = r.noms; } catch (e) { Logger.log('Statut commandes : ' + e); }
+      try { const r = statutsCommandes_(colis, premier ? null : codesBouges); majCommandes = r.maj; noms = r.noms; } catch (e) { Logger.log('Statut commandes : ' + e); }
     }
     try { notifierColis_(changes, noms); } catch (e) { Logger.log('Notif colis : ' + e); }
 
@@ -152,8 +153,8 @@ function synchroniserSendit() {
     commit_([{ update: { name: 'projects/' + PROJECT + '/databases/(default)/documents/meta/sendit',
       fields: versChamps_({ derniereSynchro: Date.now(), colis: colis.length }) } }]);
     props.setProperty('sendit_init', '1');
-    cacheEcrire_('colis', existants);
-    if (bouge) try { verifierStockBas_(); } catch (e) { Logger.log('Stock bas : ' + e); }
+    cacheEcrire_('colisB', existants);
+    if (bouge) try { verifierStockBas_(Object.keys(existants).map(k => existants[k])); } catch (e) { Logger.log('Stock bas : ' + e); }
   } finally {
     lock.releaseLock();
   }
@@ -166,15 +167,32 @@ function synchroniserSendit() {
  * On n'applique chaque statut SENDIT qu'une fois (champ senditStatut) : si on corrige la commande
  * à la main dans l'app, elle n'est pas écrasée à chaque passage.
  */
-function statutsCommandes_(colis) {
+function statutsCommandes_(colis, codes) {
   const parCode = {};
   colis.forEach(c => { if (c && c.code) parCode[c.code] = String(c.status || '').toUpperCase().replace(/_/g, ''); });
   const VERS = { DELIVERED: 'Livré', CANCELED: 'Annulé', REJECTED: 'Annulé' };
   const writes = [], noms = {};
-  let page = '';
-  do {
-    const res = appel_('get', BASE + '/orders?pageSize=300&mask.fieldPaths=senditCode&mask.fieldPaths=senditStatut&mask.fieldPaths=statut&mask.fieldPaths=nom' + (page ? '&pageToken=' + encodeURIComponent(page) : ''));
-    (res.documents || []).forEach(d => {
+  // Documents à examiner : toutes les commandes (1re fois) ou seulement celles des colis qui ont bougé
+  const docs = [];
+  if (codes) {
+    for (let i = 0; i < codes.length; i += 30) {
+      const res = appel_('post', BASE + ':runQuery', { structuredQuery: {
+        from: [{ collectionId: 'orders' }],
+        where: { fieldFilter: { field: { fieldPath: 'senditCode' }, op: 'IN',
+          value: { arrayValue: { values: codes.slice(i, i + 30).map(c => ({ stringValue: c })) } } } }
+      } });
+      res.filter(x => x.document).forEach(x => docs.push(x.document));
+    }
+  } else {
+    let page = '';
+    do {
+      const res = appel_('get', BASE + '/orders?pageSize=300&mask.fieldPaths=senditCode&mask.fieldPaths=senditStatut&mask.fieldPaths=statut&mask.fieldPaths=nom' + (page ? '&pageToken=' + encodeURIComponent(page) : ''));
+      (res.documents || []).forEach(d => docs.push(d));
+      page = res.nextPageToken || '';
+    } while (page);
+  }
+  {
+    docs.forEach(d => {
       const f = depuisChamps_(d.fields || {});
       if (f.senditCode && f.nom) noms[f.senditCode] = String(f.nom);
       const st = f.senditCode && parCode[f.senditCode];
@@ -184,8 +202,7 @@ function statutsCommandes_(colis) {
       writes.push({ update: { name: d.name, fields: versChamps_(champs) }, updateMask: { fieldPaths: Object.keys(champs) } });
       if (champs.statut) Logger.log('Commande ' + f.senditCode + ' → ' + champs.statut);
     });
-    page = res.nextPageToken || '';
-  } while (page);
+  }
   for (let i = 0; i < writes.length; i += 400) commit_(writes.slice(i, i + 400));
   return { maj: writes.some(w => w.updateMask.fieldPaths.indexOf('statut') >= 0), noms };
 }
@@ -235,15 +252,15 @@ function oublierColis_(code) {
 }
 const docColis_ = code => 'projects/' + PROJECT + '/databases/(default)/documents/colis/' + encodeURIComponent(code);
 function listerColis_() {
-  const enCache = cacheLire_('colis');
+  const enCache = cacheLire_('colisB');
   if (enCache) return enCache;
   const out = {};
   let page = '';
   do {
-    const res = appel_('get', BASE + '/colis?pageSize=300&mask.fieldPaths=h&mask.fieldPaths=couleur&mask.fieldPaths=couleurManuelle&mask.fieldPaths=statut&mask.fieldPaths=livreAt' + (page ? '&pageToken=' + encodeURIComponent(page) : ''));
+    const res = appel_('get', BASE + '/colis?pageSize=300&mask.fieldPaths=h&mask.fieldPaths=couleur&mask.fieldPaths=couleurManuelle&mask.fieldPaths=statut&mask.fieldPaths=livreAt&mask.fieldPaths=avant' + (page ? '&pageToken=' + encodeURIComponent(page) : ''));
     (res.documents || []).forEach(d => {
       const f = depuisChamps_(d.fields || {});
-      out[decodeURIComponent(d.name.split('/').pop())] = { h: f.h, couleur: f.couleur || '', couleurManuelle: !!f.couleurManuelle, statut: f.statut || '', livreAt: Number(f.livreAt) || 0 };
+      out[decodeURIComponent(d.name.split('/').pop())] = { h: f.h, couleur: f.couleur || '', couleurManuelle: !!f.couleurManuelle, statut: f.statut || '', livreAt: Number(f.livreAt) || 0, avant: !!f.avant };
     });
     page = res.nextPageToken || '';
   } while (page);
