@@ -13,9 +13,17 @@ const SHEET = 'Commandes';
 const BASE = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents';
 // Colonnes trouvées par leur titre (ligne 1) : on peut les déplacer sans casser la synchro
 const TITRES = { nom: 'Nom', tel: 'Téléphone', ville: 'Ville', adresse: 'Adresse', couleur: 'Couleur', prix: 'Prix (DH)',
-  statut: 'Statut', date: 'Date de commande', tentative: 'Tentatives', confirmation: 'Date de confirmation' };
+  statut: 'Statut', date: 'Date de commande', tentative: 'Tentatives', confirmation: 'Date de confirmation', uid: 'ID app' };
 function colonnes_(sh) {
-  const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(x => String(x).trim());
+  let h = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(x => String(x).trim());
+  // Colonne cachée « ID app » : identifiant fixe de chaque commande (ne change pas si on corrige le téléphone ou la date)
+  if (h.indexOf(TITRES.uid) < 0) {
+    const n = sh.getLastColumn() + 1;
+    if (n > sh.getMaxColumns()) sh.insertColumnAfter(sh.getMaxColumns());
+    sh.getRange(1, n).setValue(TITRES.uid).setNote('Ne pas modifier : identifiant de la commande dans l’application Guvae.');
+    sh.hideColumns(n);
+    h = h.concat(TITRES.uid);
+  }
   const c = {};
   Object.keys(TITRES).forEach(k => { const i = h.indexOf(TITRES[k]); c[k] = i + 1; });
   if (!c.prix) { const i = h.findIndex(x => /^prix/i.test(x)); c.prix = i + 1; }
@@ -157,6 +165,10 @@ function lireLignes_(sh, COL) {
   const disp = sh.getRange(2, 1, n, w).getDisplayValues();
   const cell = (row, k) => COL[k] ? row[COL[k] - 1] : '';
   const out = [], dejaVu = {};
+  // IDs déjà écrits dans la colonne « ID app » (une ligne copiée-collée garde l'ID de l'original : elle en reçoit un nouveau)
+  const pris = {};
+  if (COL.uid) disp.forEach(d => { const u = String(d[COL.uid - 1]).trim(); if (u) pris[u] = (pris[u] || 0) + 1; });
+  const ecrire = [];
   for (let i = 0; i < n; i++) {
     const v = vals[i], d = disp[i];
     const nom = String(cell(d, 'nom')).trim(), tel = String(cell(d, 'tel')).trim();
@@ -164,8 +176,16 @@ function lireLignes_(sh, COL) {
     const chiffres = tel.replace(/\D/g, '');
     const neuf = chiffres.slice(-9);
     const date = String(cell(d, 'date')).trim();
-    let id = md5_(date + '|' + neuf).slice(0, 20);
-    if (dejaVu[id]) id = id + '-' + (++dejaVu[id]); else dejaVu[id] = 1;
+    let id = COL.uid ? String(cell(d, 'uid')).trim() : '';
+    if (id && dejaVu[id]) id = '';                       // doublon (ligne copiée) → nouvel ID
+    if (!id) {
+      // 1re fois : même ID qu'avant (date + téléphone) pour garder le lien avec l'app, sinon un ID libre
+      const base = md5_(date + '|' + neuf).slice(0, 20);
+      id = base; let k = 1;
+      while (dejaVu[id] || pris[id]) id = base + '-' + (++k);
+      if (COL.uid) ecrire.push([i + 2, id]);
+    }
+    dejaVu[id] = 1;
     const prixBrut = cell(v, 'prix');
     const r = {
       ligne: i + 2, id,
@@ -180,6 +200,11 @@ function lireLignes_(sh, COL) {
     };
     r.h = md5_(JSON.stringify([r.nom, r.tel, r.ville, r.adresse, r.couleur, r.prix, r.statut, r.tentative, r.date, r.ligne]));
     out.push(r);
+  }
+  if (ecrire.length) {                                   // une seule écriture pour toute la colonne
+    const col = disp.map(d => [String(d[COL.uid - 1]).trim()]);
+    ecrire.forEach(([ligne, id]) => col[ligne - 2] = [id]);
+    sh.getRange(2, COL.uid, n, 1).setNumberFormat('@').setValues(col);
   }
   return out;
 }
