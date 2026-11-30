@@ -1949,7 +1949,7 @@ $('notifBtn').onclick = async () => {
     notifUi(false,
       txt === 'novapid' ? 'Configuration du serveur incomplète.'
       : txt === 'unsupported' ? 'Ce navigateur ne gère pas les notifications. Ouvrez Guvae avec Google Chrome (pas le navigateur Xiaomi), puis ⋮ → Installer l\'application.'
-      : /push service|AbortError|token-subscribe|Registration failed/i.test(txt) ? 'Le téléphone refuse l'abonnement (' + txt.slice(0, 90) + '). Mettez à jour Chrome et « Services Google Play » (Play Store), autorisez Notifications et Démarrage auto pour Chrome, puis réessayez.'
+      : /push service|AbortError|token-subscribe|Registration failed/i.test(txt) ? 'Le téléphone refuse l’abonnement (' + txt.slice(0, 90) + '). Mettez à jour Chrome et « Services Google Play » (Play Store), autorisez Notifications et Démarrage auto pour Chrome, puis réessayez.'
       : 'Impossible d\'activer les notifications (' + txt.slice(0, 80) + ').');
   }
 };
@@ -1957,7 +1957,7 @@ $('notifBtn').onclick = async () => {
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Mise à jour automatique : sur iPhone l'app reste en mémoire et ne se recharge pas toute seule.
 // Quand on revient dans l'app, on regarde si une nouvelle version est en ligne et on recharge.
-const APP_V = 'guvae-v39';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v40';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
