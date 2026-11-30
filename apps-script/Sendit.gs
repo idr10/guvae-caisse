@@ -65,6 +65,7 @@ function synchroniserSendit() {
   if (!props.getProperty('SENDIT_PUBLIC')) return;        // pas encore configuré
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return;
+  let majCommandes = false;
   try {
     const premier = !props.getProperty('sendit_init');
     const limite = Date.now() - 45 * 864e5;                // au-delà de 45 jours, les colis ne bougent plus
@@ -129,6 +130,9 @@ function synchroniserSendit() {
       Logger.log('Colis supprimé dans SENDIT, retiré de l’app : ' + code);
     });
 
+    // 3 ter) Statut des commandes envoyées depuis l'app : Livré / Annulé suivent le colis SENDIT
+    try { majCommandes = statutsCommandes_(colis); } catch (e) { Logger.log('Statut commandes : ' + e); }
+
     // 4) Heure de la dernière synchro (affichée dans l'app)
     commit_([{ update: { name: 'projects/' + PROJECT + '/databases/(default)/documents/meta/sendit',
       fields: versChamps_({ derniereSynchro: Date.now(), colis: colis.length }) } }]);
@@ -137,6 +141,36 @@ function synchroniserSendit() {
   } finally {
     lock.releaseLock();
   }
+  // Statuts changés : on les écrit tout de suite dans la feuille
+  if (majCommandes) { FORCER_APP = true; try { synchroniser(); } finally { FORCER_APP = false; } }
+}
+
+/**
+ * Commande liée à un colis (senditCode) : colis livré → « Livré », annulé/refusé → « Annulé ».
+ * On n'applique chaque statut SENDIT qu'une fois (champ senditStatut) : si on corrige la commande
+ * à la main dans l'app, elle n'est pas écrasée à chaque passage.
+ */
+function statutsCommandes_(colis) {
+  const parCode = {};
+  colis.forEach(c => { if (c && c.code) parCode[c.code] = String(c.status || '').toUpperCase().replace(/_/g, ''); });
+  const VERS = { DELIVERED: 'Livré', CANCELED: 'Annulé', REJECTED: 'Annulé' };
+  const writes = [];
+  let page = '';
+  do {
+    const res = appel_('get', BASE + '/orders?pageSize=300&mask.fieldPaths=senditCode&mask.fieldPaths=senditStatut&mask.fieldPaths=statut' + (page ? '&pageToken=' + encodeURIComponent(page) : ''));
+    (res.documents || []).forEach(d => {
+      const f = depuisChamps_(d.fields || {});
+      const st = f.senditCode && parCode[f.senditCode];
+      if (!st || st === f.senditStatut) return;
+      const champs = { senditStatut: st };
+      if (VERS[st] && f.statut !== VERS[st]) Object.assign(champs, { statut: VERS[st], appEdit: true, appEditAt: Date.now(), appEditBy: 'SENDIT' });
+      writes.push({ update: { name: d.name, fields: versChamps_(champs) }, updateMask: { fieldPaths: Object.keys(champs) } });
+      if (champs.statut) Logger.log('Commande ' + f.senditCode + ' → ' + champs.statut);
+    });
+    page = res.nextPageToken || '';
+  } while (page);
+  for (let i = 0; i < writes.length; i += 400) commit_(writes.slice(i, i + 400));
+  return writes.some(w => w.updateMask.fieldPaths.indexOf('statut') >= 0);
 }
 
 const SENDIT_EN_COURS = ['PENDING', 'TOPREPARE', 'NEWDESTINATION', 'TOPICKUP', 'PICKEDUP', 'WAREHOUSE', 'TRANSIT', 'DISTRIBUTED', 'UNREACHABLE', 'POSTPONED', 'DELIVERING'];
