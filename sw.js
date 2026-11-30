@@ -13,7 +13,7 @@ self.addEventListener('notificationclick', e => {
   }));
 });
 
-const CACHE = 'guvae-v40';
+const CACHE = 'guvae-v41';
 const FILES = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon.png'];
 
 self.addEventListener('install', e => {
@@ -31,11 +31,12 @@ self.addEventListener('fetch', e => {
   const sameOrigin = url.origin === self.location.origin;
   const sdk = url.hostname === 'www.gstatic.com' && url.pathname.startsWith('/firebasejs/');
   if (e.request.method !== 'GET' || !(sameOrigin || sdk)) return;
+  // vérification de version (sw.js?v=…) et page de test : jamais en cache
+  if (sameOrigin && (url.pathname.endsWith('/sw.js') || url.pathname.includes('/_'))) return;
   e.respondWith(
     fetch(e.request).then(r => {
-      const copy = r.clone();
-      caches.open(CACHE).then(c => c.put(e.request, copy));
+      if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
       return r;
-    }).catch(() => caches.match(e.request))
+    }).catch(() => caches.match(e.request, { ignoreSearch: sameOrigin }))
   );
 });

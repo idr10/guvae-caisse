@@ -114,6 +114,8 @@ function synchroniserSendit() {
       };
       // Colis déjà livrés au moment du comptage du stock : ils ne doivent pas être retirés une 2e fois
       if (!ex) champs.avant = premier && statut === 'DELIVERED';
+      // Date de livraison figée la 1re fois (le paiement SENDIT se base dessus, pas sur la dernière action)
+      if (statut.toUpperCase() === 'DELIVERED' && !(ex && ex.livreAt)) champs.livreAt = quand || Date.now();
       champs.h = md5_(JSON.stringify([statut, champs.libelle, champs.retour, couleur, champs.derniereAction, champs.montant, champs.frais]));
       if (ex && ex.h === champs.h) return;
       const k = statut.toUpperCase().replace(/_/g, '');
@@ -228,10 +230,10 @@ function listerColis_() {
   const out = {};
   let page = '';
   do {
-    const res = appel_('get', BASE + '/colis?pageSize=300&mask.fieldPaths=h&mask.fieldPaths=couleur&mask.fieldPaths=couleurManuelle&mask.fieldPaths=statut' + (page ? '&pageToken=' + encodeURIComponent(page) : ''));
+    const res = appel_('get', BASE + '/colis?pageSize=300&mask.fieldPaths=h&mask.fieldPaths=couleur&mask.fieldPaths=couleurManuelle&mask.fieldPaths=statut&mask.fieldPaths=livreAt' + (page ? '&pageToken=' + encodeURIComponent(page) : ''));
     (res.documents || []).forEach(d => {
       const f = depuisChamps_(d.fields || {});
-      out[decodeURIComponent(d.name.split('/').pop())] = { h: f.h, couleur: f.couleur || '', couleurManuelle: !!f.couleurManuelle, statut: f.statut || '' };
+      out[decodeURIComponent(d.name.split('/').pop())] = { h: f.h, couleur: f.couleur || '', couleurManuelle: !!f.couleurManuelle, statut: f.statut || '', livreAt: Number(f.livreAt) || 0 };
     });
     page = res.nextPageToken || '';
   } while (page);
@@ -303,7 +305,7 @@ function creerColis_(corps, u) {
     pickup_district_id: Number(p.getProperty('SENDIT_PICKUP') || 46),
     district_id: districtId,
     name: String(corps.name || o.nom || '').slice(0, 100),
-    amount: isFinite(montant) && montant >= 0 ? montant : (Number(o.prix) || 0),
+    amount: isFinite(montant) && montant > 0 ? montant : (Number(o.prix) || 0),
     address: String(corps.address || o.adresse || '').slice(0, 250),
     phone: '0' + tel,
     comment: String(corps.comment || '').slice(0, 250),

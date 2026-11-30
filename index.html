@@ -119,7 +119,7 @@ section.view{padding-top:calc(env(safe-area-inset-top) + 20px)}
 .chip-select{display:flex;background:var(--tile);border-radius:40px;padding:3px}
 .chip-select button{height:26px;padding:0 10px;border-radius:40px;font-size:11px;font-weight:500;color:var(--muted);transition:background .2s,color .2s}
 .chip-select button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.link{font-size:12px;font-weight:500;color:var(--accent)}
+.link{font-size:12px;font-weight:500;color:var(--accent);padding:10px 6px;margin:-10px -6px}
 
 /* Graphique en barres */
 .legend{display:flex;gap:14px;padding:12px 18px 0;font-size:11px;color:var(--muted)}
@@ -271,9 +271,9 @@ nav svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.7;fill:none}
 .search{display:flex;gap:8px;margin-bottom:var(--gap)}
 .search label{flex:1;display:flex;align-items:center;gap:8px;height:46px;padding:0 14px;border-radius:40px}
 .search label svg{width:17px;height:17px;stroke:var(--muted);stroke-width:1.8;fill:none;flex:none}
-.search input{flex:1;min-width:0;border:0;background:none;outline:0;font-size:15px;height:100%}
+.search input{flex:1;min-width:0;border:0;background:none;outline:0;font-size:16px;height:100%}
 .search input::-webkit-search-cancel-button{-webkit-appearance:none}
-.search .clear{width:22px;height:22px;border-radius:50%;background:rgba(18,18,22,.08);font-size:13px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+.search .clear{width:22px;height:22px;box-shadow:0 0 0 10px transparent;border-radius:50%;background:rgba(18,18,22,.08);font-size:13px;color:var(--muted);display:flex;align-items:center;justify-content:center}
 .fbtn{position:relative;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
 .fbtn svg{width:19px;height:19px;stroke:var(--ink);stroke-width:1.8;fill:none}
 .fbtn.on{background:var(--ink)!important}.fbtn.on svg{stroke:#fff}
@@ -284,8 +284,9 @@ nav svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.7;fill:none}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{height:32px;padding:0 12px;border-radius:40px;font-size:12px;font-weight:500;background:rgba(18,18,22,.05);transition:background .2s,color .2s}
 .chips button.on{background:var(--ink);color:#fff}
-.dates{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
-.dates input{height:38px;border:1px solid var(--input);border-radius:12px;background:rgba(255,255,255,.7);padding:0 10px;font-size:14px;min-width:0;width:100%}
+.dates{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px}
+.dates input{height:38px;border:1px solid var(--input);border-radius:12px;background:rgba(255,255,255,.7);padding:0 6px;font-size:16px;min-width:0;width:100%}
+.dates input::-webkit-calendar-picker-indicator{margin-left:2px;padding:0;width:14px}
 .dates span{color:var(--muted)}
 .ffoot{display:flex;justify-content:flex-end;margin-top:12px}
 .hsum{display:flex;justify-content:space-between;gap:8px;margin:2px 6px 0;font-size:13px;color:var(--muted)}
@@ -341,7 +342,7 @@ nav svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.7;fill:none}
 /* ---------- envoi SENDIT ---------- */
 .sbadge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:#7a4b00;background:#fff3c4;padding:2px 8px;border-radius:40px}
 .ville-sel{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:14px;background:var(--in-bg);color:var(--in);font-weight:600;font-size:14px;margin-top:8px}
-.ville-sel button{color:var(--in);text-decoration:underline;font-size:12px}
+.ville-sel button{color:var(--in);text-decoration:underline;font-size:12px;padding:10px 6px;margin:-10px -6px}
 .vlist{max-height:210px;overflow:auto;margin-top:8px;border:1px solid var(--input);border-radius:14px;-webkit-overflow-scrolling:touch}
 .vlist button{display:flex;justify-content:space-between;gap:10px;width:100%;padding:11px 14px;text-align:left;border-bottom:1px solid rgba(18,18,22,.06);font-size:14px}
 .vlist button:last-child{border-bottom:0}
@@ -374,7 +375,7 @@ nav svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.7;fill:none}
 .ocard .o1{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .ocard .nm{font-size:16px;font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ocard .o2{font-size:13px;color:var(--body);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ocard .o3{display:flex;gap:10px;font-size:12px;color:var(--muted);margin-top:2px}
+.ocard .o3{display:flex;flex-wrap:wrap;row-gap:4px;gap:10px;font-size:12px;color:var(--muted);margin-top:2px}
 .ocard .oact{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;margin-top:12px}
 .oact a,.oact button{height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:600;text-decoration:none;color:var(--ink);
   background:rgba(18,18,22,.05);transition:transform .12s,background .2s}
@@ -447,6 +448,7 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
 /* =========================================================
    Responsive : tablette et ordinateur
    ========================================================= */
+.toast{white-space:normal!important;max-width:calc(100vw - 32px);text-align:center}
 /* totaux : une ligne Entrées / Sorties / Résultat */
 .sum3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:14px 6px}
 .sum3>div{min-width:0;padding:0 12px}
@@ -454,7 +456,7 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
 .sum3 span{display:block;font-size:12px;color:var(--muted)}
 .sum3 b{display:block;font-size:19px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sum3 small{font-size:11px;color:var(--muted)}
-.back-btn{display:block;font-size:14px;font-weight:500;color:var(--muted);margin-bottom:6px}
+.back-btn{display:inline-flex;align-items:center;min-height:40px;padding:0 14px 0 0;font-size:15px;font-weight:500;color:var(--muted);margin:-8px 0 0}
 /* paiement SENDIT (accueil) */
 .pay-stat{cursor:pointer}
 .pay-stat .pill{font-size:10px}
@@ -1225,9 +1227,10 @@ $('tPeriod').onclick = e => {
 // (livré mardi → vendredi ; livré vendredi → mardi).
 const PAY_DAYS = [2, 5], PAY_HOUR = 13;
 function nextPayDay(d) { d = new Date(d); d.setHours(12, 0, 0, 0); do d.setDate(d.getDate() + 1); while (!PAY_DAYS.includes(d.getDay())); return isoDay(d); }
-const payDateOf = c => nextPayDay(c.ts);
+const livTs = c => c.livreAt || c.ts;
+const payDateOf = c => nextPayDay(livTs(c));
 function payoutOf(dayIso) {
-  const l = colis.filter(c => estLivre(c) && c.ts && payDateOf(c) === dayIso);
+  const l = colis.filter(c => estLivre(c) && livTs(c) && payDateOf(c) === dayIso);
   const amt = l.reduce((s, c) => s + (+c.montant || 0), 0), fee = l.reduce((s, c) => s + (+c.frais || 0), 0);
   return { n: l.length, amt, fee, net: amt - fee };
 }
@@ -1264,12 +1267,12 @@ setInterval(renderPay, 60e3);                          // passe au paiement suiv
 function renderSendit() {
   if (!$('sdFrom')) return;
   const from = $('sdFrom').value || '0000', to = $('sdTo').value || '9999';
-  const liv = colis.filter(c => estLivre(c) && c.ts && isoDay(c.ts) >= from && isoDay(c.ts) <= to).sort((a, b) => b.ts - a.ts);
+  const liv = colis.filter(c => estLivre(c) && livTs(c) && isoDay(livTs(c)) >= from && isoDay(livTs(c)) <= to).sort((a, b) => livTs(b) - livTs(a));
   const amt = liv.reduce((s, c) => s + (+c.montant || 0), 0), fee = liv.reduce((s, c) => s + (+c.frais || 0), 0), net = amt - fee;
   const recu = ops.filter(o => categoryOf(o) === 'sendit' && o.date >= from && o.date <= to).reduce((s, o) => s + (+o.montant || 0), 0);
   $('sdN').textContent = liv.length;
   $('sdAmt').textContent = fmt(amt) + ' DH';
-  $('sdFee').textContent = '−' + fmt(fee) + ' DH';
+  $('sdFee').textContent = (fee ? '−' : '') + fmt(fee) + ' DH';
   $('sdNet').textContent = fmt(net) + ' DH';
   $('sdRecu').textContent = fmt(recu) + ' DH';
   const ecart = recu - net;
@@ -1279,7 +1282,7 @@ function renderSendit() {
   const sansFrais = liv.filter(c => c.frais == null).length;
   $('sdNote').classList.toggle('hidden', !sansFrais);
   $('sdNote').textContent = sansFrais ? `Frais pas encore chargés pour ${sansFrais} colis (synchronisation SENDIT en cours).` : '';
-  $('sdList').innerHTML = liv.length ? liv.map(c => `<div class="crow"><div class="t"><div class="n">${esc(c.code)}</div><div class="s">${new Date(c.ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} · ${esc(c.ville || '')}</div></div>
+  $('sdList').innerHTML = liv.length ? liv.map(c => `<div class="crow"><div class="t"><div class="n">${esc(c.code)}</div><div class="s">${new Date(livTs(c)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} · ${esc(c.ville || '')}</div></div>
       <div class="snd-l"><b class="num">${fmt((+c.montant || 0) - (+c.frais || 0))}</b><small>${fmt(+c.montant || 0)} − ${fmt(+c.frais || 0)}</small></div></div>`).join('')
     : EMPTY('Aucun colis livré', 'Sur cette période.');
 }
@@ -1396,15 +1399,14 @@ function saveOrderStatus(o, pick, silent) {
   if (pick.livraison !== undefined) maj.livraison = pick.livraison;
   const main = (pick.livraison ?? o.livraison) === 'main';
   return F.updateDoc(F.doc(fs, 'orders', o.id), maj)
-    .then(() => { pingSheet(); if (main) callScript({ action: 'stock' }); })
-    .catch(err => toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur d’enregistrement', false))
-    .finally(() => { if (!silent) toast('Statut mis à jour'); });
+    .then(() => { pingSheet(); if (main) callScript({ action: 'stock' }); if (!silent) toast('Statut mis à jour'); })
+    .catch(err => toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur d’enregistrement', false));
 }
 $('oSave').onclick = () => {
   if (!oCur) return;
   const changed = !(oPick.statut === stLabel(oCur.statut) && oPick.tentative === String(oCur.tentative || ''));
   // Confirmer → proposer de créer le colis SENDIT (s'il n'existe pas encore)
-  if (oPick.statut === 'Confirmé' && !oCur.senditCode) { const o = oCur, pick = { ...oPick }; closeOrder(); haptic(); openKolis(o, pick); return; }
+  if (oPick.statut === 'Confirmé' && stLabel(oCur.statut) !== 'Confirmé' && !oCur.senditCode && oCur.livraison !== 'main') { const o = oCur, pick = { ...oPick }; closeOrder(); haptic(); openKolis(o, pick); return; }
   if (!changed) { closeOrder(); return; }
   const pick = { ...oPick };
   // Livré sans colis SENDIT : livraison à la main (Casablanca) → le sac sort du stock
@@ -1459,11 +1461,13 @@ $('kSave').onclick = async () => {
   if (!kVille) return fail('Choisissez la ville de livraison.');
   if ($('kTel').value.replace(/\D/g, '').length < 9) return fail('Téléphone invalide.');
   if (!$('kAdr').value.trim()) return fail('Écrivez l’adresse.');
+  const kAmt = parseFloat($('kMt').value.replace(',', '.'));
+  if (!(kAmt > 0)) return fail('Écrivez le montant à encaisser.');
   const o = kOrder, pick = kPick;
   $('kSave').disabled = true; $('kSave').textContent = 'Création du colis…';
   try {
     const res = await callScriptJson({ action: 'colis', id: o.id, district_id: kVille[0], ville: kVille[2] || kVille[1],
-      name: o.nom, phone: $('kTel').value, amount: parseFloat($('kMt').value.replace(',', '.')) || 0,
+      name: o.nom, phone: $('kTel').value, amount: kAmt,
       address: $('kAdr').value.trim(), comment: $('kNote').value.trim(), products: $('kNote').value.trim(), allow_try: $('kTry').checked });
     if (!res || !res.ok) { $('kSave').disabled = false; $('kSave').textContent = 'Confirmer et créer le colis'; return fail(res && res.erreur ? 'SENDIT : ' + res.erreur : 'Création impossible.'); }
     await saveOrderStatus(o, pick, true);
@@ -1556,7 +1560,7 @@ function renderStock(anim) {
   $('stkPendSub').textContent = pend.length ? `${pend.length} colis chez SENDIT, pas encore livrés` : 'Aucun colis en cours';
   $('stkPending').innerHTML = pend.length ? pend.slice(0, 60).map(colisRow).join('') : EMPTY('Aucun colis en cours', m ? 'Tout est livré ou retourné.' : 'Les colis apparaîtront quand SENDIT sera connecté.');
   $('stkMoves').innerHTML = moves.length ? moves.slice(0, 30).map(mv => `<div class="crow"><span class="swatch" style="background:${swatchOf(mv.couleur)}"></span>
-      <div class="t"><div class="n">${mv.qty > 0 ? '+' : '−'}${Math.abs(mv.qty)} · ${esc(mv.couleur)}</div><div class="s">${[mv.type === 'initial' ? 'Stock de départ' : mv.type === 'correction' ? 'Correction' : 'Ajout', mv.note, mv.user, mv.ts ? new Date(mv.ts).toLocaleDateString('fr-FR') : ''].filter(Boolean).map(esc).join(' · ')}</div></div></div>`).join('')
+      <div class="t"><div class="n">${mv.qty > 0 ? '+' : '−'}${Math.abs(mv.qty)} · ${esc(mv.couleur)}</div><div class="s">${[mv.type === 'initial' ? 'Stock de départ' : mv.type === 'correction' ? 'Correction' : 'Ajout', mv.note && !/^(stock de départ|correction|ajout)$/i.test(mv.note.trim()) ? mv.note : '', mv.user, mv.ts ? new Date(mv.ts).toLocaleDateString('fr-FR') : ''].filter(Boolean).map(esc).join(' · ')}</div></div></div>`).join('')
     : EMPTY('Aucun mouvement', '');
   requestAnimationFrame(() => requestAnimationFrame(() => $('stkGrid').querySelectorAll('.bar i').forEach(i => i.style.width = i.dataset.w + '%')));
   if (anim && !reduceMotion) $('stkGrid').animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 350, easing: 'cubic-bezier(.2,.9,.25,1)' });
@@ -1594,6 +1598,8 @@ $('sSave').onclick = () => {
   if (!qty) return fail('Entrez une quantité.');
   if (sMode === 'add' && qty < 0) return fail('La quantité doit être positive.');
   if (!couleur) return fail('Choisissez une couleur.');
+  if (couleur.length > 40) return fail('Nom de couleur trop long (40 max.).');
+  if (anti2($('sSave'))) return;
   F.addDoc(F.collection(fs, 'stockMoves'), { couleur, qty, type: sMode === 'add' ? 'ajout' : 'correction', note: $('sNote').value.trim(), ts: Date.now(), user: nameOf(me), uid: me.uid })
     .then(() => callScript({ action: 'stock' }))
     .catch(err => toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur d’enregistrement', false));
@@ -1784,6 +1790,11 @@ function openSheet(t, op = null) {
 function closeSheet() { if (!$('osheet').classList.contains('open') && !$('ssheet').classList.contains('open') && !$('csheet').classList.contains('open')) $('scrim').classList.remove('open'); $('sheet').classList.remove('open'); document.activeElement.blur(); editing = null; }
 document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { haptic(); openSheet(b.dataset.add); });
 $('typeSeg').onclick = e => { const b = e.target.closest('[data-t]'); if (b && b.dataset.t !== mode) { haptic(); const keep = $('fMotif').value; setType(b.dataset.t); if (editing) $('fMotif').value = keep; } };
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !$('scrim').classList.contains('open')) return;
+  const top = ['csheet', 'ksheet', 'ssheet', 'sheet', 'osheet'].find(id => $(id).classList.contains('open'));
+  if (top) { e.preventDefault(); $(top).querySelector('.sheet-head .cancel')?.click(); }
+});
 $('scrim').onclick = () => { closeSheet(); closeOrder(); $('ssheet').classList.remove('open'); $('csheet').classList.remove('open'); $('ksheet').classList.remove('open'); }; $('cancel').onclick = closeSheet;
 
 function pickMotif(m, focus = true) {
@@ -1806,7 +1817,9 @@ $('motifs').onclick = e => { const b = e.target.closest('[data-m]'); if (b) { ha
 $('fAmount').oninput = e => { e.target.value = e.target.value.replace(',', '.').replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1'); fitAmount(); $('ferr').textContent = ''; };
 $('fAmount').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 $('fMotif').onkeydown = e => { if (e.key === 'Enter') $('fSave').click(); };
+const anti2 = b => { if (b.dataset.busy) return true; b.dataset.busy = 1; setTimeout(() => delete b.dataset.busy, 900); return false; };
 $('fSave').onclick = () => {
+  if ($('fSave').dataset.busy) return;
   const txt = $('fMotif').value.trim();
   const montant = parseFloat($('fAmount').value),
     motif = motifSel === 'autre' ? txt : motifSel === 'march' ? (txt ? `${MARCH} · ${txt}` : '') : (motifSel || '');
@@ -1814,6 +1827,7 @@ $('fSave').onclick = () => {
   if (!(montant > 0)) return fail('Entrez un montant.');
   if (!motif) return fail(motifSel === 'march' ? 'Écrivez la marchandise.' : motifSel === 'autre' ? 'Écrivez le motif.' : 'Choisissez un motif.');
   const onErr = err => toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur d’enregistrement', false);
+  anti2($('fSave'));
   // Pas d'await : Firestore garde l'écriture en local et l'envoie dès qu'il y a internet
   if (editing) {
     F.updateDoc(F.doc(fs, 'ops', editing.id), { type: mode, montant, motif, editedBy: nameOf(me), editedAt: Date.now() }).catch(onErr);
@@ -1848,13 +1862,16 @@ $('migBtn').onclick = async () => {
   const d = oldOps(); if (!d) return;
   if (!confirm(`Envoyer ${d.ops.length} opérations de ce téléphone vers le serveur ?`)) return;
   const names = Object.fromEntries((d.users || []).map(u => [u.id, u.name]));
-  const batch = F.writeBatch(fs);
-  d.ops.forEach(o => batch.set(F.doc(opsCol), {
-    type: o.type, montant: +o.montant || 0, motif: o.motif || '', date: o.date || today(), ts: o.ts || Date.now(),
-    user: names[o.user] || nameOf(me), uid: me.uid
-  }));
+  const bons = d.ops.filter(o => +o.montant > 0 && (o.type === 'in' || o.type === 'out'));
   try {
-    await batch.commit();
+    for (let i = 0; i < bons.length; i += 450) {
+      const batch = F.writeBatch(fs);
+      bons.slice(i, i + 450).forEach(o => batch.set(F.doc(opsCol), {
+        type: o.type, montant: +o.montant, motif: String(o.motif || '').slice(0, 120), date: o.date || today(), ts: o.ts || Date.now(),
+        user: names[o.user] || nameOf(me), uid: me.uid
+      }));
+      await batch.commit();
+    }
     localStorage.setItem(OLD_KEY + '-envoye', localStorage.getItem(OLD_KEY)); localStorage.removeItem(OLD_KEY);
     checkMigration(); toast('Opérations envoyées');
   } catch (err) { toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Envoi impossible', false); }
@@ -1872,12 +1889,23 @@ function download(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 $('expCsv').onclick = () => {
-  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const q = v => typeof v === 'number' ? String(v).replace('.', ',') : '"' + String(v ?? '').replace(/^([=+\-@])/, "'$1").replace(/"/g, '""') + '"';
   const rows = [['Date', 'Heure', 'Type', 'Motif', 'Montant', 'Utilisateur']].concat([...ops].reverse().map(o =>
     [o.date, opTime(o), o.type === 'in' ? 'Entrée' : 'Sortie', o.motif, (o.type === 'in' ? 1 : -1) * o.montant, o.user]));
   download('guvae-' + today() + '.csv', '﻿' + rows.map(r => r.map(q).join(';')).join('\r\n'), 'text/csv');
 };
-$('logout').onclick = () => { if (confirm('Se déconnecter ?')) A.signOut(auth); };
+$('logout').onclick = async () => {
+  if (!confirm('Se déconnecter ?')) return;
+  let tok = null; try { tok = localStorage.getItem(NOTIF_KEY); } catch {}
+  if (tok) {
+    try { await F.deleteDoc(F.doc(fs, 'tokens', tok)); } catch {}
+    try { const { M, m } = await messaging(); await M.deleteToken(m); } catch {}
+    try { localStorage.removeItem(NOTIF_KEY); } catch {}
+  }
+  await A.signOut(auth);
+  try { await F.terminate(fs); await F.clearIndexedDbPersistence(fs); } catch {}
+  location.reload();
+};
 
 // ---------- notifications (Firebase Cloud Messaging) ----------
 const NOTIF_KEY = 'guvae-notif-token';
@@ -1924,7 +1952,7 @@ async function initNotifs() {
   if (tok && 'Notification' in window && Notification.permission === 'granted') {
     notifUi(true);
     abonner(true).catch(() => {});                 // rafraîchit le jeton (il peut changer)
-  } else notifUi(false);
+  } else { if (tok) try { localStorage.removeItem(NOTIF_KEY); } catch {} notifUi(false); }
 }
 $('notifBtn').onclick = async () => {
   haptic();
@@ -1957,7 +1985,13 @@ $('notifBtn').onclick = async () => {
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Mise à jour automatique : sur iPhone l'app reste en mémoire et ne se recharge pas toute seule.
 // Quand on revient dans l'app, on regarde si une nouvelle version est en ligne et on recharge.
-const APP_V = 'guvae-v40';                              // = nom du cache dans sw.js (à changer ensemble)
+document.querySelectorAll('input:not([aria-label]),textarea:not([aria-label])').forEach(i => { if (i.placeholder) i.setAttribute('aria-label', i.placeholder); });
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.item,.ocard,.crow[data-colis],.pay-stat')) { e.preventDefault(); e.target.click(); }
+});
+new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
+  .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
+const APP_V = 'guvae-v41';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
