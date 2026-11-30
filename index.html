@@ -446,7 +446,7 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
 /* =========================================================
    Responsive : tablette et ordinateur
    ========================================================= */
-.side-brand,.side-label,.side-user{display:none}
+.side-brand,.side-label,.side-user,nav .desk-only{display:none}
 @media (min-width:700px){
   main{max-width:900px}
   .olist{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -476,6 +476,8 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
   nav button::before{border-radius:16px}
   nav svg{width:20px;height:20px}
   .navbadge{position:relative;top:auto;right:auto;margin-left:auto;order:3;min-width:20px;height:20px;border-radius:10px;font-size:10px}
+  nav .desk-only{display:flex}
+  #cmdTabs,#totTabs{display:none}
   .side-brand{display:flex;align-items:center;gap:12px;padding:0 10px 22px;margin-bottom:8px;border-bottom:1px solid rgba(18,18,22,.06)}
   .side-brand img{height:22px;display:block}
   .side-brand small{font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:3px 8px;border-radius:40px;background:rgba(18,18,22,.05)}
@@ -739,7 +741,9 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
     <div class="side-label">Menu</div>
     <button data-go="home" class="on"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg><span>Accueil</span></button>
     <button data-go="cmd"><i class="navbadge hidden" id="cmdBadge"></i><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/></svg><span>Commandes</span></button>
+    <button data-go="stk" class="desk-only"><svg viewBox="0 0 24 24"><path d="M3 9l9-5 9 5-9 5z"/><path d="M3 14l9 5 9-5"/></svg><span>Stock</span></button>
     <button data-go="tot"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg><span>Totaux</span></button>
+    <button data-go="hist" class="desk-only"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span>Historique</span></button>
     <button data-go="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Compte</span></button>
     <div class="side-user"><span class="avatar" id="sideAv"></span><div><b id="sideName"></b><small>Guvae · Caisse</small></div></div>
   </nav>
@@ -959,6 +963,7 @@ A.onAuthStateChanged(auth, user => {
 let totTab = 'sum';
 function setTotTab(t) {
   totTab = t;
+  if (typeof navMark === 'function') navMark();
   [...$('totTabs').children].forEach(b => b.classList.toggle('on', b.dataset.t === t));
   $('totSum').classList.toggle('hidden', t !== 'sum'); $('totHist').classList.toggle('hidden', t !== 'hist');
   $('totTitle').textContent = t === 'hist' ? 'Historique' : 'Totaux';
@@ -966,16 +971,27 @@ function setTotTab(t) {
   if (t === 'hist') renderHist(true); else renderTotals(true);
 }
 $('totTabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b && b.dataset.t !== totTab) { haptic(); setTotTab(b.dataset.t); } };
+const DESK = matchMedia('(min-width:1024px)');
+// Onglet du menu actif : sur ordinateur, Stock et Historique ont leur propre entrée
+function navKey() {
+  if (DESK.matches && view === 'cmd' && cmdTab === 'stk') return 'stk';
+  if (DESK.matches && view === 'tot' && totTab === 'hist') return 'hist';
+  return view;
+}
+function navMark() { const k = navKey(); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.go === k)); }
+DESK.addEventListener('change', navMark);
 function go(v, tab) {
   if (v === 'hist') { v = 'tot'; tab = 'hist'; }
+  if (v === 'stk') { v = 'cmd'; tab = 'stk'; }
   view = v;
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.go === v));
   ['home', 'cmd', 'tot', 'set'].forEach(x => $('v-' + x).classList.toggle('hidden', x !== v));
   if (v === 'tot') setTotTab(tab || 'sum');
+  if (v === 'cmd' && (tab || DESK.matches)) setCmdTab(tab || 'cmd');
+  navMark();
   window.scrollTo(0, 0);
   reveal(v); renderAll(true);
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && (b.dataset.go !== view || b.dataset.tab)) { haptic(); go(b.dataset.go, b.dataset.tab); } });
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && (b.dataset.go !== navKey() || b.dataset.tab)) { haptic(); go(b.dataset.go, b.dataset.tab); } });
 const renderAll = (fresh = false) => { renderOrders(); renderStock(); renderHome(fresh); if (typeof syncFilterUi === 'function') syncFilterUi(); renderHist(); renderTotals(fresh); };
 
 // ---------- lignes d'opération ----------
@@ -1361,6 +1377,7 @@ function setCmdTab(t) {
   $('cmdTitle').textContent = t === 'stk' ? 'Stock' : 'Commandes';
   $('cmdSub').classList.toggle('hidden', t !== 'cmd'); $('stkSub').classList.toggle('hidden', t !== 'stk');
   if (t === 'stk') renderStock(true);
+  navMark();
 }
 $('cmdTabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b && b.dataset.t !== cmdTab) { haptic(); setCmdTab(b.dataset.t); } };
 
