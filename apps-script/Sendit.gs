@@ -118,6 +118,17 @@ function synchroniserSendit() {
     });
     for (let i = 0; i < writes.length; i += 400) commit_(writes.slice(i, i + 400));
 
+    // 3 bis) Colis supprimés dans SENDIT : un colis « en cours » absent de la liste est vérifié un par un ;
+    // s'il n'existe plus (404), on le retire de l'app (le sac revient dans le stock) et la commande peut être renvoyée.
+    const vus = {}; colis.forEach(c => { if (c && c.code) vus[c.code] = 1; });
+    Object.keys(existants).forEach(code => {
+      if (vus[code] || SENDIT_EN_COURS.indexOf(String(existants[code].statut || '').toUpperCase().replace(/_/g, '')) < 0) return;
+      if (senditExiste_(code) !== false) return;
+      commit_([{ delete: docColis_(code) }]);
+      oublierColis_(code);
+      Logger.log('Colis supprimé dans SENDIT, retiré de l’app : ' + code);
+    });
+
     // 4) Heure de la dernière synchro (affichée dans l'app)
     commit_([{ update: { name: 'projects/' + PROJECT + '/databases/(default)/documents/meta/sendit',
       fields: versChamps_({ derniereSynchro: Date.now(), colis: colis.length }) } }]);
@@ -128,15 +139,38 @@ function synchroniserSendit() {
   }
 }
 
+const SENDIT_EN_COURS = ['PENDING', 'TOPREPARE', 'NEWDESTINATION', 'TOPICKUP', 'PICKEDUP', 'WAREHOUSE', 'TRANSIT', 'DISTRIBUTED', 'UNREACHABLE', 'POSTPONED', 'DELIVERING'];
+/** true = le colis existe, false = supprimé (404), null = impossible de savoir. */
+function senditExiste_(code) {
+  try {
+    const r = UrlFetchApp.fetch(SENDIT + '/deliveries/' + encodeURIComponent(code), {
+      headers: { Authorization: 'Bearer ' + senditJeton_(), Accept: 'application/json' }, muteHttpExceptions: true
+    });
+    if (r.getResponseCode() === 404) return false;
+    return r.getResponseCode() < 300 ? true : null;
+  } catch (e) { return null; }
+}
+/** Retire le code SENDIT de la commande liée : on pourra la reconfirmer pour recréer un colis. */
+function oublierColis_(code) {
+  const res = appel_('post', BASE + ':runQuery', { structuredQuery: {
+    from: [{ collectionId: 'orders' }],
+    where: { fieldFilter: { field: { fieldPath: 'senditCode' }, op: 'EQUAL', value: { stringValue: code } } }
+  } });
+  const writes = res.filter(x => x.document).map(x => ({
+    update: { name: x.document.name, fields: versChamps_({ senditCode: '', senditVille: '', senditAt: 0, senditPar: '' }) },
+    updateMask: { fieldPaths: ['senditCode', 'senditVille', 'senditAt', 'senditPar'] }
+  }));
+  commit_(writes);
+}
 const docColis_ = code => 'projects/' + PROJECT + '/databases/(default)/documents/colis/' + encodeURIComponent(code);
 function listerColis_() {
   const out = {};
   let page = '';
   do {
-    const res = appel_('get', BASE + '/colis?pageSize=300&mask.fieldPaths=h&mask.fieldPaths=couleur&mask.fieldPaths=couleurManuelle' + (page ? '&pageToken=' + encodeURIComponent(page) : ''));
+    const res = appel_('get', BASE + '/colis?pageSize=300&mask.fieldPaths=h&mask.fieldPaths=couleur&mask.fieldPaths=couleurManuelle&mask.fieldPaths=statut' + (page ? '&pageToken=' + encodeURIComponent(page) : ''));
     (res.documents || []).forEach(d => {
       const f = depuisChamps_(d.fields || {});
-      out[decodeURIComponent(d.name.split('/').pop())] = { h: f.h, couleur: f.couleur || '', couleurManuelle: !!f.couleurManuelle };
+      out[decodeURIComponent(d.name.split('/').pop())] = { h: f.h, couleur: f.couleur || '', couleurManuelle: !!f.couleurManuelle, statut: f.statut || '' };
     });
     page = res.nextPageToken || '';
   } while (page);
