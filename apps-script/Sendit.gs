@@ -250,6 +250,98 @@ function oublierColis_(code) {
   }));
   commit_(writes);
 }
+/* ---------------- Commandes ajoutées / modifiées depuis l'application ---------------- */
+function champsCommande_(c) {
+  const tel = String(c.tel || '').replace(/\D/g, '').slice(-9);
+  const prix = Number(String(c.prix == null ? '' : c.prix).replace(',', '.'));
+  const f = {
+    nom: String(c.nom || '').trim().slice(0, 100), tel, ville: String(c.ville || '').trim().slice(0, 80),
+    adresse: String(c.adresse || '').trim().slice(0, 250), couleur: String(c.couleur || '').trim().slice(0, 40),
+    prix: isFinite(prix) && prix > 0 ? prix : 0
+  };
+  if (!f.nom) return { erreur: 'Écrivez le nom du client.' };
+  if (tel.length !== 9) return { erreur: 'Téléphone invalide.' };
+  if (!f.prix) return { erreur: 'Écrivez le prix.' };
+  return { f };
+}
+/** Écrit les champs dans une ligne de la feuille (téléphone en texte pour garder le 0). */
+function ecrireLigne_(sh, COL, ligne, f) {
+  const set = (k, v) => { if (COL[k]) sh.getRange(ligne, COL[k]).setValue(v); };
+  set('nom', f.nom);
+  if (COL.tel) sh.getRange(ligne, COL.tel).setNumberFormat('@').setValue('0' + f.tel);
+  set('ville', f.ville); set('adresse', f.adresse); set('couleur', f.couleur); set('prix', f.prix);
+}
+/** Nouvelle commande (Instagram, WhatsApp…) : une ligne de plus dans « Commandes », comme celles de Shopify. */
+function ajouterCommande_(corps) {
+  const r = champsCommande_(corps); if (r.erreur) return { ok: false, erreur: r.erreur };
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  let id = '';
+  try {
+    const sh = SpreadsheetApp.getActive().getSheetByName(SHEET), COL = colonnes_(sh);
+    const ligne = sh.getLastRow() + 1, w = sh.getLastColumn();
+    if (ligne > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 1);
+    if (ligne > 2) {   // même mise en forme, listes et formules (boutons « Envoyer »…) que la ligne du dessus
+      const avant = sh.getRange(ligne - 1, 1, 1, w), neuve = sh.getRange(ligne, 1, 1, w);
+      avant.copyTo(neuve, SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
+      avant.copyTo(neuve, SpreadsheetApp.CopyPasteType.PASTE_DATA_VALIDATION, false);
+      const formules = avant.getFormulasR1C1()[0];
+      formules.forEach((fo, i) => { if (fo) sh.getRange(ligne, i + 1).setFormulaR1C1(fo); });
+    }
+    ecrireLigne_(sh, COL, ligne, r.f);
+    sh.getRange(ligne, COL.statut).setValue('Nouveau');
+    sh.getRange(ligne, COL.date).setNumberFormat('@').setValue(Utilities.formatDate(new Date(), 'Africa/Casablanca', 'yyyy-MM-dd HH:mm:ss'));
+    SpreadsheetApp.flush();
+    const row = lireLignes_(sh, COL).find(x => x.ligne === ligne);   // attribue aussi l'« ID app »
+    id = row ? row.id : '';
+  } finally { lock.releaseLock(); }
+  FORCER_APP = true; synchroniser();   // la commande apparaît tout de suite dans l'app
+  return { ok: true, id };
+}
+/** Modifier une commande : la feuille, et le colis SENDIT s'il existe déjà. */
+function modifierCommande_(corps) {
+  const id = String(corps.id || '');
+  if (!/^[\w-]{6,40}$/.test(id)) return { ok: false, erreur: 'Commande inconnue' };
+  const r = champsCommande_(corps); if (r.erreur) return { ok: false, erreur: r.erreur };
+  const f = r.f;
+  const o = depuisChamps_((appel_('get', BASE + '/orders/' + id).fields) || {});
+  let villeSendit = '';
+  if (o.senditCode) {
+    // 1) SENDIT d'abord : si SENDIT refuse (colis déjà ramassé…), on ne change rien
+    const cur = senditGet_('/deliveries/' + encodeURIComponent(o.senditCode)).data || {};
+    const districtId = Number(corps.district_id) || (cur.district && Number(cur.district.id)) || 0;
+    if (!districtId) return { ok: false, erreur: 'Choisissez la ville dans la liste SENDIT.' };
+    const payload = {
+      district_id: districtId, name: f.nom, amount: f.prix, address: f.adresse || cur.address || '',
+      phone: '0' + f.tel, comment: String(cur.comment || '').slice(0, 250), reference: cur.reference || 'GUVAE',
+      allow_try: Number(cur.allow_try) ? 1 : 0, allow_open: Number(cur.allow_open) ? 1 : 0,
+      products: f.couleur ? 'Sac ' + f.couleur : String(cur.products || '')
+    };
+    const res = UrlFetchApp.fetch(SENDIT + '/deliveries/' + encodeURIComponent(o.senditCode), {
+      method: 'put', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { Authorization: 'Bearer ' + senditJeton_(), Accept: 'application/json' }, payload: JSON.stringify(payload)
+    });
+    let j = {}; try { j = JSON.parse(res.getContentText() || '{}'); } catch (e) {}
+    if (res.getResponseCode() >= 300 || !j.success) {
+      Logger.log('SENDIT modification ' + res.getResponseCode() + ' : ' + res.getContentText().slice(0, 500));
+      const msg = (j && (j.message || (j.errors && JSON.stringify(j.errors)))) || ('Erreur ' + res.getResponseCode());
+      return { ok: false, erreur: 'SENDIT refuse la modification : ' + String(msg).slice(0, 160) };
+    }
+    villeSendit = String(corps.ville_sendit || '');
+    if (villeSendit) commit_([{ update: { name: docName_(id), fields: versChamps_({ senditVille: villeSendit }) }, updateMask: { fieldPaths: ['senditVille'] } }]);
+  }
+  // 2) La feuille
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = SpreadsheetApp.getActive().getSheetByName(SHEET), COL = colonnes_(sh);
+    const row = lireLignes_(sh, COL).find(x => x.id === id);
+    if (!row) return { ok: false, erreur: 'Commande introuvable dans la feuille.' };
+    ecrireLigne_(sh, COL, row.ligne, f);
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  FORCER_APP = true; synchroniser();
+  return { ok: true, sendit: !!o.senditCode };
+}
+
 const docColis_ = code => 'projects/' + PROJECT + '/databases/(default)/documents/colis/' + encodeURIComponent(code);
 function listerColis_() {
   const enCache = cacheLire_('colisB');

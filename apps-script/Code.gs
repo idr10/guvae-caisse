@@ -78,6 +78,8 @@ function doPost(e) {
     }
     if (action === 'stock') { cacheVider_('colisB'); verifierStockBas_(); return json_({ ok: true }); }
     if (action === 'colis') return json_(creerColis_(corps, u));   // confirmation → colis SENDIT
+    if (action === 'ajouter') return json_(ajouterCommande_(corps));  // commande Instagram / WhatsApp → feuille
+    if (action === 'modifier') return json_(modifierCommande_(corps)); // modification → feuille (+ colis SENDIT)
     FORCER_APP = true;
     synchroniser();
     return json_({ ok: true });

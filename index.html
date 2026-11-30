@@ -449,6 +449,10 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
    Responsive : tablette et ordinateur
    ========================================================= */
 .toast{white-space:normal!important;max-width:calc(100vw - 32px);text-align:center}
+/* bouton « Ajouter » une commande */
+.search .oadd{height:46px;padding:0 18px;border-radius:40px;flex:none;display:flex;align-items:center;gap:6px;font-size:13px}
+.search .oadd svg{width:16px;height:16px;stroke:currentColor;stroke-width:2.2;fill:none}
+@media (max-width:420px){ .search .oadd{width:46px;padding:0;justify-content:center} .search .oadd span{display:none} }
 /* totaux : une ligne Entrées / Sorties / Résultat */
 .sum3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:14px 6px}
 .sum3>div{min-width:0;padding:0 12px}
@@ -710,6 +714,7 @@ html.android .dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,
       <div class="search rv">
         <label class="glass"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
           <input id="oSearch" type="search" placeholder="Nom, téléphone, ville…" autocomplete="off" enterkeyhint="search"></label>
+        <button class="btn dark press oadd" id="oAdd" aria-label="Nouvelle commande"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Ajouter</span></button>
       </div>
       <div class="st-chips rv" id="oChips"></div>
       <div class="olist" id="olist"></div>
@@ -879,7 +884,7 @@ html.android .dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,
 <!-- ===== Fiche commande ===== -->
 <div class="sheet osheet" id="osheet" role="dialog" aria-modal="true" aria-label="Commande">
   <div class="grabber"></div>
-  <div class="sheet-head"><button class="cancel" id="oCancel">Fermer</button><span></span><span></span></div>
+  <div class="sheet-head"><button class="cancel" id="oCancel">Fermer</button><span></span><button class="cancel" id="oEdit" style="text-align:right;color:var(--ink);font-weight:600">Modifier</button></div>
   <h3 id="oName"></h3>
   <div class="od" id="oDetails"></div>
   <div class="field-label">Statut</div>
@@ -888,6 +893,29 @@ html.android .dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,
   <div class="tn-row" id="oTent"></div>
   <div class="err" id="oErr"></div>
   <button class="btn dark block press" id="oSave">Enregistrer</button>
+</div>
+
+<!-- ===== Nouvelle commande / modifier ===== -->
+<div class="sheet ksheet" id="esheet" role="dialog" aria-modal="true" aria-label="Commande">
+  <div class="grabber"></div>
+  <div class="sheet-head"><button class="cancel" id="eCancel">Annuler</button><h3 id="eTitle" style="font-size:15px;font-weight:600;text-align:center">Nouvelle commande</h3><span></span></div>
+  <p id="eHelp" style="text-align:center;color:var(--muted);font-size:13px;margin:6px 0 14px"></p>
+  <div class="field-label">Nom du client</div>
+  <input class="field" id="eNom" autocomplete="off" autocapitalize="words">
+  <div class="krow" style="margin-top:10px">
+    <div><div class="field-label">Téléphone</div><input class="field" id="eTel" inputmode="tel" autocomplete="off" placeholder="06…"></div>
+    <div><div class="field-label">Prix (DH)</div><input class="field" id="ePrix" inputmode="decimal" autocomplete="off"></div>
+  </div>
+  <div class="field-label" style="margin-top:10px">Ville</div>
+  <input class="field" id="eVilleQ" autocomplete="off" placeholder="Rechercher la ville ou le quartier…">
+  <div class="vlist hidden" id="eVilles"></div>
+  <div class="field-label" style="margin-top:10px">Adresse</div>
+  <input class="field" id="eAdr" autocomplete="off">
+  <div class="field-label" style="margin-top:14px">Couleur du sac</div>
+  <div class="colors" id="eColors"></div>
+  <div class="err" id="eErr"></div>
+  <button class="btn dark block press" id="eSave">Ajouter la commande</button>
+  <button class="btn green block press" id="eConf" style="margin-top:10px">Ajouter et confirmer (colis SENDIT)</button>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
@@ -1427,6 +1455,79 @@ $('oSave').onclick = () => {
   saveOrderStatus(oCur, pick); haptic(); closeOrder();
 };
 
+// ---------- ajouter / modifier une commande (feuille + SENDIT) ----------
+let eCur = null, eColor = '', eVille = null;
+function drawEVilles() {
+  const q = norm($('eVilleQ').value).trim();
+  const l = q && villes.length ? villes.filter(v => norm(v[1] + ' ' + v[2]).includes(q)).slice(0, 8) : [];
+  const exact = eVille && norm(eVille[1]) === q;
+  $('eVilles').classList.toggle('hidden', !l.length || exact);
+  $('eVilles').innerHTML = l.map(v => `<button data-vid="${v[0]}"><span>${esc(v[1])}${v[2] && norm(v[2]) !== norm(v[1]) ? ` <small>· ${esc(v[2])}</small>` : ''}</span><small>${v[3] ? fmt(v[3]) + ' DH' : ''}</small></button>`).join('');
+}
+$('eVilleQ').oninput = () => { eVille = villeMatch($('eVilleQ').value); drawEVilles(); };
+$('eVilles').onclick = e => {
+  const b = e.target.closest('[data-vid]'); if (!b) return;
+  eVille = villes.find(v => String(v[0]) === b.dataset.vid) || null;
+  if (eVille) $('eVilleQ').value = eVille[1];
+  haptic(); drawEVilles();
+};
+$('eColors').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { haptic(); eColor = b.dataset.c; colorChips($('eColors'), eColor, false); } };
+function openEdit(o) {
+  eCur = o || null;
+  eColor = o ? (o.couleur || '') : '';
+  $('eTitle').textContent = o ? 'Modifier la commande' : 'Nouvelle commande';
+  $('eHelp').textContent = !o ? 'Instagram, WhatsApp… Elle va dans Google Sheets comme les commandes Shopify.'
+    : o.senditCode ? `Le colis ${o.senditCode} sera aussi modifié chez SENDIT.` : 'Les changements vont aussi dans Google Sheets.';
+  $('eNom').value = o ? (o.nom || '') : '';
+  $('eTel').value = o ? telLocal(o.tel) : '';
+  $('ePrix').value = o ? (o.prix ? String(o.prix) : '') : String((orders.find(x => x.prix > 0) || {}).prix || 299);
+  $('eAdr').value = o ? (o.adresse || '') : '';
+  const v = o ? (o.senditVille || o.ville || '') : '';
+  $('eVilleQ').value = v; eVille = villeMatch(v);
+  drawEVilles(); colorChips($('eColors'), eColor, false);
+  $('eConf').classList.toggle('hidden', !!o);
+  $('eErr').textContent = '';
+  $('eSave').disabled = $('eConf').disabled = false;
+  $('eSave').textContent = o ? 'Enregistrer' : 'Ajouter la commande';
+  $('scrim').classList.add('open'); $('esheet').classList.add('open');
+  if (!o) setTimeout(() => $('eNom').focus(), 350);
+}
+const closeEdit = () => { $('esheet').classList.remove('open'); $('scrim').classList.remove('open'); eCur = null; };
+$('eCancel').onclick = closeEdit;
+$('oAdd').onclick = () => { haptic(); openEdit(null); };
+$('oEdit').onclick = () => { if (!oCur) return; const o = oCur; closeOrder(); haptic(); openEdit(o); };
+async function saveEdit(confirmer) {
+  const btn = confirmer ? $('eConf') : $('eSave');
+  const fail = m => { haptic(); shake(btn); $('eErr').textContent = m; };
+  const tel = $('eTel').value.replace(/\D/g, '').slice(-9);
+  const prix = parseFloat($('ePrix').value.replace(',', '.'));
+  const data = { nom: $('eNom').value.trim(), tel, ville: eVille ? eVille[1] : $('eVilleQ').value.trim(), adresse: $('eAdr').value.trim(), couleur: eColor, prix };
+  if (!data.nom) return fail('Écrivez le nom du client.');
+  if (tel.length !== 9) return fail('Téléphone invalide (10 chiffres, ex : 06…).');
+  if (!(prix > 0)) return fail('Écrivez le prix.');
+  if (!data.ville) return fail('Écrivez la ville.');
+  if (eCur && eCur.senditCode && !eVille) return fail('Choisissez la ville dans la liste (colis SENDIT).');
+  if (!data.couleur) return fail('Choisissez la couleur du sac.');
+  if (!SYNC_URL) return fail('Serveur non configuré.');
+  const old = btn.textContent;
+  $('eSave').disabled = $('eConf').disabled = true; btn.textContent = 'Enregistrement…'; $('eErr').textContent = '';
+  const o = eCur;
+  try {
+    const res = await callScriptJson(o
+      ? { action: 'modifier', id: o.id, ...data, district_id: eVille ? eVille[0] : 0, ville_sendit: eVille ? (eVille[2] || eVille[1]) : '' }
+      : { action: 'ajouter', ...data });
+    if (!res || !res.ok) { $('eSave').disabled = $('eConf').disabled = false; btn.textContent = old; return fail(res && res.erreur ? res.erreur : 'Enregistrement impossible.'); }
+    haptic(); closeEdit();
+    toast(o ? (res.sendit ? 'Modifiée (feuille + SENDIT)' : 'Commande modifiée') : 'Commande ajoutée');
+    if (confirmer && res.id) openKolis({ id: res.id, ...data, tel: '0' + tel }, { statut: 'Confirmé', tentative: '' });
+  } catch (e) {
+    console.error(e); $('eSave').disabled = $('eConf').disabled = false; btn.textContent = old;
+    fail('Pas de connexion avec le serveur. Réessayez.');
+  }
+}
+$('eSave').onclick = () => saveEdit(false);
+$('eConf').onclick = () => saveEdit(true);
+
 // ---------- confirmation → colis SENDIT ----------
 let kOrder = null, kPick = null, kVille = null;
 async function callScriptJson(extra) {
@@ -1804,10 +1905,10 @@ document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { haptic(
 $('typeSeg').onclick = e => { const b = e.target.closest('[data-t]'); if (b && b.dataset.t !== mode) { haptic(); const keep = $('fMotif').value; setType(b.dataset.t); if (editing) $('fMotif').value = keep; } };
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || !$('scrim').classList.contains('open')) return;
-  const top = ['csheet', 'ksheet', 'ssheet', 'sheet', 'osheet'].find(id => $(id).classList.contains('open'));
+  const top = ['csheet', 'ksheet', 'esheet', 'ssheet', 'sheet', 'osheet'].find(id => $(id).classList.contains('open'));
   if (top) { e.preventDefault(); $(top).querySelector('.sheet-head .cancel')?.click(); }
 });
-$('scrim').onclick = () => { closeSheet(); closeOrder(); $('ssheet').classList.remove('open'); $('csheet').classList.remove('open'); $('ksheet').classList.remove('open'); }; $('cancel').onclick = closeSheet;
+$('scrim').onclick = () => { closeSheet(); closeOrder(); $('ssheet').classList.remove('open'); $('csheet').classList.remove('open'); $('ksheet').classList.remove('open'); $('esheet').classList.remove('open'); }; $('cancel').onclick = closeSheet;
 
 function pickMotif(m, focus = true) {
   motifSel = m;
@@ -2003,7 +2104,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v43';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v44';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
