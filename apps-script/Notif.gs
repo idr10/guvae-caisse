@@ -96,27 +96,33 @@ function verifierStockBas_(colisConnus) {   // colisConnus : liste déjà en mé
 /* ---------------- Commandes programmées ---------------- */
 /** Enregistre (ou efface) le jour où il faut envoyer la commande chez SENDIT. */
 function programmerEnvoi_(corps) {
-  const id = String(corps.id || ''), jour = String(corps.envoiLe || '');
+  const id = String(corps.id || ''), jour = String(corps.livrerLe || '');
   if (!/^[\w-]{6,40}$/.test(id)) return { ok: false, erreur: 'Commande inconnue' };
   if (jour && !/^\d{4}-\d{2}-\d{2}$/.test(jour)) return { ok: false, erreur: 'Date invalide' };
-  commit_([{ update: { name: docName_(id), fields: versChamps_({ envoiLe: jour }) }, updateMask: { fieldPaths: ['envoiLe'] } }]);
+  commit_([{ update: { name: docName_(id), fields: versChamps_({ livrerLe: jour }) }, updateMask: { fieldPaths: ['livrerLe'] } }]);
   return { ok: true };
 }
-/** Chaque matin (9h) : notification des commandes à envoyer aujourd'hui (et de celles oubliées). */
+/** Jour d'envoi = la veille de la livraison (samedi si la livraison est un lundi). */
+function jourEnvoi_(iso) {
+  const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - 1); if (d.getDay() === 0) d.setDate(d.getDate() - 1);
+  return Utilities.formatDate(d, 'Africa/Casablanca', 'yyyy-MM-dd');
+}
+/** Chaque matin (9h) : commandes à envoyer aujourd'hui (livraison demain), et celles oubliées. */
 function rappelEnvoi() {
   const tz = 'Africa/Casablanca', auj = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
   const debut = Utilities.formatDate(new Date(Date.now() - 14 * 864e5), tz, 'yyyy-MM-dd');
+  const fin = Utilities.formatDate(new Date(Date.now() + 3 * 864e5), tz, 'yyyy-MM-dd');
   const res = appel_('post', BASE + ':runQuery', { structuredQuery: {
     from: [{ collectionId: 'orders' }],
     where: { compositeFilter: { op: 'AND', filters: [
-      { fieldFilter: { field: { fieldPath: 'envoiLe' }, op: 'GREATER_THAN_OR_EQUAL', value: { stringValue: debut } } },
-      { fieldFilter: { field: { fieldPath: 'envoiLe' }, op: 'LESS_THAN_OR_EQUAL', value: { stringValue: auj } } }
+      { fieldFilter: { field: { fieldPath: 'livrerLe' }, op: 'GREATER_THAN_OR_EQUAL', value: { stringValue: debut } } },
+      { fieldFilter: { field: { fieldPath: 'livrerLe' }, op: 'LESS_THAN_OR_EQUAL', value: { stringValue: fin } } }
     ] } }
   } });
   const l = res.filter(x => x.document).map(x => depuisChamps_(x.document.fields || {}))
-    .filter(o => !o.senditCode && o.livraison !== 'main' && o.statut !== 'Livré' && o.statut !== 'Annulé');
+    .filter(o => !o.senditCode && o.livraison !== 'main' && o.statut !== 'Livré' && o.statut !== 'Annulé' && jourEnvoi_(o.livrerLe) <= auj);
   if (!l.length) return;
-  const today = l.filter(o => o.envoiLe === auj), retard = l.length - today.length;
+  const today = l.filter(o => jourEnvoi_(o.livrerLe) === auj), retard = l.length - today.length;
   const titre = today.length
     ? '📦 ' + today.length + (today.length > 1 ? ' commandes à envoyer' : ' commande à envoyer') + ' aujourd’hui'
     : '⚠️ ' + retard + (retard > 1 ? ' commandes en retard' : ' commande en retard');

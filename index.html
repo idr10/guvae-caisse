@@ -450,7 +450,7 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
    ========================================================= */
 .toast{white-space:normal!important;max-width:calc(100vw - 32px);text-align:center}
 /* envoi programmé */
-.ebadge{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;color:#3c4a8a;background:#e8ecfb;padding:2px 8px;border-radius:40px;white-space:nowrap}
+.ebadge{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;color:#3c4a8a;background:#e8ecfb;padding:2px 8px;border-radius:40px}
 .ebadge.today{color:#7a4b00;background:#fff3c4}
 .ebadge.late{color:#a12121;background:#fde3e3}
 .ev-row{display:flex;flex-wrap:wrap;gap:6px}
@@ -897,7 +897,7 @@ html.android .dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,
   <div class="od" id="oDetails"></div>
   <div class="field-label">Statut</div>
   <div class="st-grid" id="oStatus"></div>
-  <div class="field-label" style="margin-top:16px">Envoi programmé <span style="font-weight:400">(le client veut être livré plus tard)</span></div>
+  <div class="field-label" style="margin-top:16px">Livraison souhaitée <span style="font-weight:400">(rappel la veille pour envoyer)</span></div>
   <div class="ev-row" id="oEnvoi"></div>
   <div class="err" id="oErr"></div>
   <button class="btn green block press hidden" id="oKolis" style="margin-bottom:10px">Créer le colis SENDIT</button>
@@ -1383,14 +1383,17 @@ const WA = '<svg viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><p
 const PHONE = '<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>';
 
 // ---------- envoi programmé (client qui veut être livré dans quelques jours) ----------
-const envoiActif = o => o.envoiLe && !o.senditCode && o.livraison !== 'main' && !['Livré', 'Annulé'].includes(stLabel(o.statut));
+// La date choisie = jour de LIVRAISON. On envoie la veille (le samedi si la livraison est un lundi).
+const jourEnvoi = iso => { const d = new Date(iso + 'T12:00'); d.setDate(d.getDate() - 1); if (d.getDay() === 0) d.setDate(d.getDate() - 1); return isoDay(d); };
+const envoiActif = o => o.livrerLe && !o.senditCode && o.livraison !== 'main' && !['Livré', 'Annulé'].includes(stLabel(o.statut));
 const jourCourt = iso => new Date(iso + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 function envoiTag(o) {
   if (!envoiActif(o)) return '';
   const t = today();
-  if (o.envoiLe === t) return '<span class="ebadge today">📦 À envoyer aujourd’hui</span>';
-  if (o.envoiLe < t) return `<span class="ebadge late">⚠️ En retard · ${esc(jourCourt(o.envoiLe))}</span>`;
-  return `<span class="ebadge">📅 Envoi ${esc(jourCourt(o.envoiLe))}</span>`;
+  const env = jourEnvoi(o.livrerLe);
+  if (env === t) return `<span class="ebadge today">📦 À envoyer aujourd’hui · livraison ${esc(jourCourt(o.livrerLe))}</span>`;
+  if (env < t) return `<span class="ebadge late">⚠️ Pas encore envoyée · livraison ${esc(jourCourt(o.livrerLe))}</span>`;
+  return `<span class="ebadge">🚚 Livraison ${esc(jourCourt(o.livrerLe))}</span>`;
 }
 function orderCard(o) {
   const sync = o.appEdit ? '<span class="syncing">· envoi vers la feuille…</span>' : '';
@@ -1435,7 +1438,7 @@ async function callScript(extra = {}) {
 }
 const pingSheet = () => callScript();
 function openOrder(o) {
-  oCur = o; oPick = { statut: stLabel(o.statut), tentative: String(o.tentative || ''), envoi: o.envoiLe || '' };
+  oCur = o; oPick = { statut: stLabel(o.statut), tentative: String(o.tentative || ''), envoi: o.livrerLe || '' };
   $('oKolis').classList.toggle('hidden', !(stLabel(o.statut) === 'Confirmé' && !o.senditCode && o.livraison !== 'main'));
   $('oName').textContent = o.nom || 'Commande';
   $('oDetails').innerHTML = [['Téléphone', telLocal(o.tel)], ['Ville', o.senditVille || o.ville], ['Adresse', o.adresse], ['Couleur', o.couleur], ['Prix', o.prix ? fmt(o.prix) + ' DH' : ''], ['Date', o.date], ['Colis SENDIT', o.senditCode], ['Livraison', o.livraison === 'main' ? 'Par vous (sans SENDIT)' : '']]
@@ -1464,9 +1467,9 @@ $('oStatus').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { h
 $('oEnvoi').onclick = e => { const b = e.target.closest('[data-e]'); if (b) { haptic(); oPick.envoi = b.dataset.e; drawOrderPick(); } };
 $('oKolis').onclick = () => { if (!oCur) return; const o = oCur, pick = { statut: 'Confirmé', tentative: oPick.tentative }; closeOrder(); haptic(); openKolis(o, pick); };
 function saveEnvoi(o, jour) {
-  if ((o.envoiLe || '') === jour) return;
-  o.envoiLe = jour; renderOrders();                                   // affichage tout de suite
-  callScriptJson({ action: 'programmer', id: o.id, envoiLe: jour })
+  if ((o.livrerLe || '') === jour) return;
+  o.livrerLe = jour; renderOrders();                                   // affichage tout de suite
+  callScriptJson({ action: 'programmer', id: o.id, livrerLe: jour })
     .then(r => { if (!r || !r.ok) toast('Date d’envoi non enregistrée', false); })
     .catch(() => toast('Date d’envoi non enregistrée (connexion)', false));
 }
@@ -1483,8 +1486,8 @@ function saveOrderStatus(o, pick, silent) {
 $('oSave').onclick = () => {
   if (!oCur) return;
   const changed = !(oPick.statut === stLabel(oCur.statut) && oPick.tentative === String(oCur.tentative || ''));
-  const plusTard = oPick.envoi && oPick.envoi > today();
-  if ((oCur.envoiLe || '') !== oPick.envoi) { saveEnvoi(oCur, oPick.envoi); if (!changed) { toast(oPick.envoi ? 'Envoi programmé · ' + jourCourt(oPick.envoi) : 'Programmation retirée'); closeOrder(); return; } }
+  const plusTard = oPick.envoi && jourEnvoi(oPick.envoi) > today();   // pas de colis maintenant : on l'enverra la veille
+  if ((oCur.livrerLe || '') !== oPick.envoi) { saveEnvoi(oCur, oPick.envoi); if (!changed) { toast(oPick.envoi ? 'Livraison ' + jourCourt(oPick.envoi) + ' · rappel le ' + jourCourt(jourEnvoi(oPick.envoi)) : 'Date de livraison retirée'); closeOrder(); return; } }
   // Confirmer → proposer de créer le colis SENDIT (s'il n'existe pas encore)
   if (oPick.statut === 'Confirmé' && stLabel(oCur.statut) !== 'Confirmé' && !oCur.senditCode && oCur.livraison !== 'main' && !plusTard) { const o = oCur, pick = { ...oPick }; closeOrder(); haptic(); openKolis(o, pick); return; }
   if (!changed) { closeOrder(); return; }
@@ -2145,7 +2148,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v47';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v48';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
