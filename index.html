@@ -897,8 +897,6 @@ html.android .dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,
   <div class="od" id="oDetails"></div>
   <div class="field-label">Statut</div>
   <div class="st-grid" id="oStatus"></div>
-  <div class="field-label" style="margin-top:16px">Tentatives</div>
-  <div class="tn-row" id="oTent"></div>
   <div class="field-label" style="margin-top:16px">Envoi programmé <span style="font-weight:400">(le client veut être livré plus tard)</span></div>
   <div class="ev-row" id="oEnvoi"></div>
   <div class="err" id="oErr"></div>
@@ -1395,13 +1393,12 @@ function envoiTag(o) {
   return `<span class="ebadge">📅 Envoi ${esc(jourCourt(o.envoiLe))}</span>`;
 }
 function orderCard(o) {
-  const tent = o.tentative ? `<span class="tent">↻ Tentative ${esc(o.tentative)}</span>` : '';
   const sync = o.appEdit ? '<span class="syncing">· envoi vers la feuille…</span>' : '';
   return `<div class="card ocard press" data-oid="${o.id}">
     <div class="o1"><div style="min-width:0"><div class="nm">${esc(o.nom || 'Sans nom')}</div>
       <div class="o2">${[o.ville, o.couleur, o.prix ? fmt(o.prix) + ' DH' : ''].filter(Boolean).map(esc).join(' · ')}</div></div>
       <span class="spill ${stClass(o.statut)}">${esc(stLabel(o.statut))}</span></div>
-    <div class="o3"><span>${esc(o.date || '')}</span>${tent}${envoiTag(o)}${sync}${o.senditCode ? `<span class="sbadge">SENDIT · ${esc(o.senditCode)}</span>` : ''}</div>
+    <div class="o3"><span>${esc(o.date || '')}</span>${envoiTag(o)}${sync}${o.senditCode ? `<span class="sbadge">SENDIT · ${esc(o.senditCode)}</span>` : ''}</div>
     ${o.wa ? `<div class="oact">
       <a class="call" href="tel:+${o.wa}" aria-label="Appeler">${PHONE}</a>
       <a class="wa" href="${waLink(o, msgLivraison(o))}" target="_blank" rel="noopener">${WA}Livraison</a>
@@ -1449,9 +1446,13 @@ function openOrder(o) {
 }
 function drawOrderPick() {
   $('oStatus').innerHTML = STATUTS.map(([n, c]) => `<button class="${c}${oPick.statut === n ? ' on' : ''}" data-v="${esc(n)}">${esc(n)}</button>`).join('');
-  $('oTent').innerHTML = ['', '1', '2', '3', '4', '5'].map(t => `<button data-v="${t}" class="${oPick.tentative === t ? 'on' : ''}">${t || '—'}</button>`).join('');
   const plus = n => isoDay(Date.now() + n * 864e5);
-  const rapides = [['', 'Non'], [plus(1), 'Demain'], [plus(2), '+2 j'], [plus(3), '+3 j'], [plus(4), '+4 j']];
+  const rapides = [['', 'Non']];
+  for (let n = 1; rapides.length < 7 && n < 10; n++) {
+    const d = new Date(Date.now() + n * 864e5); if (d.getDay() === 0) continue;   // pas de dimanche
+    const j = d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '');
+    rapides.push([plus(n), j.charAt(0).toUpperCase() + j.slice(1) + ' ' + d.getDate()]);
+  }
   const autre = oPick.envoi && !rapides.some(([v]) => v === oPick.envoi);
   $('oEnvoi').innerHTML = rapides.map(([v, l]) => `<button data-e="${v}" class="${oPick.envoi === v ? 'on' : ''}">${l}</button>`).join('')
     + `<label class="${autre ? 'on' : ''}">📅<input type="date" id="oEnvoiD" min="${plus(0)}" value="${autre ? oPick.envoi : ''}" aria-label="Autre date"></label>`;
@@ -1469,7 +1470,7 @@ function saveEnvoi(o, jour) {
     .then(r => { if (!r || !r.ok) toast('Date d’envoi non enregistrée', false); })
     .catch(() => toast('Date d’envoi non enregistrée (connexion)', false));
 }
-$('oTent').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { haptic(); oPick.tentative = b.dataset.v; drawOrderPick(); } };
+
 $('oCancel').onclick = closeOrder;
 function saveOrderStatus(o, pick, silent) {
   const maj = { statut: pick.statut, tentative: pick.tentative, appEdit: true, appEditAt: Date.now(), appEditBy: nameOf(me) };
@@ -2144,7 +2145,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v45';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v46';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
