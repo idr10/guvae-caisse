@@ -1448,7 +1448,7 @@ function drawOrderPick() {
   $('oStatus').innerHTML = STATUTS.map(([n, c]) => `<button class="${c}${oPick.statut === n ? ' on' : ''}" data-v="${esc(n)}">${esc(n)}</button>`).join('');
   const plus = n => isoDay(Date.now() + n * 864e5);
   const rapides = [['', 'Non']];
-  for (let n = 1; rapides.length < 7 && n < 10; n++) {
+  for (let n = 1; rapides.length < 5 && n < 10; n++) {
     const d = new Date(Date.now() + n * 864e5); if (d.getDay() === 0) continue;   // pas de dimanche
     const j = d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '');
     rapides.push([plus(n), j.charAt(0).toUpperCase() + j.slice(1) + ' ' + d.getDate()]);
@@ -2145,7 +2145,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v46';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v47';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
