@@ -449,6 +449,14 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
    Responsive : tablette et ordinateur
    ========================================================= */
 .toast{white-space:normal!important;max-width:calc(100vw - 32px);text-align:center}
+/* envoi programmé */
+.ebadge{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;color:#3c4a8a;background:#e8ecfb;padding:2px 8px;border-radius:40px;white-space:nowrap}
+.ebadge.today{color:#7a4b00;background:#fff3c4}
+.ebadge.late{color:#a12121;background:#fde3e3}
+.ev-row{display:flex;flex-wrap:wrap;gap:6px}
+.ev-row button,.ev-row label{height:34px;padding:0 12px;border-radius:40px;font-size:12px;font-weight:600;background:rgba(18,18,22,.05);display:inline-flex;align-items:center;gap:4px;position:relative}
+.ev-row .on{background:var(--ink);color:#fff}
+.ev-row label input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 /* bouton « Ajouter » une commande */
 .search .oadd{height:46px;padding:0 18px;border-radius:40px;flex:none;display:flex;align-items:center;gap:6px;font-size:13px}
 .search .oadd svg{width:16px;height:16px;stroke:currentColor;stroke-width:2.2;fill:none}
@@ -891,7 +899,10 @@ html.android .dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,
   <div class="st-grid" id="oStatus"></div>
   <div class="field-label" style="margin-top:16px">Tentatives</div>
   <div class="tn-row" id="oTent"></div>
+  <div class="field-label" style="margin-top:16px">Envoi programmé <span style="font-weight:400">(le client veut être livré plus tard)</span></div>
+  <div class="ev-row" id="oEnvoi"></div>
   <div class="err" id="oErr"></div>
+  <button class="btn green block press hidden" id="oKolis" style="margin-bottom:10px">Créer le colis SENDIT</button>
   <button class="btn dark block press" id="oSave">Enregistrer</button>
 </div>
 
@@ -1373,6 +1384,16 @@ const msgFeedback = o => `السلام لالة ${o.nom} 🌸 معاك سلمى 
 const WA = '<svg viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1-.5-1.5-1-2-2l1-1-1-2z"/></svg>';
 const PHONE = '<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>';
 
+// ---------- envoi programmé (client qui veut être livré dans quelques jours) ----------
+const envoiActif = o => o.envoiLe && !o.senditCode && o.livraison !== 'main' && !['Livré', 'Annulé'].includes(stLabel(o.statut));
+const jourCourt = iso => new Date(iso + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+function envoiTag(o) {
+  if (!envoiActif(o)) return '';
+  const t = today();
+  if (o.envoiLe === t) return '<span class="ebadge today">📦 À envoyer aujourd’hui</span>';
+  if (o.envoiLe < t) return `<span class="ebadge late">⚠️ En retard · ${esc(jourCourt(o.envoiLe))}</span>`;
+  return `<span class="ebadge">📅 Envoi ${esc(jourCourt(o.envoiLe))}</span>`;
+}
 function orderCard(o) {
   const tent = o.tentative ? `<span class="tent">↻ Tentative ${esc(o.tentative)}</span>` : '';
   const sync = o.appEdit ? '<span class="syncing">· envoi vers la feuille…</span>' : '';
@@ -1380,7 +1401,7 @@ function orderCard(o) {
     <div class="o1"><div style="min-width:0"><div class="nm">${esc(o.nom || 'Sans nom')}</div>
       <div class="o2">${[o.ville, o.couleur, o.prix ? fmt(o.prix) + ' DH' : ''].filter(Boolean).map(esc).join(' · ')}</div></div>
       <span class="spill ${stClass(o.statut)}">${esc(stLabel(o.statut))}</span></div>
-    <div class="o3"><span>${esc(o.date || '')}</span>${tent}${sync}${o.senditCode ? `<span class="sbadge">SENDIT · ${esc(o.senditCode)}</span>` : ''}</div>
+    <div class="o3"><span>${esc(o.date || '')}</span>${tent}${envoiTag(o)}${sync}${o.senditCode ? `<span class="sbadge">SENDIT · ${esc(o.senditCode)}</span>` : ''}</div>
     ${o.wa ? `<div class="oact">
       <a class="call" href="tel:+${o.wa}" aria-label="Appeler">${PHONE}</a>
       <a class="wa" href="${waLink(o, msgLivraison(o))}" target="_blank" rel="noopener">${WA}Livraison</a>
@@ -1417,7 +1438,8 @@ async function callScript(extra = {}) {
 }
 const pingSheet = () => callScript();
 function openOrder(o) {
-  oCur = o; oPick = { statut: stLabel(o.statut), tentative: String(o.tentative || '') };
+  oCur = o; oPick = { statut: stLabel(o.statut), tentative: String(o.tentative || ''), envoi: o.envoiLe || '' };
+  $('oKolis').classList.toggle('hidden', !(stLabel(o.statut) === 'Confirmé' && !o.senditCode && o.livraison !== 'main'));
   $('oName').textContent = o.nom || 'Commande';
   $('oDetails').innerHTML = [['Téléphone', telLocal(o.tel)], ['Ville', o.senditVille || o.ville], ['Adresse', o.adresse], ['Couleur', o.couleur], ['Prix', o.prix ? fmt(o.prix) + ' DH' : ''], ['Date', o.date], ['Colis SENDIT', o.senditCode], ['Livraison', o.livraison === 'main' ? 'Par vous (sans SENDIT)' : '']]
     .filter(([, v]) => v).map(([k, v]) => `<div><span>${k}</span><span>${esc(v)}</span></div>`).join('');
@@ -1428,9 +1450,25 @@ function openOrder(o) {
 function drawOrderPick() {
   $('oStatus').innerHTML = STATUTS.map(([n, c]) => `<button class="${c}${oPick.statut === n ? ' on' : ''}" data-v="${esc(n)}">${esc(n)}</button>`).join('');
   $('oTent').innerHTML = ['', '1', '2', '3', '4', '5'].map(t => `<button data-v="${t}" class="${oPick.tentative === t ? 'on' : ''}">${t || '—'}</button>`).join('');
+  const plus = n => isoDay(Date.now() + n * 864e5);
+  const rapides = [['', 'Non'], [plus(1), 'Demain'], [plus(2), '+2 j'], [plus(3), '+3 j'], [plus(4), '+4 j']];
+  const autre = oPick.envoi && !rapides.some(([v]) => v === oPick.envoi);
+  $('oEnvoi').innerHTML = rapides.map(([v, l]) => `<button data-e="${v}" class="${oPick.envoi === v ? 'on' : ''}">${l}</button>`).join('')
+    + `<label class="${autre ? 'on' : ''}">📅<input type="date" id="oEnvoiD" min="${plus(0)}" value="${autre ? oPick.envoi : ''}" aria-label="Autre date"></label>`;
+  $('oEnvoiD').onchange = e => { oPick.envoi = e.target.value || ''; drawOrderPick(); };
+  $('oEnvoiD').onclick = e => { try { e.target.showPicker(); } catch {} };
 }
 function closeOrder() { $('osheet').classList.remove('open'); if (!$('sheet').classList.contains('open')) $('scrim').classList.remove('open'); oCur = null; }
 $('oStatus').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { haptic(); oPick.statut = b.dataset.v; drawOrderPick(); } };
+$('oEnvoi').onclick = e => { const b = e.target.closest('[data-e]'); if (b) { haptic(); oPick.envoi = b.dataset.e; drawOrderPick(); } };
+$('oKolis').onclick = () => { if (!oCur) return; const o = oCur, pick = { statut: 'Confirmé', tentative: oPick.tentative }; closeOrder(); haptic(); openKolis(o, pick); };
+function saveEnvoi(o, jour) {
+  if ((o.envoiLe || '') === jour) return;
+  o.envoiLe = jour; renderOrders();                                   // affichage tout de suite
+  callScriptJson({ action: 'programmer', id: o.id, envoiLe: jour })
+    .then(r => { if (!r || !r.ok) toast('Date d’envoi non enregistrée', false); })
+    .catch(() => toast('Date d’envoi non enregistrée (connexion)', false));
+}
 $('oTent').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { haptic(); oPick.tentative = b.dataset.v; drawOrderPick(); } };
 $('oCancel').onclick = closeOrder;
 function saveOrderStatus(o, pick, silent) {
@@ -1444,8 +1482,10 @@ function saveOrderStatus(o, pick, silent) {
 $('oSave').onclick = () => {
   if (!oCur) return;
   const changed = !(oPick.statut === stLabel(oCur.statut) && oPick.tentative === String(oCur.tentative || ''));
+  const plusTard = oPick.envoi && oPick.envoi > today();
+  if ((oCur.envoiLe || '') !== oPick.envoi) { saveEnvoi(oCur, oPick.envoi); if (!changed) { toast(oPick.envoi ? 'Envoi programmé · ' + jourCourt(oPick.envoi) : 'Programmation retirée'); closeOrder(); return; } }
   // Confirmer → proposer de créer le colis SENDIT (s'il n'existe pas encore)
-  if (oPick.statut === 'Confirmé' && stLabel(oCur.statut) !== 'Confirmé' && !oCur.senditCode && oCur.livraison !== 'main') { const o = oCur, pick = { ...oPick }; closeOrder(); haptic(); openKolis(o, pick); return; }
+  if (oPick.statut === 'Confirmé' && stLabel(oCur.statut) !== 'Confirmé' && !oCur.senditCode && oCur.livraison !== 'main' && !plusTard) { const o = oCur, pick = { ...oPick }; closeOrder(); haptic(); openKolis(o, pick); return; }
   if (!changed) { closeOrder(); return; }
   const pick = { ...oPick };
   // Livré sans colis SENDIT : livraison à la main (Casablanca) → le sac sort du stock
@@ -2104,7 +2144,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v44';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v45';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();

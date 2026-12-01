@@ -38,6 +38,7 @@ function installer() {
   ScriptApp.newTrigger('synchroniser').forSpreadsheet(SpreadsheetApp.getActive()).onChange().create();
   ScriptApp.newTrigger('synchroniserSendit').timeBased().everyMinutes(5).create();   // colis SENDIT → stock
   ScriptApp.newTrigger('chargerVilles').timeBased().everyDays(1).atHour(4).create();  // liste des villes SENDIT
+  ScriptApp.newTrigger('rappelEnvoi').timeBased().everyDays(1).atHour(9).create();     // commandes à envoyer aujourd'hui
   PropertiesService.getScriptProperties().deleteProperty('hash');
   synchroniser();
 }
@@ -80,6 +81,7 @@ function doPost(e) {
     if (action === 'colis') return json_(creerColis_(corps, u));   // confirmation → colis SENDIT
     if (action === 'ajouter') return json_(ajouterCommande_(corps));  // commande Instagram / WhatsApp → feuille
     if (action === 'modifier') return json_(modifierCommande_(corps)); // modification → feuille (+ colis SENDIT)
+    if (action === 'programmer') return json_(programmerEnvoi_(corps)); // date d'envoi programmée
     FORCER_APP = true;
     synchroniser();
     return json_({ ok: true });
