@@ -1995,17 +1995,40 @@ $('fSave').onclick = () => {
   haptic(); closeSheet(); toast(mode === 'in' ? 'Entrée enregistrée' : 'Sortie enregistrée');
 };
 
-// glisser la feuille vers le bas pour fermer (suit le doigt)
+// glisser vers le bas pour fermer — toutes les fenêtres (téléphone) : suit le doigt,
+// marche aussi quand on tire depuis le contenu si la fenêtre est déjà tout en haut
 (() => {
-  const s = $('sheet'); let y0 = null, dy = 0, t0 = 0;
-  s.addEventListener('pointerdown', e => { if (e.target.closest('input,button')) return; y0 = e.clientY; t0 = e.timeStamp; dy = 0; s.style.transition = 'none'; s.setPointerCapture(e.pointerId); });
-  s.addEventListener('pointermove', e => { if (y0 === null) return; dy = e.clientY - y0; s.style.transform = `translateY(${dy > 0 ? dy : dy / 6}px)`; });
-  const end = e => {
-    if (y0 === null) return; const v = dy / Math.max(1, e.timeStamp - t0) * 1000; y0 = null;
-    s.style.transition = ''; s.style.transform = '';
-    if (dy + v * 0.15 > s.offsetHeight * 0.35) closeSheet();
-  };
-  s.addEventListener('pointerup', end); s.addEventListener('pointercancel', end);
+  const PHONE = matchMedia('(max-width:699px)');
+  document.querySelectorAll('.sheet').forEach(s => {
+    let y0 = null, x0 = 0, t0 = 0, dy = 0, drag = false, haut = true, bloque = false;
+    s.addEventListener('touchstart', e => {
+      if (!PHONE.matches || !s.classList.contains('open') || e.touches.length > 1) return;
+      if (e.target.closest('input,textarea,select,.vlist')) { y0 = null; return; }
+      y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; t0 = e.timeStamp; dy = 0; drag = false; haut = s.scrollTop <= 0;
+    }, { passive: true });
+    s.addEventListener('touchmove', e => {
+      if (y0 === null) return;
+      const d = e.touches[0].clientY - y0;
+      if (!drag) {
+        if (!haut || d < 8 || Math.abs(e.touches[0].clientX - x0) > d) { if (Math.abs(d) > 8) y0 = null; return; }
+        drag = true; s.style.transition = 'none';
+      }
+      dy = Math.max(0, d); e.preventDefault();
+      s.style.transform = `translateY(${dy}px)`;
+    }, { passive: false });
+    const fin = e => {
+      if (y0 === null) return; y0 = null;
+      if (!drag) return;
+      const v = dy / Math.max(1, e.timeStamp - t0);                 // px / ms
+      const fermer = dy > Math.min(140, s.offsetHeight * 0.25) || v > 0.6;
+      s.style.transition = ''; s.style.transform = '';
+      if (fermer) { const c = s.querySelector('.sheet-head .cancel'); if (c) c.click(); }
+      bloque = true; setTimeout(() => bloque = false, 400);           // pas de « clic » juste après un glissement
+      drag = false;
+    };
+    s.addEventListener('click', ev => { if (bloque) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+    s.addEventListener('touchend', fin); s.addEventListener('touchcancel', fin);
+  });
 })();
 
 // ---------- anciennes données du téléphone ----------
@@ -2148,7 +2171,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v48';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v49';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
