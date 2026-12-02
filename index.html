@@ -16,7 +16,8 @@
 <!-- Jost (clone de Futura, avec un vrai semi-gras 600) partout ; Futura seulement si Jost ne charge pas -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
 <script>if (/Android/i.test(navigator.userAgent)) document.documentElement.classList.add('android');</script>
 <style>
 /* =========================================================
@@ -461,7 +462,7 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
 .jrow .w{text-align:right;font-size:11px;color:var(--muted);flex:none}.jrow .w b{display:block;font-size:12px;font-weight:600;color:var(--ink)}
 /* écran de chargement : logo qui respire */
 #loading:not(.hidden){position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:#fff}
-#loading .breathe{width:120px;height:auto;animation:respire 2.4s ease-in-out infinite;will-change:transform,opacity}
+#loading .breathe{width:64px;height:auto;animation:respire 2.4s ease-in-out infinite;will-change:transform,opacity}
 @keyframes respire{0%,100%{transform:scale(.9);opacity:.35}50%{transform:scale(1.04);opacity:1}}
 @media (prefers-reduced-motion:reduce){#loading .breathe{animation:none;opacity:1}}
 /* timeline */
@@ -624,7 +625,7 @@ html.android .dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,
 <!-- ===== Chargement ===== -->
 <!-- Chargement : logo Guvae qui « respire » (taille + opacité) -->
 <section id="loading" role="status" aria-label="Chargement">
-  <img class="breathe" src="logo-gl.png" alt="Guvae" width="120" height="120">
+  <img class="breathe" src="logo-gl.png" alt="Guvae" width="64" height="64">
 </section>
 
 <!-- ===== Config manquante ===== -->
@@ -2310,7 +2311,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v53';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v54';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
@@ -2319,6 +2320,7 @@ async function verifierVersion() {
     let deja = ''; try { deja = sessionStorage.getItem('guvae-maj') || ''; } catch {}
     if (deja === v) return;                             // une seule tentative par version (jamais de boucle)
     try { sessionStorage.setItem('guvae-maj', v); } catch {}
+    try { await Promise.all(['./', './index.html', './config.js'].map(u => fetch(u, { cache: 'reload' }))); } catch {}
     location.reload();
   } catch {}
 }
