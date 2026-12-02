@@ -459,6 +459,16 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
 .jrow:last-child{border-bottom:0}
 .jrow .t{flex:1;min-width:0}.jrow .n{font-size:14px;font-weight:500}.jrow .s{font-size:12px;color:var(--muted);margin-top:2px;word-break:break-word}
 .jrow .w{text-align:right;font-size:11px;color:var(--muted);flex:none}.jrow .w b{display:block;font-size:12px;font-weight:600;color:var(--ink)}
+/* écran de chargement : Stack Blocks (UI Moments, MIT) */
+#loading:not(.hidden){position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:#0b0b0c}
+.um-stack-blocks{--size:120px;--color:#fafafa;--period:2.2s;display:block;position:relative;width:var(--size);aspect-ratio:1;color:var(--color)}
+.um-stack-blocks .block{position:absolute;left:32%;width:36%;height:18%;border-radius:12%;background:currentColor;bottom:var(--rest);
+  animation:um-stack-drop var(--period) cubic-bezier(.5,0,.3,1) infinite;animation-delay:var(--delay);opacity:0}
+.um-stack-blocks .block-1{--rest:18%;--delay:0s}
+.um-stack-blocks .block-2{--rest:40%;--delay:calc(var(--period) * .12);filter:opacity(.72)}
+.um-stack-blocks .block-3{--rest:62%;--delay:calc(var(--period) * .24);filter:opacity(.48)}
+@keyframes um-stack-drop{0%{transform:translateY(-120%);opacity:0}10%{opacity:1}22%{transform:translateY(0) scale(1.08,.86);opacity:1}30%,66%{transform:translateY(0);opacity:1}86%,100%{transform:translateX(160%);opacity:0}}
+@media (prefers-reduced-motion:reduce){.um-stack-blocks .block{animation-play-state:paused!important;opacity:1}}
 /* timeline */
 .grp{font-size:12px;font-weight:600;color:var(--muted);margin:14px 4px 6px;grid-column:1/-1}
 .grp:first-child{margin-top:2px}
@@ -617,9 +627,9 @@ html.android .dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,
 <body>
 
 <!-- ===== Chargement ===== -->
-<section id="loading" class="auth">
-  <img class="logo" src="https://guvae.com/cdn/shop/files/Guvae_logosite.png?width=400" alt="Guvae" onerror="this.outerHTML='<p class=wordmark style=text-align:center>Guvae</p>'">
-  <p class="sub" style="text-align:center;color:var(--muted);margin-top:12px">Chargement…</p>
+<!-- Chargement : « Stack Blocks » de UI Moments (https://guanmo-ai.github.io/ui-moments/#stack-blocks), licence MIT, © 2026 guanmo-ai -->
+<section id="loading" role="status" aria-label="Chargement">
+  <span class="um-stack-blocks"><span class="block block-1"></span><span class="block block-2"></span><span class="block block-3"></span></span>
 </section>
 
 <!-- ===== Config manquante ===== -->
@@ -2305,7 +2315,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v51';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v52';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
