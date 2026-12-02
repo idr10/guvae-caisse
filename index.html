@@ -450,6 +450,15 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
    Responsive : tablette et ordinateur
    ========================================================= */
 .toast{white-space:normal!important;max-width:calc(100vw - 32px);text-align:center}
+/* valeur du stock */
+.stk .valeur{display:flex;align-items:baseline;gap:8px;width:100%;margin-top:10px;padding:8px 10px;border-radius:12px;background:rgba(18,18,22,.04);text-align:left;font-size:12px;color:var(--muted)}
+.stk .valeur b{font-size:14px;font-weight:600;color:var(--ink);margin-left:auto}
+.stk .valeur.manque{color:var(--accent);font-weight:500}
+/* journal */
+.jrow{display:flex;gap:10px;padding:11px 14px;border-bottom:1px solid rgba(18,18,22,.06)}
+.jrow:last-child{border-bottom:0}
+.jrow .t{flex:1;min-width:0}.jrow .n{font-size:14px;font-weight:500}.jrow .s{font-size:12px;color:var(--muted);margin-top:2px;word-break:break-word}
+.jrow .w{text-align:right;font-size:11px;color:var(--muted);flex:none}.jrow .w b{display:block;font-size:12px;font-weight:600;color:var(--ink)}
 /* timeline */
 .grp{font-size:12px;font-weight:600;color:var(--muted);margin:14px 4px 6px;grid-column:1/-1}
 .grp:first-child{margin-top:2px}
@@ -708,6 +717,7 @@ html.android .dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,
       <div class="seg rv" id="cmdTabs"><button data-t="cmd" class="on">Commandes</button><button data-t="stk">Stock</button></div>
       <div id="stkView" class="hidden">
         <div class="sync-line" id="stkSync"><i class="off"></i><span>SENDIT pas encore connecté</span></div>
+        <div class="sync-line hidden" id="shopSync"></div>
         <div class="grid2" style="margin-bottom:var(--gap)">
           <button class="btn dark press" id="stkAdd"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button>
           <button class="btn light press" id="stkFix"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Corriger</button>
@@ -806,6 +816,7 @@ html.android .dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,
         <span class="t">Notifications<br><small id="notifSub" style="color:var(--muted);font-size:12px">Stock bas et opérations de l'autre utilisateur</small></span><span class="pill flat" id="notifPill">Désactivées</span></button></div>
       <div class="group-label rv">Données</div>
       <div class="card rv">
+        <button class="row" id="jBtn"><span class="tile"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span><span class="t">Journal d’activité</span><span class="chev">›</span></button>
         <button class="row" id="expCsv"><span class="tile"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 13h7M9 17h7M9 9h3"/></svg></span><span class="t">Exporter vers Excel</span><span class="chev">›</span></button>
       </div>
       <div class="card rv" style="margin-top:22px"><button class="row danger" id="logout">Se déconnecter</button></div>
@@ -853,6 +864,8 @@ html.android .dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,
   <div class="field-label">Couleur</div>
   <div class="colors" id="sColors"></div>
   <input class="field hidden" id="sNew" placeholder="Nom de la nouvelle couleur" autocomplete="off" style="margin-top:10px">
+  <div id="sPrixWrap"><div class="field-label" style="margin-top:12px">Prix d’achat d’un sac (DH)</div>
+  <input class="field" id="sPrix" inputmode="decimal" autocomplete="off" placeholder="ex : 120"></div>
   <input class="field" id="sNote" placeholder="Note (facultatif)" autocomplete="off" style="margin-top:10px">
   <div class="err" id="sErr"></div>
   <button class="btn dark block press" id="sSave">Enregistrer</button>
@@ -931,6 +944,14 @@ html.android .dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,
   <div class="err" id="eErr"></div>
   <button class="btn dark block press" id="eSave">Ajouter la commande</button>
   <button class="btn green block press" id="eConf" style="margin-top:10px">Ajouter et confirmer (colis SENDIT)</button>
+</div>
+
+<!-- ===== Journal d'activité ===== -->
+<div class="sheet ksheet" id="jsheet" role="dialog" aria-modal="true" aria-label="Journal d'activité">
+  <div class="grabber"></div>
+  <div class="sheet-head"><button class="cancel" id="jCancel">Fermer</button><h3 style="font-size:15px;font-weight:600;text-align:center">Journal d’activité</h3><span></span></div>
+  <p style="text-align:center;color:var(--muted);font-size:13px;margin:6px 0 10px">Les 100 dernières actions : qui, quoi, quand.</p>
+  <div id="jList"></div>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
@@ -1013,6 +1034,7 @@ function reveal(v) {
 }
 
 let villes = [];
+let couts = {}, shopifyMeta = null;
 let me = null, ops = [], orders = [], ordersMain = [], ordersRecent = [], unsubM = null, colis = [], moves = [], senditMeta = null, unsub = null, unsubO = null, unsubX = [], view = 'home';
 
 // ---------- connexion ----------
@@ -1069,6 +1091,8 @@ A.onAuthStateChanged(auth, user => {
   unsubX.push(F.onSnapshot(F.collection(fs, 'colis'), snap => { colis = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderStock(); renderSendit(); renderPay(); renderOrders(); }, err => console.error('colis', err)));
   unsubX.push(F.onSnapshot(F.query(F.collection(fs, 'stockMoves'), F.orderBy('ts', 'desc')), snap => { moves = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderStock(); }, err => console.error('stock', err)));
   unsubX.push(F.onSnapshot(F.doc(fs, 'meta', 'sendit'), d => { senditMeta = d.exists() ? d.data() : null; renderStock(); }, () => {}));
+  unsubX.push(F.onSnapshot(F.doc(fs, 'meta', 'shopify'), d => { shopifyMeta = d.exists() ? d.data() : null; renderStock(); }, () => {}));
+  unsubX.push(F.onSnapshot(F.collection(fs, 'couts'), snap => { couts = {}; snap.docs.forEach(x => { const v = x.data(); couts[x.id] = +v.prix; }); renderStock(); }, () => {}));
   unsubX.push(F.onSnapshot(F.doc(fs, 'meta', 'villes'), d => { try { villes = d.exists() ? JSON.parse(d.data().liste || '[]') : []; } catch { villes = []; } }, () => {}));
 });
 
@@ -1404,6 +1428,25 @@ const msgFeedback = o => `السلام لالة ${o.nom} 🌸 معاك سلمى 
 const WA = '<svg viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1-.5-1.5-1-2-2l1-1-1-2z"/></svg>';
 const PHONE = '<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>';
 
+// ---------- journal d'activité (qui a fait quoi, quand) ----------
+function journal(action, detail) {
+  if (!me) return;
+  F.addDoc(F.collection(fs, 'journal'), { ts: Date.now(), user: nameOf(me), uid: me.uid, action: String(action).slice(0, 60), detail: String(detail || '').slice(0, 300) }).catch(() => {});
+}
+async function openJournal() {
+  $('jList').innerHTML = '<p class="muted" style="padding:16px;text-align:center">Chargement…</p>';
+  $('scrim').classList.add('open'); $('jsheet').classList.add('open');
+  try {
+    const snap = await F.getDocs(F.query(F.collection(fs, 'journal'), F.orderBy('ts', 'desc'), F.limit(100)));
+    const l = snap.docs.map(d => d.data());
+    $('jList').innerHTML = l.length ? grouper(l, x => x.ts).map(({ k, l }) => grpHead(k) + '<div class="card list">' + l.map(x => `<div class="jrow">
+      <div class="t"><div class="n">${esc(x.action)}</div><div class="s">${esc(x.detail || '')}</div></div>
+      <div class="w"><b>${esc(x.user || '')}</b><span>${new Date(x.ts).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></div></div>`).join('') + '</div>').join('')
+      : EMPTY('Aucune activité', 'Les prochaines actions apparaîtront ici.');
+  } catch (e) { console.error(e); $('jList').innerHTML = EMPTY('Journal indisponible', 'Réessayez plus tard.'); }
+}
+const closeJournal = () => { $('jsheet').classList.remove('open'); $('scrim').classList.remove('open'); };
+
 // ---------- envoi programmé (client qui veut être livré dans quelques jours) ----------
 // La date choisie = jour de LIVRAISON. On envoie la veille (le samedi si la livraison est un lundi).
 const jourEnvoi = iso => { const d = new Date(iso + 'T12:00'); d.setDate(d.getDate() - 1); if (d.getDay() === 0) d.setDate(d.getDate() - 1); return isoDay(d); };
@@ -1509,15 +1552,18 @@ $('oDel').onclick = async () => {
     orders = orders.filter(x => x.id !== o.id);
     closeOrder(); renderOrders(); renderTotals(); renderStock();
     toast('Commande supprimée');
+    journal('Commande supprimée', `${o.nom || 'Commande'} · ${o.ville || ''} · ${o.couleur || ''}${o.senditCode ? ' · colis ' + o.senditCode + ' supprimé' : ''}`);
   } catch (e) { console.error(e); toast('Pas de connexion avec le serveur', false); }
   finally { $('oDel').disabled = false; $('oDel').textContent = 'Supprimer la commande'; }
 };
+$('jBtn').onclick = () => { haptic(); openJournal(); };
+$('jCancel').onclick = closeJournal;
 $('oKolis').onclick = () => { if (!oCur) return; const o = oCur, pick = { statut: 'Confirmé', tentative: oPick.tentative }; closeOrder(); haptic(); openKolis(o, pick); };
 function saveEnvoi(o, jour) {
   if ((o.livrerLe || '') === jour) return;
   o.livrerLe = jour; renderOrders();                                   // affichage tout de suite
   callScriptJson({ action: 'programmer', id: o.id, livrerLe: jour })
-    .then(r => { if (!r || !r.ok) toast('Date d’envoi non enregistrée', false); })
+    .then(r => { if (!r || !r.ok) toast('Date d’envoi non enregistrée', false); else journal('Livraison souhaitée', `${o.nom || 'Commande'} : ${jour ? jourCourt(jour) : 'retirée'}`); })
     .catch(() => toast('Date d’envoi non enregistrée (connexion)', false));
 }
 
@@ -1527,7 +1573,8 @@ function saveOrderStatus(o, pick, silent) {
   if (pick.livraison !== undefined) maj.livraison = pick.livraison;
   const main = (pick.livraison ?? o.livraison) === 'main';
   return F.updateDoc(F.doc(fs, 'orders', o.id), maj)
-    .then(() => { pingSheet(); if (main) callScript({ action: 'stock' }); if (!silent) toast('Statut mis à jour'); })
+    .then(() => { pingSheet(); if (main) callScript({ action: 'stock' }); if (!silent) toast('Statut mis à jour');
+      if (stLabel(o.statut) !== pick.statut) journal('Statut commande', `${o.nom || 'Commande'} : ${stLabel(o.statut)} → ${pick.statut}${main ? ' (livrée à la main)' : ''}`); })
     .catch(err => toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur d’enregistrement', false));
 }
 $('oSave').onclick = () => {
@@ -1610,6 +1657,7 @@ async function saveEdit(confirmer) {
     if (!res || !res.ok) { $('eSave').disabled = $('eConf').disabled = false; btn.textContent = old; return fail(res && res.erreur ? res.erreur : 'Enregistrement impossible.'); }
     haptic(); closeEdit();
     toast(o ? (res.sendit ? 'Modifiée (feuille + SENDIT)' : 'Commande modifiée') : 'Commande ajoutée');
+    journal(o ? 'Commande modifiée' : 'Commande ajoutée', `${data.nom} · ${data.ville} · ${data.couleur} · ${fmt(prix)} DH${o && res.sendit ? ' (colis SENDIT modifié)' : ''}`);
     if (confirmer && res.id) openKolis({ id: res.id, ...data, tel: '0' + tel }, { statut: 'Confirmé', tentative: '' });
   } catch (e) {
     console.error(e); $('eSave').disabled = $('eConf').disabled = false; btn.textContent = old;
@@ -1675,6 +1723,7 @@ $('kSave').onclick = async () => {
     if (!res || !res.ok) { $('kSave').disabled = false; $('kSave').textContent = 'Confirmer et créer le colis'; return fail(res && res.erreur ? 'SENDIT : ' + res.erreur : 'Création impossible.'); }
     await saveOrderStatus(o, pick, true);
     haptic(); closeKolis(); toast(res.deja ? 'Colis déjà créé : ' + res.code : 'Confirmée · colis ' + res.code + ' créé');
+    if (!res.deja) journal('Colis SENDIT créé', `${o.nom || 'Commande'} · ${res.code} · ${kVille[1]} · ${fmt(kAmt)} DH`);
   } catch (e) {
     console.error(e); $('kSave').disabled = false; $('kSave').textContent = 'Confirmer et créer le colis';
     fail('Pas de connexion avec le serveur. Réessayez.');
@@ -1736,11 +1785,32 @@ function colisRow(c) {
   return `<div class="crow press" data-colis="${esc(c.id)}"><span class="swatch" style="background:${c.couleur ? swatchOf(c.couleur) : 'repeating-linear-gradient(45deg,#eee 0 4px,#ddd 4px 8px)'}"></span>
     <div class="t"><div class="n">${esc(c.code)} · ${esc(c.couleur || 'Couleur ?')}</div><div class="s">${[c.ville, when].filter(Boolean).map(esc).join(' · ')}</div></div>${colisPill(c)}</div>`;
 }
+// prix d'achat moyen par couleur (collection « couts », clé = couleur normalisée)
+function setCout(couleur, prix, log = true) {
+  couts[keyOf(couleur)] = prix;
+  F.setDoc(F.doc(fs, 'couts', keyOf(couleur)), { couleur, prix, ts: Date.now(), user: nameOf(me) })
+    .catch(err => toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Prix non enregistré', false));
+  if (log) journal('Prix d’achat', `${couleur} : ${fmt(prix)} DH/sac`);
+  renderStock();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-cout]'); if (!b) return;
+  const c = b.dataset.cout, v = prompt(`Prix d’achat d’un sac ${c} (DH) :`, couts[keyOf(c)] >= 0 ? String(couts[keyOf(c)]) : '');
+  if (v === null) return;
+  const n = parseFloat(v.replace(',', '.'));
+  if (!(n >= 0)) return toast('Prix invalide', false);
+  haptic(); setCout(c, n);
+});
 function renderStock(anim) {
   if (!$('stkGrid')) return;
   const data = stockData();
   const totDispo = data.reduce((s, x) => s + x.dispo, 0), totCours = data.reduce((s, x) => s + x.enCours, 0);
-  $('stkSub').textContent = data.length ? `${totDispo} disponibles · ${totCours} en cours de livraison` : 'Aucun stock enregistré';
+  const valeur = data.reduce((s, x) => s + (couts[keyOf(x.nom)] >= 0 ? Math.max(0, x.possede) * couts[keyOf(x.nom)] : 0), 0);
+  $('stkSub').textContent = data.length ? `${totDispo} disponibles · ${totCours} en cours de livraison${valeur ? ' · valeur ' + fmt(Math.round(valeur)) + ' DH' : ''}` : 'Aucun stock enregistré';
+  const sh = shopifyMeta;
+  $('shopSync').classList.toggle('hidden', !sh);
+  if (sh) $('shopSync').innerHTML = sh.erreur ? `<i class="off"></i><span>Shopify : ${esc(sh.erreur)}</span>`
+    : `<i></i><span>Stock Shopify synchronisé ${new Date(sh.derniereSynchro).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span>`;
   const m = senditMeta;
   $('stkSync').innerHTML = m && m.derniereSynchro
     ? `<i></i><span>SENDIT synchronisé ${new Date(m.derniereSynchro).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · ${m.colis || 0} colis</span>`
@@ -1752,6 +1822,9 @@ function renderStock(anim) {
       <span class="pill ${low ? 'low' : 'ok'}">${low ? (x.dispo <= 0 ? 'Rupture' : 'Stock bas') : 'En stock'}</span></div>
       <div class="big"><b class="num" style="color:${low ? 'var(--out)' : 'var(--ink)'}">${x.dispo}</b><span>disponibles</span></div>
       <div class="bar"><i data-w="${pct}" style="background:${low ? 'var(--out)' : 'var(--in)'}"></i></div>
+      ${(() => { const cu = couts[keyOf(x.nom)]; return cu >= 0
+        ? `<button class="valeur" data-cout="${esc(x.nom)}"><span>Valeur du stock</span><b class="num">${fmt(Math.round(Math.max(0, x.possede) * cu))} DH</b><small>${fmt(cu)} DH / sac</small></button>`
+        : `<button class="valeur manque" data-cout="${esc(x.nom)}"><span>＋ Ajouter le prix d’achat</span></button>`; })()}
       <div class="trio"><div><b class="num">${x.possede}</b><span>Possédés</span></div><div><b class="num" style="color:#8a6a00">${x.enCours}</b><span>En cours</span></div><div><b class="num" style="color:var(--in)">${x.vendu}</b><span>Vendus</span></div></div></div>`;
   }).join('') : `<div class="card">${EMPTY('Pas encore de stock', 'Touchez « Ajouter » pour enregistrer vos sacs.')}</div>`;
   const known = new Set(data.map(x => keyOf(x.nom)));
@@ -1780,6 +1853,7 @@ function openStock(mode) {
   sMode = mode; sColor = colorsKnown()[0] || '__new';
   $('sTitle').textContent = mode === 'add' ? 'Ajouter du stock' : 'Corriger le stock';
   $('sHelp').textContent = mode === 'add' ? 'Nouveaux sacs reçus (ils s’ajoutent au stock).' : 'Utilisez − pour retirer (sac abîmé, perdu…) et + pour ajouter.';
+  $('sPrixWrap').classList.toggle('hidden', mode !== 'add'); $('sPrix').value = '';
   $('sQty').value = mode === 'add' ? '1' : '-1'; $('sNote').value = ''; $('sNew').value = ''; $('sErr').textContent = '';
   colorChips($('sColors'), sColor, true); $('sNew').classList.toggle('hidden', sColor !== '__new');
   $('sSave').className = 'btn block press ' + (mode === 'add' ? 'green' : 'dark');
@@ -1802,8 +1876,20 @@ $('sSave').onclick = () => {
   if (sMode === 'add' && qty < 0) return fail('La quantité doit être positive.');
   if (!couleur) return fail('Choisissez une couleur.');
   if (couleur.length > 40) return fail('Nom de couleur trop long (40 max.).');
+  const prixAchat = parseFloat($('sPrix').value.replace(',', '.'));
+  if (sMode === 'add' && !(prixAchat >= 0)) return fail('Écrivez le prix d’achat d’un sac.');
   if (anti2($('sSave'))) return;
-  F.addDoc(F.collection(fs, 'stockMoves'), { couleur, qty, type: sMode === 'add' ? 'ajout' : 'correction', note: $('sNote').value.trim(), ts: Date.now(), user: nameOf(me), uid: me.uid })
+  const mv = { couleur, qty, type: sMode === 'add' ? 'ajout' : 'correction', note: $('sNote').value.trim(), ts: Date.now(), user: nameOf(me), uid: me.uid };
+  if (sMode === 'add') {
+    mv.prixAchat = prixAchat;
+    // coût moyen : (ancien coût × sacs possédés + nouveau prix × nouveaux sacs) ÷ total
+    const st = stockData().find(x => keyOf(x.nom) === keyOf(couleur)), ancien = couts[keyOf(couleur)];
+    const avant = st ? Math.max(0, st.possede) : 0;
+    const moyen = ancien >= 0 && avant > 0 ? (ancien * avant + prixAchat * qty) / (avant + qty) : prixAchat;
+    setCout(couleur, Math.round(moyen * 100) / 100, false);
+  }
+  journal(sMode === 'add' ? 'Stock ajouté' : 'Stock corrigé', `${qty > 0 ? '+' : '−'}${Math.abs(qty)} ${couleur}${sMode === 'add' ? ' · ' + fmt(prixAchat) + ' DH/sac' : ''}${mv.note ? ' · ' + mv.note : ''}`);
+  F.addDoc(F.collection(fs, 'stockMoves'), mv)
     .then(() => callScript({ action: 'stock' }))
     .catch(err => toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur d’enregistrement', false));
   haptic(); closeStock(); toast(sMode === 'add' ? `+${qty} ${couleur} ajoutés` : 'Stock corrigé');
@@ -1826,6 +1912,7 @@ $('cColors').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { h
 $('cSave').onclick = () => {
   if (!cCur) return;
   if (!cColor) { haptic(); $('cErr').textContent = 'Choisissez une couleur.'; return; }
+  journal('Couleur du colis', `${cCur.code} → ${cColor}`);
   F.updateDoc(F.doc(fs, 'colis', cCur.id), { couleur: cColor, couleurManuelle: true })
     .then(() => callScript({ action: 'stock' }))
     .catch(err => toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur d’enregistrement', false));
@@ -1945,7 +2032,7 @@ document.addEventListener('click', async e => {
     document.querySelectorAll('.item .acts').forEach(x => x.remove());
     if (edit) { const o = ops.find(x => x.id === id); if (o) { haptic(); openSheet(o.type, o); } return; }
     if (!(await reauth('Mot de passe pour supprimer :'))) return;
-    try { await F.deleteDoc(F.doc(fs, 'ops', id)); toast('Supprimé'); } catch { toast('Suppression impossible', false); }
+    try { const o = ops.find(x => x.id === id); await F.deleteDoc(F.doc(fs, 'ops', id)); toast('Supprimé'); if (o) journal('Opération supprimée', `${o.type === 'in' ? '+' : '−'}${fmt(o.montant)} DH · ${o.motif || ''} (${o.date || ''})`); } catch { toast('Suppression impossible', false); }
     return;
   }
   const it = e.target.closest('.item');
@@ -1994,10 +2081,10 @@ document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { haptic(
 $('typeSeg').onclick = e => { const b = e.target.closest('[data-t]'); if (b && b.dataset.t !== mode) { haptic(); const keep = $('fMotif').value; setType(b.dataset.t); if (editing) $('fMotif').value = keep; } };
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || !$('scrim').classList.contains('open')) return;
-  const top = ['csheet', 'ksheet', 'esheet', 'ssheet', 'sheet', 'osheet'].find(id => $(id).classList.contains('open'));
+  const top = ['csheet', 'ksheet', 'esheet', 'jsheet', 'ssheet', 'sheet', 'osheet'].find(id => $(id).classList.contains('open'));
   if (top) { e.preventDefault(); $(top).querySelector('.sheet-head .cancel')?.click(); }
 });
-$('scrim').onclick = () => { closeSheet(); closeOrder(); $('ssheet').classList.remove('open'); $('csheet').classList.remove('open'); $('ksheet').classList.remove('open'); $('esheet').classList.remove('open'); }; $('cancel').onclick = closeSheet;
+$('scrim').onclick = () => { closeSheet(); closeOrder(); $('ssheet').classList.remove('open'); $('csheet').classList.remove('open'); $('ksheet').classList.remove('open'); $('esheet').classList.remove('open'); $('jsheet').classList.remove('open'); }; $('cancel').onclick = closeSheet;
 
 function pickMotif(m, focus = true) {
   motifSel = m;
@@ -2033,8 +2120,10 @@ $('fSave').onclick = () => {
   // Pas d'await : Firestore garde l'écriture en local et l'envoie dès qu'il y a internet
   if (editing) {
     F.updateDoc(F.doc(fs, 'ops', editing.id), { type: mode, montant, motif, editedBy: nameOf(me), editedAt: Date.now() }).catch(onErr);
+    journal('Opération modifiée', `${editing.type === 'in' ? '+' : '−'}${fmt(editing.montant)} ${editing.motif || ''} → ${mode === 'in' ? '+' : '−'}${fmt(montant)} ${motif}`);
     haptic(); closeSheet(); editing = null; toast('Opération modifiée'); return;
   }
+  journal(mode === 'in' ? 'Entrée' : 'Sortie', `${mode === 'in' ? '+' : '−'}${fmt(montant)} DH · ${motif}`);
   F.addDoc(opsCol, { type: mode, montant, motif, date: today(), ts: Date.now(), user: nameOf(me), uid: me.uid })
     .then(() => callScript({ action: 'op', type: mode, montant, motif })).catch(onErr);
   haptic(); closeSheet(); toast(mode === 'in' ? 'Entrée enregistrée' : 'Sortie enregistrée');
@@ -2216,7 +2305,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v50';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v51';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();

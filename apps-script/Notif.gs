@@ -91,6 +91,8 @@ function verifierStockBas_(colisConnus) {   // colisConnus : liste déjà en mé
       props.deleteProperty(prop);                       // réapprovisionné : on pourra re-prévenir plus tard
     }
   });
+  // Le même disponible est envoyé à Shopify (si la connexion Shopify est configurée)
+  try { syncShopify_(stock); } catch (e) { Logger.log('Shopify : ' + e); }
 }
 
 /* ---------------- Commandes programmées ---------------- */
@@ -172,4 +174,113 @@ function testNotification() {
   const t = appel_('get', BASE + '/tokens?pageSize=100');
   Logger.log('Téléphones abonnés : ' + (t.documents || []).length);
   Logger.log('Envoyées : ' + envoyerNotif_('Guvae', 'Les notifications fonctionnent ✅'));
+}
+
+/**
+ * Guvae — stock Shopify = stock de l'application (sens unique : app → Shopify).
+ *
+ * Après chaque changement de stock, la quantité « disponible » de chaque couleur est écrite dans Shopify,
+ * pour ne jamais vendre une couleur en rupture.
+ *
+ * Configuration (Paramètres du projet → Propriétés du script) :
+ *   SHOPIFY_STORE          ex. guvae.myshopify.com
+ *   et SOIT SHOPIFY_TOKEN  (jeton Admin API « shpat_… » d'une app personnalisée)
+ *   SOIT SHOPIFY_CLIENT_ID + SHOPIFY_CLIENT_SECRET (app créée dans le Dev Dashboard et installée sur la boutique)
+ *   SHOPIFY_PRODUITS       (facultatif) filtre des produits, ex. « title:Sac* » ; sinon tous les produits
+ * Droits nécessaires : read_products, read_inventory, write_inventory, read_locations
+ */
+const SHOPIFY_API = '2026-07';
+
+function shopifyJeton_() {
+  const p = PropertiesService.getScriptProperties();
+  if (p.getProperty('SHOPIFY_TOKEN')) return p.getProperty('SHOPIFY_TOKEN');
+  const id = p.getProperty('SHOPIFY_CLIENT_ID'), secret = p.getProperty('SHOPIFY_CLIENT_SECRET');
+  if (!id || !secret) return '';
+  const cache = CacheService.getScriptCache(), t = cache.get('shopify_jeton');
+  if (t) return t;
+  const r = UrlFetchApp.fetch('https://' + p.getProperty('SHOPIFY_STORE') + '/admin/oauth/access_token', {
+    method: 'post', muteHttpExceptions: true,
+    payload: { grant_type: 'client_credentials', client_id: id, client_secret: secret }
+  });
+  const j = JSON.parse(r.getContentText() || '{}');
+  if (!j.access_token) throw new Error('Connexion Shopify refusée (' + r.getResponseCode() + ')');
+  cache.put('shopify_jeton', j.access_token, Math.min(21600, Math.max(300, (Number(j.expires_in) || 3600) - 300)));
+  return j.access_token;
+}
+function shopifyGql_(query, variables) {
+  const shop = PropertiesService.getScriptProperties().getProperty('SHOPIFY_STORE');
+  const r = UrlFetchApp.fetch('https://' + shop + '/admin/api/' + SHOPIFY_API + '/graphql.json', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { 'X-Shopify-Access-Token': shopifyJeton_() }, payload: JSON.stringify({ query, variables: variables || {} })
+  });
+  const j = JSON.parse(r.getContentText() || '{}');
+  if (r.getResponseCode() >= 300 || j.errors) throw new Error('Shopify ' + r.getResponseCode() + ' : ' + JSON.stringify(j.errors || j).slice(0, 300));
+  return j.data;
+}
+
+/** stock = { cle: { nom, dispo } } calculé par verifierStockBas_. */
+function syncShopify_(stock) {
+  const p = PropertiesService.getScriptProperties();
+  if (!p.getProperty('SHOPIFY_STORE') || !(p.getProperty('SHOPIFY_TOKEN') || p.getProperty('SHOPIFY_CLIENT_ID'))) return;
+  const cle = c => String(c || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const data = shopifyGql_(`query StockVariantes($q: String) {
+    products(first: 50, query: $q) {
+      nodes {
+        title
+        variants(first: 50) {
+          nodes {
+            selectedOptions { name value }
+            inventoryItem {
+              id
+              tracked
+              inventoryLevels(first: 5) {
+                nodes {
+                  location { id isActive }
+                  quantities(names: ["available"]) { name quantity }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }`, { q: p.getProperty('SHOPIFY_PRODUITS') || null });
+  const quantites = [], journal = [];
+  (data.products.nodes || []).forEach(prod => (prod.variants.nodes || []).forEach(v => {
+    const opt = (v.selectedOptions || []).find(o => /couleur|color|colour|لون/i.test(o.name));
+    const s = opt && stock[cle(opt.value)];
+    if (!s || !v.inventoryItem || !v.inventoryItem.tracked) return;
+    const niv = (v.inventoryItem.inventoryLevels.nodes || []).find(n => n.location && n.location.isActive);
+    if (!niv) return;
+    const actuel = ((niv.quantities || []).find(q => q.name === 'available') || {}).quantity;
+    const voulu = Math.max(0, s.dispo);
+    if (actuel === voulu) return;
+    quantites.push({ inventoryItemId: v.inventoryItem.id, locationId: niv.location.id, quantity: voulu, changeFromQuantity: actuel == null ? null : actuel });
+    journal.push(prod.title + ' · ' + opt.value + ' : ' + actuel + ' → ' + voulu);
+  }));
+  let erreur = '';
+  if (quantites.length) {
+    const r = shopifyGql_(`mutation FixerStock($input: InventorySetQuantitiesInput!, $idempotencyKey: String!) {
+      inventorySetQuantities(input: $input) @idempotent(key: $idempotencyKey) {
+        inventoryAdjustmentGroup { reason }
+        userErrors { code field message }
+      }
+    }`, { input: { name: 'available', reason: 'correction', quantities }, idempotencyKey: Utilities.getUuid() });
+    const errs = r.inventorySetQuantities.userErrors || [];
+    if (errs.length) erreur = errs.map(e => e.message).join(' ; ').slice(0, 200);
+    else journaliser_('SENDIT', 'Stock Shopify', journal.join(' | '));
+  }
+  commit_([{ update: { name: 'projects/' + PROJECT + '/databases/(default)/documents/meta/shopify',
+    fields: versChamps_({ derniereSynchro: Date.now(), changements: quantites.length, erreur }) } }]);
+  if (erreur) Logger.log('Shopify : ' + erreur);
+}
+
+/** Test manuel : synchronise le stock Shopify maintenant. */
+function testShopify() { verifierStockBas_(); Logger.log('Terminé (voir meta/shopify dans l’app : Stock).'); }
+
+/** Journal d'activité (écrit par le script : SENDIT, Shopify…). */
+function journaliser_(user, action, detail) {
+  try {
+    appel_('post', BASE + '/journal', { fields: versChamps_({ ts: Date.now(), user: String(user), uid: 'script', action: String(action).slice(0, 60), detail: String(detail || '').slice(0, 300) }) });
+  } catch (e) { Logger.log('Journal : ' + e); }
 }

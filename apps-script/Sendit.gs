@@ -200,7 +200,7 @@ function statutsCommandes_(colis, codes) {
       const champs = { senditStatut: st };
       if (VERS[st] && f.statut !== VERS[st]) Object.assign(champs, { statut: VERS[st], appEdit: true, appEditAt: Date.now(), appEditBy: 'SENDIT' });
       writes.push({ update: { name: d.name, fields: versChamps_(champs) }, updateMask: { fieldPaths: Object.keys(champs) } });
-      if (champs.statut) Logger.log('Commande ' + f.senditCode + ' → ' + champs.statut);
+      if (champs.statut) { Logger.log('Commande ' + f.senditCode + ' → ' + champs.statut); journaliser_('SENDIT', 'Statut commande', (f.nom || f.senditCode) + ' → ' + champs.statut + ' (colis ' + f.senditCode + ')'); }
     });
   }
   for (let i = 0; i < writes.length; i += 400) commit_(writes.slice(i, i + 400));

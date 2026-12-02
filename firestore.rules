@@ -53,5 +53,21 @@ service cloud.firestore {
     match /meta/{id} {
       allow read: if autorise();
     }
+    // Journal d'activité : on ajoute seulement (personne ne modifie ni ne supprime)
+    match /journal/{id} {
+      allow read: if autorise();
+      allow create: if autorise()
+        && request.resource.data.keys().hasOnly(['ts', 'user', 'uid', 'action', 'detail'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.action is string && request.resource.data.action.size() <= 60
+        && request.resource.data.detail is string && request.resource.data.detail.size() <= 300;
+    }
+    // Prix d'achat moyen d'un sac, par couleur
+    match /couts/{c} {
+      allow read: if autorise();
+      allow create, update: if autorise()
+        && request.resource.data.keys().hasOnly(['couleur', 'prix', 'ts', 'user'])
+        && request.resource.data.prix is number && request.resource.data.prix >= 0;
+    }
   }
 }
