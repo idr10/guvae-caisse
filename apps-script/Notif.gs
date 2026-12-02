@@ -265,7 +265,7 @@ function syncShopify_(stock) {
         inventoryAdjustmentGroup { reason }
         userErrors { code field message }
       }
-    }`, { input: { name: 'available', reason: 'correction', quantities }, idempotencyKey: Utilities.getUuid() });
+    }`, { input: { name: 'available', reason: 'correction', quantities: quantites }, idempotencyKey: Utilities.getUuid() });
     const errs = r.inventorySetQuantities.userErrors || [];
     if (errs.length) erreur = errs.map(e => e.message).join(' ; ').slice(0, 200);
     else journaliser_('SENDIT', 'Stock Shopify', journal.join(' | '));
