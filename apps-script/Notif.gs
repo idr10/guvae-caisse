@@ -268,7 +268,7 @@ function syncShopify_(stock) {
     }`, { input: { name: 'available', reason: 'correction', quantities: quantites }, idempotencyKey: Utilities.getUuid() });
     const errs = r.inventorySetQuantities.userErrors || [];
     if (errs.length) erreur = errs.map(e => e.message).join(' ; ').slice(0, 200);
-    else journaliser_('SENDIT', 'Stock Shopify', journal.join(' | '));
+    else journaliser_('Shopify', 'Stock Shopify', journal.join(' | '));
   }
   commit_([{ update: { name: 'projects/' + PROJECT + '/databases/(default)/documents/meta/shopify',
     fields: versChamps_({ derniereSynchro: Date.now(), changements: quantites.length, erreur }) } }]);
