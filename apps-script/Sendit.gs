@@ -253,15 +253,15 @@ function oublierColis_(code) {
 /* ---------------- Commandes ajoutées / modifiées depuis l'application ---------------- */
 function champsCommande_(c) {
   const tel = String(c.tel || '').replace(/\D/g, '').slice(-9);
-  const prix = Number(String(c.prix == null ? '' : c.prix).replace(',', '.'));
+  const brut = String(c.prix == null ? '' : c.prix).trim(), prix = Number(brut.replace(',', '.'));
   const f = {
     nom: String(c.nom || '').trim().slice(0, 100), tel, ville: String(c.ville || '').trim().slice(0, 80),
     adresse: String(c.adresse || '').trim().slice(0, 250), couleur: String(c.couleur || '').trim().slice(0, 40),
-    prix: isFinite(prix) && prix > 0 ? prix : 0
+    prix: isFinite(prix) && prix >= 0 ? prix : 0
   };
   if (!f.nom) return { erreur: 'Écrivez le nom du client.' };
   if (tel.length !== 9) return { erreur: 'Téléphone invalide.' };
-  if (!f.prix) return { erreur: 'Écrivez le prix.' };
+  if (brut === '' || !isFinite(prix) || prix < 0) return { erreur: 'Écrivez le prix (0 si déjà payée).' };
   return { f };
 }
 /** Écrit les champs dans une ligne de la feuille (téléphone en texte pour garder le 0). */
@@ -340,6 +340,41 @@ function modifierCommande_(corps) {
   } finally { lock.releaseLock(); }
   FORCER_APP = true; synchroniser();
   return { ok: true, sendit: !!o.senditCode };
+}
+
+/** Supprime une commande : colis SENDIT (s'il existe), ligne de la feuille, puis l'application. */
+function supprimerCommande_(corps) {
+  const id = String(corps.id || '');
+  if (!/^[\w-]{6,40}$/.test(id)) return { ok: false, erreur: 'Commande inconnue' };
+  let o = {};
+  try { o = depuisChamps_((appel_('get', BASE + '/orders/' + id).fields) || {}); } catch (e) { /* déjà absente de l'app */ }
+  // 1) SENDIT d'abord : s'il refuse (colis déjà ramassé…), on ne supprime rien
+  if (o.senditCode) {
+    const r = UrlFetchApp.fetch(SENDIT + '/deliveries/' + encodeURIComponent(o.senditCode), {
+      method: 'delete', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + senditJeton_(), Accept: 'application/json' }
+    });
+    const code = r.getResponseCode();
+    if (code >= 300 && code !== 404) {
+      let j = {}; try { j = JSON.parse(r.getContentText() || '{}'); } catch (e) {}
+      Logger.log('SENDIT suppression ' + code + ' : ' + r.getContentText().slice(0, 300));
+      return { ok: false, erreur: 'SENDIT refuse de supprimer le colis ' + o.senditCode + ' : ' + String((j && j.message) || ('erreur ' + code)).slice(0, 140) };
+    }
+    try { commit_([{ delete: docColis_(o.senditCode) }]); } catch (e) {}
+    cacheVider_('colisB');
+  }
+  // 2) La ligne de la feuille
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = SpreadsheetApp.getActive().getSheetByName(SHEET), COL = colonnes_(sh);
+    const row = lireLignes_(sh, COL).find(x => x.id === id);
+    if (row) sh.deleteRow(row.ligne);
+    // 3) L'application
+    commit_([{ delete: docName_(id) }]);
+    cacheVider_('orders');
+    PropertiesService.getScriptProperties().deleteProperty('hash');
+  } finally { lock.releaseLock(); }
+  try { verifierStockBas_(); } catch (e) {}
+  return { ok: true };
 }
 
 const docColis_ = code => 'projects/' + PROJECT + '/databases/(default)/documents/colis/' + encodeURIComponent(code);
@@ -424,7 +459,7 @@ function creerColis_(corps, u) {
     pickup_district_id: Number(p.getProperty('SENDIT_PICKUP') || 46),
     district_id: districtId,
     name: String(corps.name || o.nom || '').slice(0, 100),
-    amount: isFinite(montant) && montant > 0 ? montant : (Number(o.prix) || 0),
+    amount: String(corps.amount == null ? '' : corps.amount) !== '' && isFinite(montant) && montant >= 0 ? montant : (Number(o.prix) || 0),
     address: String(corps.address || o.adresse || '').slice(0, 250),
     phone: '0' + tel,
     comment: String(corps.comment || '').slice(0, 250),

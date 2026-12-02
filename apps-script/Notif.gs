@@ -129,6 +129,37 @@ function rappelEnvoi() {
   const noms = (today.length ? today : l).slice(0, 4).map(o => o.nom || '?').join(', ') + (l.length > 4 ? '…' : '');
   envoyerNotif_(titre, noms + (today.length && retard ? ' · ⚠️ ' + retard + ' en retard' : ''));
 }
+/**
+ * Commandes « Rappeler » : une notification toutes les 2 h (de 9h à 22h) pour rappeler la cliente.
+ * Le compteur démarre au premier passage ; un ancien compteur (plus de 14 h) redémarre sans notifier.
+ */
+function rappelClients() {
+  const h = Number(Utilities.formatDate(new Date(), 'Africa/Casablanca', 'H'));
+  if (h < 9 || h >= 22) return;
+  const res = appel_('post', BASE + ':runQuery', { structuredQuery: {
+    from: [{ collectionId: 'orders' }],
+    where: { fieldFilter: { field: { fieldPath: 'statut' }, op: 'EQUAL', value: { stringValue: 'Rappeler' } } }
+  } });
+  const now = Date.now(), DEUX_H = 2 * 3600e3 - 5 * 60e3, VIEUX = 14 * 3600e3;
+  const dus = [], writes = [];
+  res.filter(x => x.document).forEach(x => {
+    const f = depuisChamps_(x.document.fields || {}), age = now - (Number(f.rappelNotifAt) || 0);
+    const maj = () => writes.push({ update: { name: x.document.name, fields: versChamps_({ rappelNotifAt: now }) }, updateMask: { fieldPaths: ['rappelNotifAt'] } });
+    if (!f.rappelNotifAt || age > VIEUX) { maj(); return; }
+    if (age >= DEUX_H) { dus.push(f.nom || 'Client'); maj(); }
+  });
+  commit_(writes);
+  if (!dus.length) return;
+  envoyerNotif_(dus.length === 1 ? '📞 À rappeler : ' + dus[0] : '📞 ' + dus.length + ' clients à rappeler',
+    dus.length === 1 ? 'Cela fait 2 h : rappelez la cliente.' : dus.slice(0, 5).join(', ') + (dus.length > 5 ? '…' : ''));
+}
+/** À lancer une fois : ajoute le rappel « Rappeler » toutes les 30 min (notifie toutes les 2 h). */
+function installerRappelClients() {
+  if (ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'rappelClients')) { Logger.log('Déjà installé'); return; }
+  ScriptApp.newTrigger('rappelClients').timeBased().everyMinutes(30).create();
+  Logger.log('Rappel « Rappeler » installé');
+}
+
 /** À lancer une fois : ajoute le rappel de 9h sans toucher aux autres déclencheurs. */
 function installerRappel() {
   if (ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'rappelEnvoi')) { Logger.log('Rappel déjà installé'); return; }

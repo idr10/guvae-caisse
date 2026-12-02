@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<!-- Futura : native sur iPhone/Mac ; Jost (clone de Futura) seulement si Futura n'existe pas (Android) -->
+<!-- Jost (clone de Futura, avec un vrai semi-gras 600) partout ; Futura seulement si Jost ne charge pas -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
@@ -23,7 +23,7 @@
    Style « dashboard » — palette Guvae, grille de 4 px
    ========================================================= */
 :root{
-  --font: Futura, "Futura PT", "futura-pt", "Jost", sans-serif;
+  --font: "Jost", Futura, "Futura PT", "futura-pt", sans-serif;
   --page:#ffffff; --card:#ffffff; --ink:#121216; --body:#2f3336; --muted:#7a7a7e; --line:#ececec; --tile:#f2f1ef; --input:#e3e3e3;
   --accent:#b4693a; --accent-2:#d9a27c; --taupe:#cbbcad;
   --in:#1f8a4c; --in-2:#7fcf9f; --in-bg:rgba(31,138,76,.12); --out:#e03a3a; --out-2:#f4a3a3; --out-dk:#9e1f1f; --out-bg:rgba(224,58,58,.12); --danger:#e03a3a; --danger-bg:rgba(224,58,58,.12);
@@ -39,6 +39,7 @@ body{padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 28px)}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
 input{font:inherit;color:inherit}
 h1,h2,h3,p{margin:0}
+b,strong,h1,h2,h3,h4,th{font-weight:600}
 .hidden{display:none!important}
 .num{font-variant-numeric:tabular-nums}
 .press{transition:transform .12s ease-out,opacity .12s}
@@ -393,7 +394,7 @@ nav svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.7;fill:none}
 .s-annule{background:var(--out-bg);color:var(--out)}
 .tent{display:inline-flex;align-items:center;gap:3px}
 .syncing{color:var(--accent)}
-.navbadge{position:absolute;top:4px;right:calc(50% - 20px);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--out);color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;z-index:1}
+.navbadge{position:absolute;top:4px;right:calc(50% - 20px);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--out);color:#fff;font-size:9px;font-weight:600;display:flex;align-items:center;justify-content:center;z-index:1}
 /* fiche commande */
 .osheet .od{display:grid;gap:8px;margin:14px 0 18px;padding:12px 14px;background:rgba(18,18,22,.04);border-radius:14px;font-size:14px}
 .osheet .od div{display:flex;justify-content:space-between;gap:12px}
@@ -449,6 +450,13 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
    Responsive : tablette et ordinateur
    ========================================================= */
 .toast{white-space:normal!important;max-width:calc(100vw - 32px);text-align:center}
+/* timeline */
+.grp{font-size:12px;font-weight:600;color:var(--muted);margin:14px 4px 6px;grid-column:1/-1}
+.grp:first-child{margin-top:2px}
+.list .grp{margin:12px 2px 4px}
+.sbadge.liv{color:#1f7a3f;background:#dcf3e3}
+.sbadge.ret{color:#a12121;background:#fde3e3}
+.linkbtn.danger{color:var(--out);text-decoration:none;font-weight:500;margin-top:14px;padding:6px 0}
 /* envoi programmé */
 .ebadge{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;color:#3c4a8a;background:#e8ecfb;padding:2px 8px;border-radius:40px}
 .ebadge.today{color:#7a4b00;background:#fff3c4}
@@ -759,13 +767,10 @@ html.android .dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,
           <div><span>Sorties</span><b class="num" style="color:var(--out)" id="tOut">0</b><small id="tOutN"></small></div>
           <div><span>Résultat</span><b class="num" id="tNet">0</b><small>DH</small></div>
         </div>
-        <div class="grid2 t-rate">
+        <div class="t-rate">
           <div class="card stat rate rv"><div class="top"><span class="tile"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span class="pill flat" id="rConfN">—</span></div>
             <div class="lab">Taux de confirmation</div><b class="num" style="color:var(--in)" id="rConf">—</b>
-            <div class="bar"><i id="rConfBar" style="background:var(--in)"></i></div><div class="sub" id="rConfSub">Aucune commande traitée</div></div>
-          <div class="card stat rate rv"><div class="top"><span class="tile"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></span><span class="pill flat" id="rRetN">—</span></div>
-            <div class="lab">Taux de retour</div><b class="num" style="color:var(--out)" id="rRet">—</b>
-            <div class="bar"><i id="rRetBar" style="background:var(--out)"></i></div><div class="sub" id="rRetSub">Aucune commande confirmée</div></div>
+            <div class="bar"><i id="rConfBar" style="background:var(--in)"></i></div><div class="sub" id="rConfSub">Aucune commande</div></div>
         </div>
         <div class="card t-snd rv">
           <div class="ch"><div><h2>Argent chez SENDIT</h2><p>Colis livrés : montant encaissé − frais SENDIT</p></div></div>
@@ -902,6 +907,7 @@ html.android .dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,
   <div class="err" id="oErr"></div>
   <button class="btn green block press hidden" id="oKolis" style="margin-bottom:10px">Créer le colis SENDIT</button>
   <button class="btn dark block press" id="oSave">Enregistrer</button>
+  <button class="linkbtn danger" id="oDel">Supprimer la commande</button>
 </div>
 
 <!-- ===== Nouvelle commande / modifier ===== -->
@@ -1060,7 +1066,7 @@ A.onAuthStateChanged(auth, user => {
   unsubM = F.onSnapshot(F.query(F.collection(fs, 'orders'), F.where('livraison', '==', 'main')), snap => {
     ordersMain = snap.docs.map(d => ({ id: d.id, ...d.data() })); mergeOrders();
   }, err => console.error('orders main', err));
-  unsubX.push(F.onSnapshot(F.collection(fs, 'colis'), snap => { colis = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderStock(); renderSendit(); renderPay(); }, err => console.error('colis', err)));
+  unsubX.push(F.onSnapshot(F.collection(fs, 'colis'), snap => { colis = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderStock(); renderSendit(); renderPay(); renderOrders(); }, err => console.error('colis', err)));
   unsubX.push(F.onSnapshot(F.query(F.collection(fs, 'stockMoves'), F.orderBy('ts', 'desc')), snap => { moves = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderStock(); }, err => console.error('stock', err)));
   unsubX.push(F.onSnapshot(F.doc(fs, 'meta', 'sendit'), d => { senditMeta = d.exists() ? d.data() : null; renderStock(); }, () => {}));
   unsubX.push(F.onSnapshot(F.doc(fs, 'meta', 'villes'), d => { try { villes = d.exists() ? JSON.parse(d.data().liste || '[]') : []; } catch { villes = []; } }, () => {}));
@@ -1103,15 +1109,33 @@ const renderAll = (fresh = false) => { renderOrders(); renderStock(); renderHome
 
 // ---------- lignes d'opération ----------
 const opTime = o => o.ts ? new Date(o.ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
+const opJour = o => { const p = periodeDe(o.date || o.ts); return p === 'Aujourd’hui' || p === 'Hier' ? '' : new Date((o.date || isoDay(o.ts)) + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }); };
 const itemHtml = o => `<div class="item press" data-id="${o.id}">
     <span class="tile ${o.type}">${ICON[o.type]}</span>
-    <div class="t"><div class="n">${esc(o.motif || (o.type === 'in' ? 'Entrée' : 'Sortie'))}</div><div class="s">${[opTime(o), esc(o.user), o.editedBy ? `<span class="edited">modifié par ${esc(o.editedBy)}</span>` : ''].filter(Boolean).join(' · ')}</div></div>
+    <div class="t"><div class="n">${esc(o.motif || (o.type === 'in' ? 'Entrée' : 'Sortie'))}</div><div class="s">${[opJour(o), opTime(o), esc(o.user), o.editedBy ? `<span class="edited">modifié par ${esc(o.editedBy)}</span>` : ''].filter(Boolean).join(' · ')}</div></div>
     <div class="m num ${o.type}">${o.type === 'in' ? '+' : '−'}${fmt(o.montant)}</div></div>`;
 function dayLabel(d) {
   if (d === today()) return "Aujourd'hui";
   if (d === isoDay(Date.now() - 864e5)) return 'Hier';
   return cap(new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }));
 }
+// Regroupe une liste (déjà triée du plus récent au plus ancien) en : Aujourd'hui, Hier, Cette semaine, Ce mois-ci, puis par mois
+function periodeDe(v) {
+  const dt = typeof v === 'string' ? new Date(v.slice(0, 10) + 'T12:00') : new Date(v || 0);
+  const iso = isoDay(dt), t = today();
+  if (iso === t) return 'Aujourd’hui';
+  if (iso === isoDay(Date.now() - 864e5)) return 'Hier';
+  const lundi = new Date(); lundi.setHours(0, 0, 0, 0); lundi.setDate(lundi.getDate() - ((lundi.getDay() + 6) % 7));
+  if (dt >= lundi && iso < t) return 'Cette semaine';
+  if (iso.slice(0, 7) === t.slice(0, 7) && iso < t) return 'Ce mois-ci';
+  return cap(dt.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }));
+}
+function grouper(list, quand) {
+  const g = [];
+  for (const x of list) { const k = periodeDe(quand(x)); const last = g[g.length - 1]; if (last && last.k === k) last.l.push(x); else g.push({ k, l: [x] }); }
+  return g;
+}
+const grpHead = k => `<div class="grp">${esc(k)}</div>`;
 const EMPTY = (title, sub) => `<div class="empty"><span class="tile">${BAG}</span><p>${title}</p><span>${sub}</span></div>`;
 
 // ---------- catégories de motifs ----------
@@ -1200,7 +1224,7 @@ function renderHome(fresh) {
   }
   renderPay();
   const rec = ops.slice(0, 5);
-  $('recent').innerHTML = rec.length ? rec.map(itemHtml).join('') : EMPTY('Aucune opération', 'Touchez « Entrée » ou « Sortie » pour commencer.');
+  $('recent').innerHTML = rec.length ? grouper(rec, o => o.date || o.ts).map(({ k, l }) => grpHead(k) + l.map(itemHtml).join('')).join('') : EMPTY('Aucune opération', 'Touchez « Entrée » ou « Sortie » pour commencer.');
 }
 function niceStep(x) {
   if (x <= 0) return 1;
@@ -1254,11 +1278,9 @@ function renderHist(anim) {
   const si = sumOf(l, 'in'), so = sumOf(l, 'out');
   $('hSum').innerHTML = filtered && l.length ? `<span>Total trouvé</span><span><b style="color:var(--in)">+${fmt(si)}</b> · <b style="color:var(--out)">−${fmt(so)}</b></span>` : '';
   if (!l.length) { $('hist').innerHTML = `<div class="card">${EMPTY('Aucun résultat', filtered ? 'Essayez un autre mot ou retirez des filtres.' : 'Aucune opération dans ce filtre.')}</div>`; return; }
-  const days = [];
-  for (const o of l) { const last = days[days.length - 1]; if (last && last.d === o.date) last.l.push(o); else days.push({ d: o.date, l: [o] }); }
-  $('hist').innerHTML = days.map(({ d, l }) => {
+  $('hist').innerHTML = grouper(l, o => o.date || o.ts).map(({ k, l }) => {
     const net = sumOf(l, 'in') - sumOf(l, 'out');
-    return `<div class="day-head"><span>${dayLabel(d)}</span><span class="num" style="color:${net < 0 ? 'var(--out)' : net > 0 ? 'var(--in)' : 'var(--muted)'}">${signed(net)} DH</span></div>
+    return `<div class="day-head"><span>${esc(k)}</span><span class="num" style="color:${net < 0 ? 'var(--out)' : net > 0 ? 'var(--in)' : 'var(--muted)'}">${signed(net)} DH</span></div>
       <div class="card list">${l.map(itemHtml).join('')}</div>`;
   }).join('');
   if (anim && !reduceMotion) $('hist').animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 350, easing: 'cubic-bezier(.2,.9,.25,1)' });
@@ -1330,8 +1352,8 @@ function renderSendit() {
   const sansFrais = liv.filter(c => c.frais == null).length;
   $('sdNote').classList.toggle('hidden', !sansFrais);
   $('sdNote').textContent = sansFrais ? `Frais pas encore chargés pour ${sansFrais} colis (synchronisation SENDIT en cours).` : '';
-  $('sdList').innerHTML = liv.length ? liv.map(c => `<div class="crow"><div class="t"><div class="n">${esc(c.code)}</div><div class="s">${new Date(livTs(c)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} · ${esc(c.ville || '')}</div></div>
-      <div class="snd-l"><b class="num">${fmt((+c.montant || 0) - (+c.frais || 0))}</b><small>${fmt(+c.montant || 0)} − ${fmt(+c.frais || 0)}</small></div></div>`).join('')
+  $('sdList').innerHTML = liv.length ? grouper(liv, c => livTs(c)).map(({ k, l }) => grpHead(k) + l.map(c => `<div class="crow"><div class="t"><div class="n">${esc(c.code)}</div><div class="s">${new Date(livTs(c)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} · ${esc(c.ville || '')}</div></div>
+      <div class="snd-l"><b class="num">${fmt((+c.montant || 0) - (+c.frais || 0))}</b><small>${fmt(+c.montant || 0)} − ${fmt(+c.frais || 0)}</small></div></div>`).join('')).join('')
     : EMPTY('Aucun colis livré', 'Sur cette période.');
 }
 ['sdFrom', 'sdTo'].forEach(id => $(id).addEventListener('change', renderSendit));
@@ -1401,12 +1423,19 @@ function orderCard(o) {
     <div class="o1"><div style="min-width:0"><div class="nm">${esc(o.nom || 'Sans nom')}</div>
       <div class="o2">${[o.ville, o.couleur, o.prix ? fmt(o.prix) + ' DH' : ''].filter(Boolean).map(esc).join(' · ')}</div></div>
       <span class="spill ${stClass(o.statut)}">${esc(stLabel(o.statut))}</span></div>
-    <div class="o3"><span>${esc(o.date || '')}</span>${envoiTag(o)}${sync}${o.senditCode ? `<span class="sbadge">SENDIT · ${esc(o.senditCode)}</span>` : ''}</div>
+    <div class="o3"><span>${esc(o.date || '')}</span>${envoiTag(o)}${sync}${o.senditCode ? colisBadge(o.senditCode) : ''}</div>
     ${o.wa ? `<div class="oact">
       <a class="call" href="tel:+${o.wa}" aria-label="Appeler">${PHONE}</a>
       <a class="wa" href="${waLink(o, msgLivraison(o))}" target="_blank" rel="noopener">${WA}Livraison</a>
       <a class="wa" href="${waLink(o, msgFeedback(o))}" target="_blank" rel="noopener">${WA}Feedback</a></div>` : ''}
   </div>`;
+}
+// statut du colis SENDIT (En attente, Ramassé, En transit, En cours de livraison, Livré…) à la place du code
+function colisBadge(code) {
+  const c = colis.find(x => x.code === code);
+  if (!c) return '<span class="sbadge">🚚 Colis créé</span>';
+  const cls = estLivre(c) ? ' liv' : estRetour(c) ? ' ret' : '';
+  return `<span class="sbadge${cls}">🚚 ${esc(c.libelle || c.statut || 'SENDIT')}</span>`;
 }
 function renderOrders() {
   if (!$('olist')) return;
@@ -1418,7 +1447,7 @@ function renderOrders() {
   const q = norm(oQuery);
   const l = orders.filter(o => (oFilter === 'all' || stLabel(o.statut) === oFilter) &&
     (!q || norm([o.nom, o.tel, o.ville, o.adresse, o.couleur].join(' ')).includes(q)));
-  $('olist').innerHTML = l.length ? l.map(orderCard).join('')
+  $('olist').innerHTML = l.length ? grouper(l, o => o.ts).map(({ k, l }) => grpHead(k) + l.map(orderCard).join('')).join('')
     : `<div class="card">${EMPTY(orders.length ? 'Aucune commande' : 'Pas encore de commandes', orders.length ? 'Rien dans ce filtre.' : 'Les commandes de la feuille Google apparaîtront ici.')}</div>`;
 }
 $('oChips').onclick = e => { const b = e.target.closest('[data-st]'); if (b) { haptic(); oFilter = b.dataset.st; renderOrders(); } };
@@ -1441,7 +1470,7 @@ function openOrder(o) {
   oCur = o; oPick = { statut: stLabel(o.statut), tentative: String(o.tentative || ''), envoi: o.livrerLe || '' };
   $('oKolis').classList.toggle('hidden', !(stLabel(o.statut) === 'Confirmé' && !o.senditCode && o.livraison !== 'main'));
   $('oName').textContent = o.nom || 'Commande';
-  $('oDetails').innerHTML = [['Téléphone', telLocal(o.tel)], ['Ville', o.senditVille || o.ville], ['Adresse', o.adresse], ['Couleur', o.couleur], ['Prix', o.prix ? fmt(o.prix) + ' DH' : ''], ['Date', o.date], ['Colis SENDIT', o.senditCode], ['Livraison', o.livraison === 'main' ? 'Par vous (sans SENDIT)' : '']]
+  $('oDetails').innerHTML = [['Téléphone', telLocal(o.tel)], ['Ville', o.senditVille || o.ville], ['Adresse', o.adresse], ['Couleur', o.couleur], ['Prix', o.prix ? fmt(o.prix) + ' DH' : ''], ['Date', o.date], ['Colis SENDIT', o.senditCode ? o.senditCode + ((c => c ? ' · ' + (c.libelle || c.statut) : '')(colis.find(x => x.code === o.senditCode))) : ''], ['Livraison', o.livraison === 'main' ? 'Par vous (sans SENDIT)' : '']]
     .filter(([, v]) => v).map(([k, v]) => `<div><span>${k}</span><span>${esc(v)}</span></div>`).join('');
   drawOrderPick();
   $('oErr').textContent = '';
@@ -1465,6 +1494,24 @@ function drawOrderPick() {
 function closeOrder() { $('osheet').classList.remove('open'); if (!$('sheet').classList.contains('open')) $('scrim').classList.remove('open'); oCur = null; }
 $('oStatus').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { haptic(); oPick.statut = b.dataset.v; drawOrderPick(); } };
 $('oEnvoi').onclick = e => { const b = e.target.closest('[data-e]'); if (b) { haptic(); oPick.envoi = b.dataset.e; drawOrderPick(); } };
+$('oDel').onclick = async () => {
+  if (!oCur) return;
+  const o = oCur;
+  const msg = o.senditCode ? `Supprimer la commande de ${o.nom || 'ce client'} ?\nElle sera retirée de l’app, de Google Sheets ET le colis ${o.senditCode} sera supprimé chez SENDIT.`
+                           : `Supprimer la commande de ${o.nom || 'ce client'} ?\nElle sera retirée de l’app et de Google Sheets.`;
+  if (!confirm(msg)) return;
+  if (!(await reauth('Mot de passe pour supprimer :'))) return;
+  $('oDel').disabled = true; $('oDel').textContent = 'Suppression…';
+  try {
+    const r = await callScriptJson({ action: 'supprimer', id: o.id });
+    if (!r || !r.ok) { toast(r && r.erreur ? r.erreur : 'Suppression impossible', false); return; }
+    ordersRecent = ordersRecent.filter(x => x.id !== o.id); ordersMain = ordersMain.filter(x => x.id !== o.id);
+    orders = orders.filter(x => x.id !== o.id);
+    closeOrder(); renderOrders(); renderTotals(); renderStock();
+    toast('Commande supprimée');
+  } catch (e) { console.error(e); toast('Pas de connexion avec le serveur', false); }
+  finally { $('oDel').disabled = false; $('oDel').textContent = 'Supprimer la commande'; }
+};
 $('oKolis').onclick = () => { if (!oCur) return; const o = oCur, pick = { statut: 'Confirmé', tentative: oPick.tentative }; closeOrder(); haptic(); openKolis(o, pick); };
 function saveEnvoi(o, jour) {
   if ((o.livrerLe || '') === jour) return;
@@ -1548,7 +1595,7 @@ async function saveEdit(confirmer) {
   const data = { nom: $('eNom').value.trim(), tel, ville: eVille ? eVille[1] : $('eVilleQ').value.trim(), adresse: $('eAdr').value.trim(), couleur: eColor, prix };
   if (!data.nom) return fail('Écrivez le nom du client.');
   if (tel.length !== 9) return fail('Téléphone invalide (10 chiffres, ex : 06…).');
-  if (!(prix > 0)) return fail('Écrivez le prix.');
+  if ($('ePrix').value.trim() === '' || !(prix >= 0)) return fail('Écrivez le prix (0 si déjà payée par carte).');
   if (!data.ville) return fail('Écrivez la ville.');
   if (eCur && eCur.senditCode && !eVille) return fail('Choisissez la ville dans la liste (colis SENDIT).');
   if (!data.couleur) return fail('Choisissez la couleur du sac.');
@@ -1618,7 +1665,7 @@ $('kSave').onclick = async () => {
   if ($('kTel').value.replace(/\D/g, '').length < 9) return fail('Téléphone invalide.');
   if (!$('kAdr').value.trim()) return fail('Écrivez l’adresse.');
   const kAmt = parseFloat($('kMt').value.replace(',', '.'));
-  if (!(kAmt > 0)) return fail('Écrivez le montant à encaisser.');
+  if ($('kMt').value.trim() === '' || !(kAmt >= 0)) return fail('Écrivez le montant à encaisser (0 si déjà payée).');
   const o = kOrder, pick = kPick;
   $('kSave').disabled = true; $('kSave').textContent = 'Création du colis…';
   try {
@@ -1714,9 +1761,9 @@ function renderStock(anim) {
   $('stkUnknown').innerHTML = unknown.slice(0, 30).map(colisRow).join('');
   const pend = colis.filter(enCours).sort((a, b) => (b.ts || 0) - (a.ts || 0));
   $('stkPendSub').textContent = pend.length ? `${pend.length} colis chez SENDIT, pas encore livrés` : 'Aucun colis en cours';
-  $('stkPending').innerHTML = pend.length ? pend.slice(0, 60).map(colisRow).join('') : EMPTY('Aucun colis en cours', m ? 'Tout est livré ou retourné.' : 'Les colis apparaîtront quand SENDIT sera connecté.');
-  $('stkMoves').innerHTML = moves.length ? moves.slice(0, 30).map(mv => `<div class="crow"><span class="swatch" style="background:${swatchOf(mv.couleur)}"></span>
-      <div class="t"><div class="n">${mv.qty > 0 ? '+' : '−'}${Math.abs(mv.qty)} · ${esc(mv.couleur)}</div><div class="s">${[mv.type === 'initial' ? 'Stock de départ' : mv.type === 'correction' ? 'Correction' : 'Ajout', mv.note && !/^(stock de départ|correction|ajout)$/i.test(mv.note.trim()) ? mv.note : '', mv.user, mv.ts ? new Date(mv.ts).toLocaleDateString('fr-FR') : ''].filter(Boolean).map(esc).join(' · ')}</div></div></div>`).join('')
+  $('stkPending').innerHTML = pend.length ? grouper(pend.slice(0, 60), c => c.ts).map(({ k, l }) => grpHead(k) + l.map(colisRow).join('')).join('') : EMPTY('Aucun colis en cours', m ? 'Tout est livré ou retourné.' : 'Les colis apparaîtront quand SENDIT sera connecté.');
+  $('stkMoves').innerHTML = moves.length ? grouper(moves.slice(0, 30), mv => mv.ts).map(({ k, l }) => grpHead(k) + l.map(mv => `<div class="crow"><span class="swatch" style="background:${swatchOf(mv.couleur)}"></span>
+      <div class="t"><div class="n">${mv.qty > 0 ? '+' : '−'}${Math.abs(mv.qty)} · ${esc(mv.couleur)}</div><div class="s">${[mv.type === 'initial' ? 'Stock de départ' : mv.type === 'correction' ? 'Correction' : 'Ajout', mv.note && !/^(stock de départ|correction|ajout)$/i.test(mv.note.trim()) ? mv.note : '', mv.user, mv.ts ? new Date(mv.ts).toLocaleDateString('fr-FR') : ''].filter(Boolean).map(esc).join(' · ')}</div></div></div>`).join('')).join('')
     : EMPTY('Aucun mouvement', '');
   requestAnimationFrame(() => requestAnimationFrame(() => $('stkGrid').querySelectorAll('.bar i').forEach(i => i.style.width = i.dataset.w + '%')));
   if (anim && !reduceMotion) $('stkGrid').animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 350, easing: 'cubic-bezier(.2,.9,.25,1)' });
@@ -1866,16 +1913,15 @@ async function makePdf() {
 const updatePdfLabel = () => { $('pdfLbl').textContent = tPeriod === 'all' ? 'Rapport PDF complet' : tPeriod === 'prev' ? 'Rapport PDF du mois dernier' : 'Rapport PDF du mois'; };
 $('pdfBtn').onclick = () => { haptic(); makePdf(); };
 
-// ---------- taux de confirmation et de retour (commandes de la feuille) ----------
-// Confirmation = (Confirmé + Livré + Annulé) ÷ commandes traitées (tout sauf « Nouveau »)
-// Retour       = Annulé ÷ (Confirmé + Livré + Annulé)      — « Annulé » compte comme retour
+// ---------- taux de confirmation (commandes de la feuille) ----------
+// Confirmation = commandes confirmées (Confirmé, Livré, ou annulées après envoi d'un colis) ÷ TOUTES les commandes
 function renderRates(ym) {
   const monthOf = ts => ts ? isoDay(ts).slice(0, 7) : '';
   const l = ym ? orders.filter(o => monthOf(o.ts) === ym) : orders;
   const n = st => l.filter(o => stLabel(o.statut) === st).length;
-  const conf = n('Confirmé') + n('Livré') + n('Annulé'), traitees = l.length - n('Nouveau'), ret = n('Annulé');
+  const conf = n('Confirmé') + n('Livré') + l.filter(o => stLabel(o.statut) === 'Annulé' && o.senditCode).length, total = l.length;
   const pct = (a, b) => b ? Math.round(a / b * 1000) / 10 : null;
-  const pc = pct(conf, traitees), pr = pct(ret, conf);
+  const pc = pct(conf, total);
   const show = (id, p, num, den, sub, empty) => {
     $(id).textContent = p === null ? '—' : p.toLocaleString('fr-FR') + ' %';
     $(id + 'Bar').style.width = (p || 0) + '%';
@@ -1883,8 +1929,7 @@ function renderRates(ym) {
     $(id + 'Sub').textContent = p === null ? empty : sub;
   };
   const pl = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
-  show('rConf', pc, conf, traitees, `${pl(conf, 'confirmée')} sur ${pl(traitees, 'traitée')}`, 'Aucune commande traitée');
-  show('rRet', pr, ret, conf, `${pl(ret, 'annulée')} sur ${pl(conf, 'confirmée')}`, 'Aucune commande confirmée');
+  show('rConf', pc, conf, total, `${pl(conf, 'confirmée')} sur ${pl(total, 'commande')}`, 'Aucune commande');
 }
 
 // ---------- suppression (toucher une ligne → bouton Supprimer) ----------
@@ -2171,7 +2216,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v49';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v50';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
