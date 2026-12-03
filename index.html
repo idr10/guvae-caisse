@@ -1432,7 +1432,11 @@ let oFilter = 'all', oQuery = '', oCur = null, oPick = { statut: '', tentative: 
 const telLocal = t => { const d = String(t || '').replace(/\D/g, ''); return d.length >= 9 ? '0' + d.slice(-9) : String(t || ''); };
 const waLink = (o, txt) => `https://wa.me/${o.wa}?text=${encodeURIComponent(txt)}`;
 const msgLivraison = o => `السلام لالة ${o.nom} 🌸 معاك سلمى من Guvae.\nالليفرور غادي يتصل بك اليوم إن شاء الله باش يوصّل ليك الطلبية ديالك 👜🤍\n\nمعلومات الطلب:\n• العنوان: ${o.adresse}\n• اللون: ${o.couleur}\n• المجموع: ${o.prix} DH (التوصيل بالمجان)\n\nشكراً على ثقتك فينا 🙏`;
-const msgFeedback = o => `السلام لالة ${o.nom} 🌸 معاك سلمى من Guvae.\nنتمناو يكون الساك عجبك 👜\nعافاك عطينا رأيك فيه، وإلا قدرتي صيفطي لينا تصويرة بيه 📸\nالرأي ديالك كيهمنا بزاف، شكراً على ثقتك فينا 🙏`;
+const msgFeedback = o => `السلام لالة ${o.nom} 🌸
+نتمناو يكون عجبك الصاك ديالك جديد. 👜
+عافاك عطينا رأيك فيه، وإلا قدرتي صيفطي لينا تصويرة 📸
+الرأي ديالك كيهمنا بزاف،
+شكراً على ثقتك فينا 🙏`;
 const WA = '<svg viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1-.5-1.5-1-2-2l1-1-1-2z"/></svg>';
 const PHONE = '<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>';
 
@@ -2313,7 +2317,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v55';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v56';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
