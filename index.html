@@ -962,6 +962,21 @@ html.android .dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,
   <div id="jList"></div>
 </div>
 
+<!-- ===== Virement SENDIT reçu ? (mardi et vendredi) ===== -->
+<div class="sheet" id="psheet" role="dialog" aria-modal="true" aria-labelledby="pTitle">
+  <div class="grabber"></div>
+  <div class="sheet-head"><button class="cancel" id="pLater">Plus tard</button><h3 id="pTitle" style="font-size:15px;font-weight:600;text-align:center">Virement SENDIT</h3><span></span></div>
+  <p style="text-align:center;font-size:17px;font-weight:600;margin:18px 0 4px">Vous avez reçu l’argent de SENDIT ?</p>
+  <p id="pSub" style="text-align:center;color:var(--muted);font-size:13px;margin:0"></p>
+  <label class="amount" style="margin:18px 0 6px"><input id="pAmount" aria-label="Montant reçu en DH" type="text" inputmode="decimal" autocomplete="off"><span>DH</span></label>
+  <p style="text-align:center;color:var(--muted);font-size:12px;margin:0 0 16px">Montant prévu — corrigez-le si SENDIT a envoyé autre chose.</p>
+  <div class="err" id="perr"></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <button class="btn light press" id="pNo">Pas encore</button>
+    <button class="btn dark press" id="pYes">Oui, reçu</button>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status"></div>
 
 <script type="module">
@@ -1081,7 +1096,8 @@ A.onAuthStateChanged(auth, user => {
   initNotifs();
   unsub = F.onSnapshot(F.query(opsCol, F.orderBy('ts', 'desc')), { includeMetadataChanges: true }, snap => {
     ops = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    renderAll(); checkMigration();
+    if (!snap.metadata.fromCache) opsSrv = true;
+    renderAll(); checkMigration(); checkPayAsk();
   }, err => { console.error(err); toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur serveur', false); });
   // Quota Firebase : on ne charge que les commandes des 70 derniers jours (les anciennes restent dans Google Sheets),
   // plus toutes les commandes livrées à la main (nécessaires pour le stock).
@@ -1096,7 +1112,7 @@ A.onAuthStateChanged(auth, user => {
   unsubM = F.onSnapshot(F.query(F.collection(fs, 'orders'), F.where('livraison', '==', 'main')), snap => {
     ordersMain = snap.docs.map(d => ({ id: d.id, ...d.data() })); mergeOrders();
   }, err => console.error('orders main', err));
-  unsubX.push(F.onSnapshot(F.collection(fs, 'colis'), snap => { colis = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderStock(); renderSendit(); renderPay(); renderOrders(); }, err => console.error('colis', err)));
+  unsubX.push(F.onSnapshot(F.collection(fs, 'colis'), snap => { colis = snap.docs.map(d => ({ id: d.id, ...d.data() })); colisOk = true; renderStock(); renderSendit(); renderPay(); renderOrders(); checkPayAsk(); }, err => console.error('colis', err)));
   unsubX.push(F.onSnapshot(F.query(F.collection(fs, 'stockMoves'), F.orderBy('ts', 'desc')), snap => { moves = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderStock(); }, err => console.error('stock', err)));
   unsubX.push(F.onSnapshot(F.doc(fs, 'meta', 'sendit'), d => { senditMeta = d.exists() ? d.data() : null; renderStock(); }, () => {}));
   unsubX.push(F.onSnapshot(F.doc(fs, 'meta', 'shopify'), d => { shopifyMeta = d.exists() ? d.data() : null; renderStock(); }, () => {}));
@@ -1363,6 +1379,48 @@ function renderPay() {
   } else $('payOther').classList.add('hidden');
 }
 setInterval(renderPay, 60e3);                          // passe au paiement suivant à 13 h sans recharger
+
+// ---------- « Vous avez reçu l'argent de SENDIT ? » : mardi et vendredi, à partir de 13 h ----------
+// Oui → entrée « SENDIT » ajoutée au solde. Pas encore → on redemande 1 h 30 plus tard.
+// Plus de question dès qu'une entrée SENDIT existe aujourd'hui (ajoutée par vous ou par l'autre compte).
+let opsSrv = false, colisOk = false;
+const PAY_SNOOZE = 'guvae-pay-snooze', PAY_REDEMANDE = 90 * 60e3;
+const recuAujourdhui = () => ops.some(o => categoryOf(o) === 'sendit' && o.date === today());
+function checkPayAsk() {
+  const ouvert = $('psheet').classList.contains('open');
+  if (ouvert && recuAujourdhui()) { closePay(); return; }
+  if (ouvert || !me || !opsSrv || !colisOk || document.hidden) return;
+  const now = new Date(), t = today();
+  if (!PAY_DAYS.includes(now.getDay()) || now.getHours() < PAY_HOUR || recuAujourdhui()) return;
+  if ($('scrim').classList.contains('open')) return;   // une autre fenêtre est ouverte : on attend
+  const P = payoutOf(t); if (!(P.net > 0)) return;      // rien à recevoir aujourd'hui
+  let z = {}; try { z = JSON.parse(localStorage.getItem(PAY_SNOOZE)) || {}; } catch {}
+  if (z.day === t && Date.now() < z.until) return;
+  $('pSub').textContent = `${cap(dayName(t))} · ${P.n} colis livré${P.n > 1 ? 's' : ''} · ${fmt(P.fee)} DH de frais`;
+  $('pAmount').value = String(Math.round(P.net * 100) / 100); fitPay(); $('perr').textContent = '';
+  $('scrim').classList.add('open'); $('psheet').classList.add('open');
+}
+const fitPay = () => { const el = $('pAmount'); el.style.width = (Math.max(1, el.value.length) * 0.58 + 0.08) + 'em'; };
+function closePay() { $('psheet').classList.remove('open'); $('scrim').classList.remove('open'); }
+function snoozePay() {
+  localStorage.setItem(PAY_SNOOZE, JSON.stringify({ day: today(), until: Date.now() + PAY_REDEMANDE }));
+  closePay();
+}
+$('pAmount').oninput = e => { e.target.value = e.target.value.replace(',', '.').replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1'); fitPay(); $('perr').textContent = ''; };
+$('pLater').onclick = snoozePay;
+$('pNo').onclick = () => { haptic(); snoozePay(); toast('D’accord, je redemande dans 1 h 30'); };
+$('pYes').onclick = () => {
+  if (anti2($('pYes'))) return;
+  const montant = parseFloat($('pAmount').value);
+  if (!(montant > 0)) { haptic(); shake($('pYes')); $('perr').textContent = 'Entrez le montant reçu.'; return; }
+  const onErr = err => toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur d’enregistrement', false);
+  journal('Entrée', `+${fmt(montant)} DH · SENDIT (virement confirmé)`);
+  F.addDoc(opsCol, { type: 'in', montant, motif: 'SENDIT', date: today(), ts: Date.now(), user: nameOf(me), uid: me.uid })
+    .then(() => callScript({ action: 'op', type: 'in', montant, motif: 'SENDIT' })).catch(onErr);
+  haptic(); closePay(); toast(`+${fmt(montant)} DH ajoutés au solde`);
+};
+setInterval(checkPayAsk, 60e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkPayAsk(); });
 
 // ---------- argent chez SENDIT ----------
 (() => { const d = new Date(); $('sdFrom').value = isoDay(new Date(d.getFullYear(), d.getMonth(), 1)); $('sdTo').value = today(); })();
@@ -2093,10 +2151,10 @@ document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { haptic(
 $('typeSeg').onclick = e => { const b = e.target.closest('[data-t]'); if (b && b.dataset.t !== mode) { haptic(); const keep = $('fMotif').value; setType(b.dataset.t); if (editing) $('fMotif').value = keep; } };
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || !$('scrim').classList.contains('open')) return;
-  const top = ['csheet', 'ksheet', 'esheet', 'jsheet', 'ssheet', 'sheet', 'osheet'].find(id => $(id).classList.contains('open'));
+  const top = ['psheet', 'csheet', 'ksheet', 'esheet', 'jsheet', 'ssheet', 'sheet', 'osheet'].find(id => $(id).classList.contains('open'));
   if (top) { e.preventDefault(); $(top).querySelector('.sheet-head .cancel')?.click(); }
 });
-$('scrim').onclick = () => { closeSheet(); closeOrder(); $('ssheet').classList.remove('open'); $('csheet').classList.remove('open'); $('ksheet').classList.remove('open'); $('esheet').classList.remove('open'); $('jsheet').classList.remove('open'); }; $('cancel').onclick = closeSheet;
+$('scrim').onclick = () => { if ($('psheet').classList.contains('open')) { snoozePay(); return; } closeSheet(); closeOrder(); $('ssheet').classList.remove('open'); $('csheet').classList.remove('open'); $('ksheet').classList.remove('open'); $('esheet').classList.remove('open'); $('jsheet').classList.remove('open'); }; $('cancel').onclick = closeSheet;
 
 function pickMotif(m, focus = true) {
   motifSel = m;
@@ -2317,7 +2375,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v56';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v57';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
