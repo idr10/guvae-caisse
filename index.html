@@ -25,7 +25,7 @@
    ========================================================= */
 :root{
   --font: "Jost", Futura, "Futura PT", "futura-pt", sans-serif;
-  --page:#ffffff; --card:#ffffff; --ink:#121216; --body:#2f3336; --muted:#7a7a7e; --line:#ececec; --tile:#f2f1ef; --input:#e3e3e3;
+  --page:#ffffff; --card:#ffffff; --ink:#121216; --body:#2f3336; --muted:#6b6b70; --line:#ececec; --tile:#f2f1ef; --input:#e3e3e3;
   --accent:#b4693a; --accent-2:#d9a27c; --taupe:#cbbcad;
   --in:#1f8a4c; --in-2:#7fcf9f; --in-bg:rgba(31,138,76,.12); --out:#e03a3a; --out-2:#f4a3a3; --out-dk:#9e1f1f; --out-bg:rgba(224,58,58,.12); --danger:#e03a3a; --danger-bg:rgba(224,58,58,.12);
   --r-card:22px; --r-tile:14px; --gutter:16px; --gap:12px;
@@ -40,6 +40,8 @@ body{padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 28px)}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
 input{font:inherit;color:inherit}
 h1,h2,h3,p{margin:0}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:inherit}
+.field:focus-visible,.search input:focus-visible{outline:0}
 b,strong,h1,h2,h3,h4,th{font-weight:600}
 .hidden{display:none!important}
 .num{font-variant-numeric:tabular-nums}
@@ -235,7 +237,7 @@ nav svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.7;fill:none}
 .amount input{width:1.2ch;min-width:.7em;max-width:80vw;border:0;background:none;outline:0;text-align:center;font-size:56px;font-weight:600;letter-spacing:-.02em;padding:0;font-variant-numeric:tabular-nums}
 .amount input::placeholder{color:var(--muted);opacity:.35}
 .amount span{font-size:22px;color:var(--muted)}
-.field-label{font-size:12px;font-weight:600;color:var(--muted);margin:0 4px 10px}
+.field-label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:0 4px 10px}
 .motifs{display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:8px}
 .motifs button{height:46px;padding:0 6px;background:var(--tile);border-radius:14px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;transition:background .2s,color .2s,transform .12s}
 .motifs button:active{transform:scale(.96)}
@@ -852,9 +854,9 @@ html.android .dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,
     <div class="type-seg" id="typeSeg"><button data-t="in">Entrée</button><button data-t="out">Sortie</button></div>
     <span></span>
   </div>
-  <label class="amount"><input id="fAmount" type="text" inputmode="decimal" placeholder="0" autocomplete="off"><span>DH</span></label>
-  <div class="field-label">Motif</div>
-  <div class="motifs" id="motifs"></div>
+  <label class="amount"><input id="fAmount" aria-label="Montant en DH" type="text" inputmode="decimal" placeholder="0" autocomplete="off"><span>DH</span></label>
+  <div class="field-label" id="lbMotif">Motif</div>
+  <div class="motifs" id="motifs" role="group" aria-labelledby="lbMotif"></div>
   <input class="field hidden" id="fMotif" placeholder="Écrire le motif…" autocomplete="off" enterkeyhint="done" list="fMotifList">
   <datalist id="fMotifList"></datalist>
   <div class="err" id="ferr"></div>
@@ -866,11 +868,11 @@ html.android .dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,
   <div class="grabber"></div>
   <div class="sheet-head"><button class="cancel" id="sCancel">Annuler</button><h3 id="sTitle" style="font-size:15px;font-weight:600;text-align:center">Ajouter du stock</h3><span></span></div>
   <p class="sub" id="sHelp" style="text-align:center;color:var(--muted);font-size:13px;margin-top:6px"></p>
-  <div class="qty"><button id="sMinus" aria-label="Moins">−</button><input id="sQty" type="text" inputmode="numeric" value="1"><button id="sPlus" aria-label="Plus">+</button></div>
-  <div class="field-label">Couleur</div>
-  <div class="colors" id="sColors"></div>
+  <div class="qty"><button id="sMinus" aria-label="Moins">−</button><input id="sQty" aria-label="Quantité de sacs" type="text" inputmode="numeric" value="1"><button id="sPlus" aria-label="Plus">+</button></div>
+  <div class="field-label" id="lbSCouleur">Couleur</div>
+  <div class="colors" id="sColors" role="group" aria-labelledby="lbSCouleur"></div>
   <input class="field hidden" id="sNew" placeholder="Nom de la nouvelle couleur" autocomplete="off" style="margin-top:10px">
-  <div id="sPrixWrap"><div class="field-label" style="margin-top:12px">Prix d’achat d’un sac (DH)</div>
+  <div id="sPrixWrap"><label class="field-label" for="sPrix" style="margin-top:12px">Prix d’achat d’un sac (DH)</label>
   <input class="field" id="sPrix" inputmode="decimal" autocomplete="off" placeholder="ex : 120"></div>
   <input class="field" id="sNote" placeholder="Note (facultatif)" autocomplete="off" style="margin-top:10px">
   <div class="err" id="sErr"></div>
@@ -882,7 +884,7 @@ html.android .dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,
   <div class="grabber"></div>
   <div class="sheet-head"><button class="cancel" id="cCancel">Annuler</button><h3 id="cTitle" style="font-size:15px;font-weight:600;text-align:center">Couleur du colis</h3><span></span></div>
   <p class="sub" id="cHelp" style="text-align:center;color:var(--muted);font-size:13px;margin:6px 0 18px"></p>
-  <div class="colors" id="cColors"></div>
+  <div class="colors" id="cColors" role="group" aria-label="Couleur du colis"></div>
   <div class="err" id="cErr"></div>
   <button class="btn dark block press" id="cSave">Enregistrer</button>
 </div>
@@ -893,19 +895,19 @@ html.android .dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,
   <div class="sheet-head"><button class="cancel" id="kCancel">Annuler</button><h3 style="font-size:15px;font-weight:600;text-align:center">Colis SENDIT</h3><span></span></div>
   <p id="kName" style="text-align:center;font-size:18px;font-weight:600;margin:6px 0 2px"></p>
   <p style="text-align:center;color:var(--muted);font-size:13px;margin-bottom:14px">La commande sera confirmée et le colis créé chez SENDIT.</p>
-  <div class="field-label">Ville de livraison</div>
+  <label class="field-label" for="kVilleQ">Ville de livraison</label>
   <div id="kVilleSel" class="ville-sel hidden"><span id="kVilleTxt"></span><button id="kVilleChange">Changer</button></div>
   <div id="kVillePick">
     <input class="field" id="kVilleQ" placeholder="Rechercher la ville ou le quartier…" autocomplete="off">
     <div class="vlist" id="kVilles"></div>
   </div>
-  <div class="field-label" style="margin-top:14px">Adresse</div>
+  <label class="field-label" for="kAdr" style="margin-top:14px">Adresse</label>
   <input class="field" id="kAdr" autocomplete="off">
   <div class="krow" style="margin-top:10px">
-    <div><div class="field-label">Téléphone</div><input class="field" id="kTel" inputmode="tel" autocomplete="off"></div>
-    <div><div class="field-label">Montant (DH)</div><input class="field" id="kMt" inputmode="decimal" autocomplete="off"></div>
+    <div><label class="field-label" for="kTel">Téléphone</label><input class="field" id="kTel" inputmode="tel" autocomplete="off"></div>
+    <div><label class="field-label" for="kMt">Montant (DH)</label><input class="field" id="kMt" inputmode="decimal" autocomplete="off"></div>
   </div>
-  <div class="field-label" style="margin-top:10px">Produit / note</div>
+  <label class="field-label" for="kNote" style="margin-top:10px">Produit / note</label>
   <input class="field" id="kNote" autocomplete="off">
   <label class="kcheck"><input type="checkbox" id="kTry" checked> Autoriser l’essayage</label>
   <div class="err" id="kErr"></div>
@@ -919,10 +921,10 @@ html.android .dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,
   <div class="sheet-head"><button class="cancel" id="oCancel">Fermer</button><span></span><button class="cancel" id="oEdit" style="text-align:right;color:var(--ink);font-weight:600">Modifier</button></div>
   <h3 id="oName"></h3>
   <div class="od" id="oDetails"></div>
-  <div class="field-label">Statut</div>
-  <div class="st-grid" id="oStatus"></div>
-  <div class="field-label" style="margin-top:16px">Livraison souhaitée <span style="font-weight:400">(rappel la veille pour envoyer)</span></div>
-  <div class="ev-row" id="oEnvoi"></div>
+  <div class="field-label" id="lbStatut">Statut</div>
+  <div class="st-grid" id="oStatus" role="group" aria-labelledby="lbStatut"></div>
+  <div class="field-label" id="lbEnvoi" style="margin-top:16px">Livraison souhaitée <span style="font-weight:400">(rappel la veille pour envoyer)</span></div>
+  <div class="ev-row" id="oEnvoi" role="group" aria-labelledby="lbEnvoi"></div>
   <div class="err" id="oErr"></div>
   <button class="btn green block press hidden" id="oKolis" style="margin-bottom:10px">Créer le colis SENDIT</button>
   <button class="btn dark block press" id="oSave">Enregistrer</button>
@@ -934,19 +936,19 @@ html.android .dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,
   <div class="grabber"></div>
   <div class="sheet-head"><button class="cancel" id="eCancel">Annuler</button><h3 id="eTitle" style="font-size:15px;font-weight:600;text-align:center">Nouvelle commande</h3><span></span></div>
   <p id="eHelp" style="text-align:center;color:var(--muted);font-size:13px;margin:6px 0 14px"></p>
-  <div class="field-label">Nom du client</div>
+  <label class="field-label" for="eNom">Nom du client</label>
   <input class="field" id="eNom" autocomplete="off" autocapitalize="words">
   <div class="krow" style="margin-top:10px">
-    <div><div class="field-label">Téléphone</div><input class="field" id="eTel" inputmode="tel" autocomplete="off" placeholder="06…"></div>
-    <div><div class="field-label">Prix (DH)</div><input class="field" id="ePrix" inputmode="decimal" autocomplete="off"></div>
+    <div><label class="field-label" for="eTel">Téléphone</label><input class="field" id="eTel" inputmode="tel" autocomplete="off" placeholder="06…"></div>
+    <div><label class="field-label" for="ePrix">Prix (DH)</label><input class="field" id="ePrix" inputmode="decimal" autocomplete="off"></div>
   </div>
-  <div class="field-label" style="margin-top:10px">Ville</div>
+  <label class="field-label" for="eVilleQ" style="margin-top:10px">Ville</label>
   <input class="field" id="eVilleQ" autocomplete="off" placeholder="Rechercher la ville ou le quartier…">
   <div class="vlist hidden" id="eVilles"></div>
-  <div class="field-label" style="margin-top:10px">Adresse</div>
+  <label class="field-label" for="eAdr" style="margin-top:10px">Adresse</label>
   <input class="field" id="eAdr" autocomplete="off">
-  <div class="field-label" style="margin-top:14px">Couleur du sac</div>
-  <div class="colors" id="eColors"></div>
+  <div class="field-label" id="lbECouleur" style="margin-top:14px">Couleur du sac</div>
+  <div class="colors" id="eColors" role="group" aria-labelledby="lbECouleur"></div>
   <div class="err" id="eErr"></div>
   <button class="btn dark block press" id="eSave">Ajouter la commande</button>
   <button class="btn green block press" id="eConf" style="margin-top:10px">Ajouter et confirmer (colis SENDIT)</button>
@@ -2311,7 +2313,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v54';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v55';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();

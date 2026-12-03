@@ -13,7 +13,7 @@ self.addEventListener('notificationclick', e => {
   }));
 });
 
-const CACHE = 'guvae-v54';
+const CACHE = 'guvae-v55';
 const FIXE = 'guvae-fixe';   // SDK Firebase + polices : gardés d'une version de l'app à l'autre
 const FILES = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon.png', './logo-gl.png'];
 
@@ -36,8 +36,10 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || !(sameOrigin || fixe)) return;
   // vérification de version (sw.js?v=…) et page de test : jamais en cache
   if (sameOrigin && (url.pathname.endsWith('/sw.js') || url.pathname.includes('/_'))) return;
+  // fichiers de l'app : une seule copie par fichier, sans le « ?… » de l'adresse
+  const cle = sameOrigin ? url.origin + url.pathname : e.request;
   const reseau = () => fetch(e.request).then(r => {
-    if (r.ok || r.type === 'opaque') { const copy = r.clone(); caches.open(fixe ? FIXE : CACHE).then(c => c.put(e.request, copy)); }
+    if (r.ok || r.type === 'opaque') { const copy = r.clone(); caches.open(fixe ? FIXE : CACHE).then(c => c.put(cle, copy)); }
     return r;
   });
   if (fixe) {
@@ -46,11 +48,11 @@ self.addEventListener('fetch', e => {
   }
   // l'app demande explicitement la nouvelle version (mise à jour) : réseau
   if (e.request.cache === 'reload' || e.request.cache === 'no-cache') {
-    e.respondWith(reseau().catch(() => caches.match(e.request, { ignoreSearch: true })));
+    e.respondWith(reseau().catch(() => caches.match(cle)));
     return;
   }
   // fichiers de l'app : on affiche tout de suite la copie en cache, et on la rafraîchit en arrière-plan
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(c => {
+  e.respondWith(caches.match(cle).then(c => {
     const maj = reseau().catch(() => c);
     if (c) { e.waitUntil(maj.then(() => {}, () => {})); return c; }
     return maj;
