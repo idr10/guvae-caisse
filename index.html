@@ -620,6 +620,9 @@ html.android .dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,
   .glass,.card,.seg,.user,nav,.sheet,.btn.light{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
   .card::before,.seg::before,nav::before{display:none}
 }
+/* commande livrée : carte verte */
+.ocard.liv{background:#e6f5ec!important;box-shadow:inset 0 0 0 1.5px rgba(31,138,76,.38),var(--shadow)}
+.ocard.liv .nm{color:#14663a}
 </style>
 </head>
 <body>
@@ -1532,7 +1535,8 @@ function envoiTag(o) {
 }
 function orderCard(o) {
   const sync = o.appEdit ? '<span class="syncing">· envoi vers la feuille…</span>' : '';
-  return `<div class="card ocard press" data-oid="${o.id}">
+  const liv = o.statut === 'Livré' || (o.senditCode && colis.some(c => c.code === o.senditCode && estLivre(c)));
+  return `<div class="card ocard press${liv ? ' liv' : ''}" data-oid="${o.id}">
     <div class="o1"><div style="min-width:0"><div class="nm">${esc(o.nom || 'Sans nom')}</div>
       <div class="o2">${[o.ville, o.couleur, o.prix ? fmt(o.prix) + ' DH' : ''].filter(Boolean).map(esc).join(' · ')}</div></div>
       <span class="spill ${stClass(o.statut)}">${esc(stLabel(o.statut))}</span></div>
@@ -2375,7 +2379,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v57';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v58';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
