@@ -43,7 +43,53 @@ function envoyerNotif_(titre, corps, saufUid) {
 }
 
 /** Calcule le disponible par couleur (même calcul que l'app) et prévient quand il passe sous le seuil. */
-function verifierStockBas_(colisConnus) {   // colisConnus : liste déjà en mémoire (évite de tout relire)
+/**
+ * Règle du stock (la même dans l'application et dans le script) :
+ *  - commande reçue (Nouveau, Rappeler, Confirmé)  → sac réservé (−1)
+ *  - Livré                                          → reste sorti (vendu)
+ *  - Annulé ou Pas de réponse                       → le sac revient (+1)
+ *  - dès qu'un colis SENDIT existe pour la cliente (même téléphone), c'est le colis qui compte :
+ *    en cours = en livraison, livré = vendu, annulé / refusé = retour au stock
+ *  - commandes de plus de 60 jours jamais envoyées : oubliées (ne réservent plus)
+ */
+function calculStock_(moves, colis, orders, now) {
+  const cle = c => String(c || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const stK = s => String(s || '').toUpperCase().replace(/_/g, '');
+  const EN_COURS = ['PENDING', 'TOPREPARE', 'NEWDESTINATION', 'TOPICKUP', 'PICKEDUP', 'WAREHOUSE', 'TRANSIT', 'DISTRIBUTED', 'UNREACHABLE', 'POSTPONED', 'DELIVERING'];
+  const by = {};
+  let debut = Infinity;
+  moves.forEach(m => {
+    const k = cle(m.couleur); if (!k) return;
+    by[k] = by[k] || { nom: String(m.couleur).trim(), possede: 0, enCours: 0, reserve: 0, vendu: 0, retours: 0 };
+    by[k].possede += Number(m.qty) || 0;
+    if (m.type === 'initial' && m.ts) debut = Math.min(debut, Number(m.ts));
+  });
+  if (debut === Infinity) debut = 0;
+  const parTel = {};
+  colis.forEach(c => {
+    if (c.tel9) (parTel[c.tel9] = parTel[c.tel9] || []).push(Number(c.ts) || 0);
+    const s = c.couleur && by[cle(c.couleur)]; if (!s) return;
+    const st = stK(c.statut);
+    if (st === 'DELIVERED') { if (!c.avant) { s.vendu++; s.possede--; } }
+    else if (EN_COURS.indexOf(st) >= 0) s.enCours++;
+    else if (st === 'CANCELED' || st === 'REJECTED') s.retours++;
+  });
+  const FEN = now - 60 * 864e5;
+  orders.forEach(o => {
+    const s = o.couleur && by[cle(o.couleur)]; if (!s) return;
+    const st = cle(o.statut);
+    if (st === 'annule' || st === 'pas de reponse') return;                     // le sac revient
+    const t9 = String(o.tel || '').replace(/\D/g, '').slice(-9), ts = Number(o.ts) || 0;
+    if (!o.main && t9 && (parTel[t9] || []).some(t => t >= ts - 864e5)) return;  // le colis SENDIT compte déjà
+    if (st === 'livre') { if (o.main || (ts >= FEN && ts >= debut)) { s.vendu++; s.possede--; } return; }
+    if (!o.main && ts < FEN) return;
+    if (o.main && st === 'confirme') s.enCours++; else s.reserve++;
+  });
+  Object.keys(by).forEach(k => by[k].dispo = by[k].possede - by[k].enCours - by[k].reserve);
+  return by;
+}
+
+function verifierStockBas_(colisConnus, lignes) {   // colisConnus / lignes : déjà en mémoire (évite de tout relire)
   const lister = (col, champs) => {
     const out = []; let page = '';
     do {
@@ -53,30 +99,18 @@ function verifierStockBas_(colisConnus) {   // colisConnus : liste déjà en mé
     } while (page);
     return out;
   };
-  const cle = c => String(c || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-  const stK = s => String(s || '').toUpperCase().replace(/_/g, '');
-  const EN_COURS = ['PENDING', 'TOPREPARE', 'NEWDESTINATION', 'TOPICKUP', 'PICKEDUP', 'WAREHOUSE', 'TRANSIT', 'DISTRIBUTED', 'UNREACHABLE', 'POSTPONED', 'DELIVERING'];
-  const stock = {};
-  lister('stockMoves', ['couleur', 'qty']).forEach(m => {
-    const k = cle(m.couleur); if (!k) return;
-    stock[k] = stock[k] || { nom: String(m.couleur).trim(), dispo: 0 };
-    stock[k].dispo += Number(m.qty) || 0;
-  });
-  (colisConnus || lister('colis', ['couleur', 'statut', 'avant'])).forEach(c => {
-    const s = stock[cle(c.couleur)]; if (!s) return;
-    const st = stK(c.statut);
-    if (st === 'DELIVERED') { if (!c.avant) s.dispo--; }
-    else if (EN_COURS.indexOf(st) >= 0) s.dispo--;
-  });
-  // Commandes livrées à la main (sans SENDIT)
-  // seulement les commandes livrées à la main (petite requête, pas toutes les commandes)
+  const valeurs = o => Object.keys(o).map(k => o[k]);
+  let colis = colisConnus || valeurs(listerColis_());
+  if (colis.some(c => !('tel9' in c))) { cacheVider_('colisB'); colis = valeurs(listerColis_()); }  // ancien cache sans téléphone
+  if (!lignes) { const sh = SpreadsheetApp.getActive().getSheetByName(SHEET); lignes = lireLignes_(sh, colonnes_(sh)); }
+  // commandes livrées à la main (champ de l'app, pas dans la feuille)
+  const main = {};
   appel_('post', BASE + ':runQuery', { structuredQuery: {
     from: [{ collectionId: 'orders' }],
     where: { fieldFilter: { field: { fieldPath: 'livraison' }, op: 'EQUAL', value: { stringValue: 'main' } } }
-  } }).filter(x => x.document).map(x => depuisChamps_(x.document.fields || {})).forEach(o => {
-    const s = stock[cle(o.couleur)]; if (!s) return;
-    if (o.statut === 'Livré' || o.statut === 'Confirmé') s.dispo--;
-  });
+  } }).filter(x => x.document).forEach(x => main[x.document.name.split('/').pop()] = true);
+  const stock = calculStock_(lister('stockMoves', ['couleur', 'qty', 'ts', 'type']), colis,
+    lignes.map(r => ({ tel: r.tel, couleur: r.couleur, statut: r.statut, ts: r.ts, main: !!main[r.id] })), Date.now());
   const props = PropertiesService.getScriptProperties();
   Object.keys(stock).forEach(k => {
     const s = stock[k], prop = 'stockbas_' + k, dernier = props.getProperty(prop);
@@ -223,6 +257,12 @@ function syncShopify_(stock) {
   const p = PropertiesService.getScriptProperties();
   if (!p.getProperty('SHOPIFY_STORE') || !(p.getProperty('SHOPIFY_TOKEN') || p.getProperty('SHOPIFY_CLIENT_ID'))) return;
   const cle = c => String(c || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  // On n'écrit dans Shopify que les couleurs dont le stock de l'app a changé depuis le dernier envoi :
+  // une commande Shopify a déjà retiré son sac côté Shopify, l'app ne doit pas le remettre avant de la recevoir.
+  let dernier = null; try { dernier = JSON.parse(p.getProperty('shopify_dernier') || 'null'); } catch (e) {}
+  const change = {}; Object.keys(stock).forEach(k => { if (!dernier || dernier[k] !== stock[k].dispo) change[k] = true; });
+  const memoriser = () => { const m = {}; Object.keys(stock).forEach(k => m[k] = stock[k].dispo); p.setProperty('shopify_dernier', JSON.stringify(m)); };
+  if (!Object.keys(change).length) return;
   const data = shopifyGql_(`query StockVariantes($q: String) {
     products(first: 50, query: $q) {
       nodes {
@@ -248,7 +288,7 @@ function syncShopify_(stock) {
   const quantites = [], journal = [];
   (data.products.nodes || []).forEach(prod => (prod.variants.nodes || []).forEach(v => {
     const opt = (v.selectedOptions || []).find(o => /couleur|color|colour|لون/i.test(o.name));
-    const s = opt && stock[cle(opt.value)];
+    const s = opt && change[cle(opt.value)] && stock[cle(opt.value)];
     if (!s || !v.inventoryItem || !v.inventoryItem.tracked) return;
     const niv = (v.inventoryItem.inventoryLevels.nodes || []).find(n => n.location && n.location.isActive);
     if (!niv) return;
@@ -270,6 +310,7 @@ function syncShopify_(stock) {
     if (errs.length) erreur = errs.map(e => e.message).join(' ; ').slice(0, 200);
     else journaliser_('Shopify', 'Stock Shopify', journal.join(' | '));
   }
+  if (!erreur) memoriser();   // en cas d'erreur, on réessaie au prochain passage
   commit_([{ update: { name: 'projects/' + PROJECT + '/databases/(default)/documents/meta/shopify',
     fields: versChamps_({ derniereSynchro: Date.now(), changements: quantites.length, erreur }) } }]);
   if (erreur) Logger.log('Shopify : ' + erreur);

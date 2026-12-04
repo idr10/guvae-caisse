@@ -313,9 +313,9 @@ nav svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.7;fill:none}
 .stk .big{display:flex;align-items:baseline;gap:6px;margin-top:12px}
 .stk .big b{font-size:34px;font-weight:600;letter-spacing:-.02em;line-height:1}
 .stk .big span{font-size:13px;color:var(--muted)}
-.stk .trio{display:grid;grid-template-columns:repeat(3,1fr);margin-top:12px;padding-top:12px;border-top:1px solid rgba(18,18,22,.06)}
+.stk .trio{display:grid;grid-template-columns:repeat(4,1fr);margin-top:12px;padding-top:12px;border-top:1px solid rgba(18,18,22,.06)}
 .stk .trio div{min-width:0}
-.stk .trio div+div{padding-left:12px;border-left:1px solid rgba(18,18,22,.06)}
+.stk .trio div+div{padding-left:8px;border-left:1px solid rgba(18,18,22,.06)}
 .stk .trio b{display:block;font-size:17px;font-weight:600}
 .stk .trio span{font-size:11px;color:var(--muted)}
 .stk .bar{margin-top:12px}
@@ -1805,7 +1805,7 @@ $('kSave').onclick = async () => {
 };
 
 // ---------- stock (colis SENDIT) ----------
-// Disponible = stock possédé − colis en cours ; un colis livré sort du stock ; annulé / refusé = retour au stock
+// Disponible = stock possédé − commandes réservées − colis en cours ; livré = vendu ; annulé / pas de réponse / retour = le sac revient
 // SENDIT renvoie parfois les codes sans « _ » (TOPICKUP) : on compare sans les « _ »
 const stK = s => String(s || '').toUpperCase().replace(/_/g, '');
 const EN_COURS_K = ['PENDING', 'TOPREPARE', 'NEWDESTINATION', 'TOPICKUP', 'PICKEDUP', 'WAREHOUSE', 'TRANSIT', 'DISTRIBUTED', 'UNREACHABLE', 'POSTPONED', 'DELIVERING'];
@@ -1828,26 +1828,54 @@ function setCmdTab(t) {
 }
 $('cmdTabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b && b.dataset.t !== cmdTab) { haptic(); setCmdTab(b.dataset.t); } };
 
-function stockData() {
+/**
+ * Règle du stock (la même dans l'application et dans le script) :
+ *  - commande reçue (Nouveau, Rappeler, Confirmé)  → sac réservé (−1)
+ *  - Livré                                          → reste sorti (vendu)
+ *  - Annulé ou Pas de réponse                       → le sac revient (+1)
+ *  - dès qu'un colis SENDIT existe pour la cliente (même téléphone), c'est le colis qui compte :
+ *    en cours = en livraison, livré = vendu, annulé / refusé = retour au stock
+ *  - commandes de plus de 60 jours jamais envoyées : oubliées (ne réservent plus)
+ */
+function calculStock(moves, colis, orders, now) {
+  const cle = c => String(c || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const stK = s => String(s || '').toUpperCase().replace(/_/g, '');
+  const EN_COURS = ['PENDING', 'TOPREPARE', 'NEWDESTINATION', 'TOPICKUP', 'PICKEDUP', 'WAREHOUSE', 'TRANSIT', 'DISTRIBUTED', 'UNREACHABLE', 'POSTPONED', 'DELIVERING'];
   const by = {};
-  const get = c => { const k = keyOf(c); return by[k] = by[k] || { nom: cap(String(c).trim()), possede: 0, enCours: 0, vendu: 0, retours: 0 }; };
-  moves.forEach(m => { if (m.couleur) get(m.couleur).possede += +m.qty || 0; });
+  let debut = Infinity;
+  moves.forEach(m => {
+    const k = cle(m.couleur); if (!k) return;
+    by[k] = by[k] || { nom: String(m.couleur).trim(), possede: 0, enCours: 0, reserve: 0, vendu: 0, retours: 0 };
+    by[k].possede += Number(m.qty) || 0;
+    if (m.type === 'initial' && m.ts) debut = Math.min(debut, Number(m.ts));
+  });
+  if (debut === Infinity) debut = 0;
+  const parTel = {};
   colis.forEach(c => {
-    if (!c.couleur || !by[keyOf(c.couleur)]) return;
-    const s = get(c.couleur);
-    if (estLivre(c)) { if (!c.avant) { s.vendu++; s.possede--; } }
-    else if (enCours(c)) s.enCours++;
-    else if (estRetour(c)) s.retours++;
+    if (c.tel9) (parTel[c.tel9] = parTel[c.tel9] || []).push(Number(c.ts) || 0);
+    const s = c.couleur && by[cle(c.couleur)]; if (!s) return;
+    const st = stK(c.statut);
+    if (st === 'DELIVERED') { if (!c.avant) { s.vendu++; s.possede--; } }
+    else if (EN_COURS.indexOf(st) >= 0) s.enCours++;
+    else if (st === 'CANCELED' || st === 'REJECTED') s.retours++;
   });
-  // Commandes livrées à la main (sans SENDIT) : Confirmé = sac réservé, Livré = vendu
+  const FEN = now - 60 * 864e5;
   orders.forEach(o => {
-    if (o.livraison !== 'main' || !o.couleur || !by[keyOf(o.couleur)]) return;
-    const s = get(o.couleur);
-    if (o.statut === 'Livré') { s.vendu++; s.possede--; }
-    else if (o.statut === 'Confirmé') s.enCours++;
+    const s = o.couleur && by[cle(o.couleur)]; if (!s) return;
+    const st = cle(o.statut);
+    if (st === 'annule' || st === 'pas de reponse') return;                     // le sac revient
+    const t9 = String(o.tel || '').replace(/\D/g, '').slice(-9), ts = Number(o.ts) || 0;
+    if (!o.main && t9 && (parTel[t9] || []).some(t => t >= ts - 864e5)) return;  // le colis SENDIT compte déjà
+    if (st === 'livre') { if (o.main || (ts >= FEN && ts >= debut)) { s.vendu++; s.possede--; } return; }
+    if (!o.main && ts < FEN) return;
+    if (o.main && st === 'confirme') s.enCours++; else s.reserve++;
   });
-  Object.values(by).forEach(s => s.dispo = s.possede - s.enCours);
-  return Object.values(by).sort((a, b) => b.possede - a.possede);
+  Object.keys(by).forEach(k => by[k].dispo = by[k].possede - by[k].enCours - by[k].reserve);
+  return by;
+}
+function stockData() {
+  const by = calculStock(moves, colis, orders.map(o => ({ tel: o.tel, couleur: o.couleur, statut: o.statut, ts: o.ts, main: o.livraison === 'main' })), Date.now());
+  return Object.values(by).map(s => ({ ...s, nom: cap(s.nom) })).sort((a, b) => b.possede - a.possede);
 }
 const colorsKnown = () => stockData().map(s => s.nom);
 function colisPill(c) {
@@ -1878,9 +1906,9 @@ document.addEventListener('click', e => {
 function renderStock(anim) {
   if (!$('stkGrid')) return;
   const data = stockData();
-  const totDispo = data.reduce((s, x) => s + x.dispo, 0), totCours = data.reduce((s, x) => s + x.enCours, 0);
+  const totDispo = data.reduce((s, x) => s + x.dispo, 0), totCours = data.reduce((s, x) => s + x.enCours, 0), totRes = data.reduce((s, x) => s + x.reserve, 0);
   const valeur = data.reduce((s, x) => s + (couts[keyOf(x.nom)] >= 0 ? Math.max(0, x.possede) * couts[keyOf(x.nom)] : 0), 0);
-  $('stkSub').textContent = data.length ? `${totDispo} disponibles · ${totCours} en cours de livraison${valeur ? ' · valeur ' + fmt(Math.round(valeur)) + ' DH' : ''}` : 'Aucun stock enregistré';
+  $('stkSub').textContent = data.length ? `${totDispo} disponibles · ${totRes} réservés · ${totCours} en cours de livraison${valeur ? ' · valeur ' + fmt(Math.round(valeur)) + ' DH' : ''}` : 'Aucun stock enregistré';
   const sh = shopifyMeta;
   $('shopSync').classList.toggle('hidden', !sh);
   if (sh) $('shopSync').innerHTML = sh.erreur ? `<i class="off"></i><span>Shopify : ${esc(sh.erreur)}</span>`
@@ -1899,7 +1927,7 @@ function renderStock(anim) {
       ${(() => { const cu = couts[keyOf(x.nom)]; return cu >= 0
         ? `<button class="valeur" data-cout="${esc(x.nom)}"><span>Valeur du stock</span><b class="num">${fmt(Math.round(Math.max(0, x.possede) * cu))} DH</b><small>${fmt(cu)} DH / sac</small></button>`
         : `<button class="valeur manque" data-cout="${esc(x.nom)}"><span>＋ Ajouter le prix d’achat</span></button>`; })()}
-      <div class="trio"><div><b class="num">${x.possede}</b><span>Possédés</span></div><div><b class="num" style="color:#8a6a00">${x.enCours}</b><span>En cours</span></div><div><b class="num" style="color:var(--in)">${x.vendu}</b><span>Vendus</span></div></div></div>`;
+      <div class="trio"><div><b class="num">${x.possede}</b><span>Possédés</span></div><div><b class="num" style="color:var(--accent)">${x.reserve}</b><span>Réservés</span></div><div><b class="num" style="color:#8a6a00">${x.enCours}</b><span>En cours</span></div><div><b class="num" style="color:var(--in)">${x.vendu}</b><span>Vendus</span></div></div></div>`;
   }).join('') : `<div class="card">${EMPTY('Pas encore de stock', 'Touchez « Ajouter » pour enregistrer vos sacs.')}</div>`;
   const known = new Set(data.map(x => keyOf(x.nom)));
   const unknown = colis.filter(c => (enCours(c) || (estLivre(c) && !c.avant)) && (!c.couleur || !known.has(keyOf(c.couleur))))
@@ -2379,7 +2407,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v58';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v59';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();

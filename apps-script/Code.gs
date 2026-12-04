@@ -159,6 +159,8 @@ function synchroniser() {
     const h = {}; rows.forEach(r => { const ex = existants[r.id]; h[r.id] = ex && ex.appEdit ? ex.h : r.h; });
     cacheEcrire_('orders', h);
     props.setProperty('hash', empreinte);
+    // Nouvelle commande ou statut changé → stock réservé / rendu, et Shopify suit
+    try { verifierStockBas_(null, rows); } catch (e) { Logger.log('Stock : ' + e); }
   } finally {
     lock.releaseLock();
   }
