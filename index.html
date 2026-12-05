@@ -670,6 +670,17 @@ html,body,button,a,input,select,textarea,label,.press{touch-action:manipulation}
 #lock p{color:var(--muted);font-size:14px;margin:0}
 #lock .btn{min-width:240px}
 #lock .link{color:var(--muted);font-size:13px;margin-top:6px}
+/* Prêts du projet */
+.prtot{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 12px}
+.prtot .card{padding:14px 16px}
+.prtot span{display:block;font-size:12px;color:var(--muted)}
+.prtot b{display:block;font-size:22px;font-weight:600;margin-top:4px;letter-spacing:-.01em}
+.prtot b.zero{color:var(--in)}
+.practs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.jrow .m{align-self:center;font-weight:600;font-size:14px;flex:none}
+.jrow .m.p{color:var(--danger)}.jrow .m.r{color:var(--in)}
+.jrow .del{align-self:center;flex:none;width:30px;height:30px;border-radius:50%;color:var(--muted);font-size:16px}
+#pfsheet .type-seg{margin:10px auto 0;width:max-content}
 </style>
 </head>
 <body>
@@ -878,6 +889,9 @@ html,body,button,a,input,select,textarea,label,.press{touch-action:manipulation}
       <div class="group-label rv">Notifications</div>
       <div class="card rv"><button class="row" id="notifBtn"><span class="tile"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span>
         <span class="t">Notifications<br><small id="notifSub" style="color:var(--muted);font-size:12px">Stock bas et opérations de l'autre utilisateur</small></span><span class="pill flat" id="notifPill">Désactivées</span></button></div>
+      <div class="group-label rv">Prêts du projet</div>
+      <div class="card rv"><button class="row" id="prBtn"><span class="tile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M12 6.5v3M10.8 7.2h1.8a.8.8 0 0 1 0 1.6h-1.2a.8.8 0 0 0 0 1.6h1.8"/><path d="M3 18l3-3h4l3 1h3a1.5 1.5 0 0 1 0 3h-4M3 21h11l6-4"/></svg></span>
+        <span class="t">Prêts<br><small id="prSub" style="color:var(--muted);font-size:12px">Argent pris du projet, à rembourser</small></span><span class="pill flat" id="prPill">0 DH</span></button></div>
       <div class="group-label rv">Données</div>
       <div class="card rv">
         <button class="row" id="jBtn"><span class="tile"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span><span class="t">Journal d’activité</span><span class="chev">›</span></button>
@@ -1017,6 +1031,25 @@ html,body,button,a,input,select,textarea,label,.press{touch-action:manipulation}
   <div class="sheet-head"><button class="cancel" id="jCancel">Fermer</button><h3 style="font-size:15px;font-weight:600;text-align:center">Journal d’activité</h3><span></span></div>
   <p style="text-align:center;color:var(--muted);font-size:13px;margin:6px 0 10px">Les 100 dernières actions : qui, quoi, quand.</p>
   <div id="jList"></div>
+</div>
+
+<!-- ===== Prêts du projet (séparés de la caisse) ===== -->
+<div class="sheet ksheet" id="prsheet" role="dialog" aria-modal="true" aria-label="Prêts du projet">
+  <div class="grabber"></div>
+  <div class="sheet-head"><button class="cancel" id="prCancel">Fermer</button><h3 style="font-size:15px;font-weight:600;text-align:center">Prêts du projet</h3><span></span></div>
+  <p style="text-align:center;color:var(--muted);font-size:13px;margin:6px 0 4px">Argent pris du projet, à rembourser. Ne change pas le solde de la caisse.</p>
+  <div class="prtot" id="prTot"></div>
+  <div class="practs"><button class="btn dark press" id="prPret">Emprunter</button><button class="btn green press" id="prRemb">Rembourser</button></div>
+  <div id="prList"></div>
+</div>
+<div class="sheet" id="pfsheet" role="dialog" aria-modal="true" aria-label="Prêt">
+  <div class="grabber"></div>
+  <div class="sheet-head"><button class="cancel" id="pfCancel">Annuler</button><h3 id="pfTitle" style="font-size:15px;font-weight:600;text-align:center">Emprunter</h3><span></span></div>
+  <div class="type-seg" id="pfQui" role="group" aria-label="Qui"><button data-q="Oussama">Oussama</button><button data-q="Othman">Othman</button></div>
+  <label class="amount"><input id="pfAmount" aria-label="Montant en DH" type="text" inputmode="decimal" placeholder="0" autocomplete="off"><span>DH</span></label>
+  <input class="field" id="pfNote" placeholder="Pourquoi ? (facultatif)" autocomplete="off" maxlength="120">
+  <div class="err" id="pfErr"></div>
+  <button class="btn dark block press" id="pfSave">Enregistrer</button>
 </div>
 
 <!-- ===== Corbeille ===== -->
@@ -1160,6 +1193,9 @@ A.onAuthStateChanged(auth, user => {
   if (fidActif()) verrouiller();   // Face ID : écran verrouillé avant d'afficher les données
   show('app'); go('home');
   initNotifs(); fidUi();
+  unsubX.push(F.onSnapshot(F.query(F.collection(fs, 'prets'), F.orderBy('ts', 'desc')), snap => {
+    prets = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderPrets();
+  }, err => console.error('prets', err)));
   unsub = F.onSnapshot(F.query(opsCol, F.orderBy('ts', 'desc')), { includeMetadataChanges: true }, snap => {
     ops = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     if (!snap.metadata.fromCache) opsSrv = true;
@@ -1582,6 +1618,66 @@ async function openJournal() {
   } catch (e) { console.error(e); $('jList').innerHTML = EMPTY('Journal indisponible', 'Réessayez plus tard.'); }
 }
 const closeJournal = () => { $('jsheet').classList.remove('open'); $('scrim').classList.remove('open'); };
+
+// ---------- prêts du projet : séparés de la caisse (le solde ne bouge pas) ----------
+const PERS = ['Oussama', 'Othman'];
+let prets = [], pfType = 'pret', pfQui = '';
+const duDe = q => prets.reduce((t, x) => x.qui !== q ? t : t + (x.type === 'pret' ? 1 : -1) * (Number(x.montant) || 0), 0);
+function renderPrets() {
+  const dus = PERS.map(q => ({ q, du: Math.round(duDe(q) * 100) / 100 })), tot = dus.reduce((t, x) => t + x.du, 0);
+  $('prPill').textContent = fmt(tot) + ' DH'; $('prPill').className = 'pill ' + (tot > 0 ? 'down' : 'flat');
+  $('prSub').textContent = tot > 0 ? dus.filter(x => x.du > 0).map(x => `${x.q} doit ${fmt(x.du)} DH`).join(' · ') : 'Argent pris du projet, à rembourser';
+  $('prTot').innerHTML = dus.map(x => `<div class="card"><span>${x.q} doit</span><b class="num ${x.du > 0 ? '' : 'zero'}">${fmt(x.du)} DH</b></div>`).join('');
+  const date = t => new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  $('prList').innerHTML = prets.length ? grouper(prets, x => x.ts).map(({ k, l }) => grpHead(k) + '<div class="card list">' + l.map(x => `<div class="jrow">
+      <div class="t"><div class="n">${x.type === 'pret' ? 'Prêt' : 'Remboursement'} · ${esc(x.qui)}</div><div class="s">${x.note ? esc(x.note) + ' · ' : ''}noté par ${esc(x.user || '')} · ${date(x.ts)}</div></div>
+      <span class="m ${x.type === 'pret' ? 'p' : 'r'}">${x.type === 'pret' ? '−' : '+'}${fmt(x.montant)} DH</span>
+      ${me && x.uid === me.uid ? `<button class="del press" data-prdel="${esc(x.id)}" aria-label="Supprimer">×</button>` : ''}</div>`).join('') + '</div>').join('')
+    : EMPTY('Aucun prêt', 'Quand l’un de vous prend de l’argent du projet, notez-le ici.');
+}
+const closePrets = () => { $('prsheet').classList.remove('open'); $('scrim').classList.remove('open'); };
+$('prBtn').onclick = () => { haptic(); renderPrets(); $('scrim').classList.add('open'); $('prsheet').classList.add('open'); };
+$('prCancel').onclick = closePrets;
+const setPfQui = q => { pfQui = q; [...$('pfQui').children].forEach(b => b.classList.toggle('on', b.dataset.q === q)); };
+const fitPf = () => { const el = $('pfAmount'); el.style.width = (Math.max(1, el.value.length) * 0.58 + 0.08) + 'em'; };
+function openPf(type) {
+  pfType = type;
+  $('pfTitle').textContent = type === 'pret' ? 'Emprunter' : 'Rembourser';
+  $('pfSave').className = 'btn block press ' + (type === 'pret' ? 'dark' : 'green');
+  $('pfAmount').value = ''; $('pfNote').value = ''; $('pfErr').textContent = ''; fitPf();
+  const moi = me ? nameOf(me) : PERS[0];
+  setPfQui(PERS.includes(moi) ? moi : PERS[0]);
+  $('prsheet').classList.remove('open'); $('pfsheet').classList.add('open');
+  setTimeout(() => $('pfAmount').focus(), 60);
+}
+$('prPret').onclick = () => { haptic(); openPf('pret'); };
+$('prRemb').onclick = () => { haptic(); openPf('remb'); };
+$('pfCancel').onclick = () => { $('pfsheet').classList.remove('open'); $('prsheet').classList.add('open'); };
+$('pfQui').onclick = e => { const b = e.target.closest('[data-q]'); if (b) { haptic(); setPfQui(b.dataset.q); } };
+$('pfAmount').oninput = e => { e.target.value = e.target.value.replace(',', '.').replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1'); fitPf(); $('pfErr').textContent = ''; };
+$('pfSave').onclick = async () => {
+  const montant = Math.round(parseFloat($('pfAmount').value) * 100) / 100, note = $('pfNote').value.trim().slice(0, 120);
+  const fail = m => { haptic(); shake($('pfSave')); $('pfErr').textContent = m; };
+  if (!(montant > 0)) return fail('Entrez le montant.');
+  if (montant >= 1e6) return fail('Montant trop grand.');
+  const du = Math.round(duDe(pfQui) * 100) / 100;
+  if (pfType === 'remb' && montant > du) return fail(du > 0 ? `${pfQui} ne doit que ${fmt(du)} DH.` : `${pfQui} ne doit rien.`);
+  if (anti2($('pfSave'))) return;
+  const x = { type: pfType, qui: pfQui, montant, note, ts: Date.now(), user: nameOf(me), uid: me.uid };
+  try {
+    await F.addDoc(F.collection(fs, 'prets'), x);
+    journal(pfType === 'pret' ? 'Prêt' : 'Remboursement', `${pfQui} · ${fmt(montant)} DH${note ? ' · ' + note : ''}`);
+    haptic(); toast(pfType === 'pret' ? `Prêt noté : ${pfQui} ${fmt(montant)} DH` : `Remboursement noté : ${fmt(montant)} DH`);
+    $('pfsheet').classList.remove('open'); $('prsheet').classList.add('open');
+  } catch (err) { console.error(err); fail(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur d’enregistrement'); }
+};
+$('prList').onclick = async e => {
+  const b = e.target.closest('[data-prdel]'); if (!b) return;
+  const x = prets.find(p => p.id === b.dataset.prdel); if (!x) return;
+  if (!confirm(`Supprimer ce ${x.type === 'pret' ? 'prêt' : 'remboursement'} de ${fmt(x.montant)} DH (${x.qui}) ?`)) return;
+  try { await F.deleteDoc(F.doc(fs, 'prets', x.id)); journal('Prêt supprimé', `${x.type === 'pret' ? 'Prêt' : 'Remboursement'} · ${x.qui} · ${fmt(x.montant)} DH`); toast('Supprimé'); }
+  catch (err) { console.error(err); toast('Suppression impossible', false); }
+};
 
 // ---------- corbeille : tout ce qui est supprimé peut être restauré ----------
 let corb = [];
@@ -2396,10 +2492,10 @@ document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { haptic(
 $('typeSeg').onclick = e => { const b = e.target.closest('[data-t]'); if (b && b.dataset.t !== mode) { haptic(); const keep = $('fMotif').value; setType(b.dataset.t); if (editing) $('fMotif').value = keep; } };
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || !$('scrim').classList.contains('open')) return;
-  const top = ['psheet', 'tsheet', 'csheet', 'ksheet', 'esheet', 'jsheet', 'ssheet', 'sheet', 'osheet'].find(id => $(id).classList.contains('open'));
+  const top = ['psheet', 'pfsheet', 'prsheet', 'tsheet', 'csheet', 'ksheet', 'esheet', 'jsheet', 'ssheet', 'sheet', 'osheet'].find(id => $(id).classList.contains('open'));
   if (top) { e.preventDefault(); $(top).querySelector('.sheet-head .cancel')?.click(); }
 });
-$('scrim').onclick = () => { if ($('psheet').classList.contains('open')) { snoozePay(); return; } closeSheet(); closeOrder(); $('ssheet').classList.remove('open'); $('csheet').classList.remove('open'); $('ksheet').classList.remove('open'); $('esheet').classList.remove('open'); $('jsheet').classList.remove('open'); $('tsheet').classList.remove('open'); }; $('cancel').onclick = closeSheet;
+$('scrim').onclick = () => { if ($('psheet').classList.contains('open')) { snoozePay(); return; } closeSheet(); closeOrder(); $('ssheet').classList.remove('open'); $('csheet').classList.remove('open'); $('ksheet').classList.remove('open'); $('esheet').classList.remove('open'); $('jsheet').classList.remove('open'); $('tsheet').classList.remove('open'); $('prsheet').classList.remove('open'); $('pfsheet').classList.remove('open'); }; $('cancel').onclick = closeSheet;
 
 function pickMotif(m, focus = true) {
   motifSel = m;
@@ -2691,7 +2787,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v68';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v69';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();

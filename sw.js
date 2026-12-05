@@ -13,7 +13,7 @@ self.addEventListener('notificationclick', e => {
   }));
 });
 
-const CACHE = 'guvae-v68';
+const CACHE = 'guvae-v69';
 const FIXE = 'guvae-fixe';   // SDK Firebase + polices : gardés d'une version de l'app à l'autre
 const FILES = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon.png', './logo-gl.png'];
 

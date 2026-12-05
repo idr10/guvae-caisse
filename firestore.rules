@@ -73,6 +73,18 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['type', 'opId', 'ts', 'user', 'uid', 'titre', 'data'])
         && request.resource.data.uid == request.auth.uid;
     }
+    // Prêts du projet (séparés de la caisse) : on ajoute ; seul l'auteur peut supprimer sa ligne
+    match /prets/{id} {
+      allow read: if autorise();
+      allow create: if autorise()
+        && request.resource.data.keys().hasOnly(['type', 'qui', 'montant', 'note', 'ts', 'user', 'uid'])
+        && request.resource.data.type in ['pret', 'remb']
+        && request.resource.data.qui in ['Oussama', 'Othman']
+        && request.resource.data.montant is number && request.resource.data.montant > 0 && request.resource.data.montant < 1000000
+        && request.resource.data.note is string && request.resource.data.note.size() <= 120
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if autorise() && resource.data.uid == request.auth.uid;
+    }
     // Prix d'achat moyen d'un sac, par couleur
     match /couts/{c} {
       allow read: if autorise();
