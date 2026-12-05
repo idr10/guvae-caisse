@@ -465,7 +465,6 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
 .stk[data-stk]{cursor:pointer}
 .newc{display:flex;align-items:center;justify-content:center;min-height:56px;border:1.5px dashed rgba(18,18,22,.18);border-radius:var(--r-card);font-size:13px;font-weight:600;color:var(--muted);background:none;width:100%}
 .stk .tap{display:block;margin-top:10px;font-size:11px;color:var(--muted);text-align:center}
-#sSeg{margin:12px auto 0;width:max-content}
 .jrow .t{flex:1;min-width:0}.jrow .n{font-size:14px;font-weight:500}.jrow .s{font-size:12px;color:var(--muted);margin-top:2px;word-break:break-word}
 .jrow .w{text-align:right;font-size:11px;color:var(--muted);flex:none}.jrow .w b{display:block;font-size:12px;font-weight:600;color:var(--ink)}
 /* écran de chargement : logo qui respire */
@@ -925,13 +924,12 @@ html,body,button,a,input,select,textarea,label,.press{touch-action:manipulation}
 <div class="sheet" id="ssheet" role="dialog" aria-modal="true" aria-label="Stock">
   <div class="grabber"></div>
   <div class="sheet-head"><button class="cancel" id="sCancel">Annuler</button><h3 id="sTitle" style="font-size:15px;font-weight:600;text-align:center">Ajouter du stock</h3><span></span></div>
-  <div class="type-seg" id="sSeg" role="group" aria-label="Ajouter ou corriger"><button data-m="add">Ajouter</button><button data-m="fix">Corriger</button></div>
-  <p class="sub" id="sHelp" style="text-align:center;color:var(--muted);font-size:13px;margin-top:6px"></p>
+  <p class="sub" id="sHelp" style="text-align:center;color:var(--muted);font-size:13px;margin-top:6px">+ pour ajouter des sacs, − pour en retirer (abîmé, perdu…)</p>
   <div class="qty"><button id="sMinus" aria-label="Moins">−</button><div class="qwrap" id="sQWrap"><input id="sQty" aria-label="Quantité de sacs" type="text" inputmode="numeric" value="1"><div class="odo" id="sOdo" aria-hidden="true"></div></div><button id="sPlus" aria-label="Plus">+</button></div>
   <div id="sColorWrap"><div class="field-label" id="lbSCouleur">Couleur</div>
   <div class="colors" id="sColors" role="group" aria-labelledby="lbSCouleur"></div></div>
   <input class="field hidden" id="sNew" placeholder="Nom de la nouvelle couleur" autocomplete="off" style="margin-top:10px">
-  <div id="sPrixWrap"><label class="field-label" for="sPrix" style="margin-top:12px">Prix d’achat d’un sac (DH)</label>
+  <div id="sPrixWrap"><label class="field-label" for="sPrix" style="margin-top:12px">Prix d’achat d’un sac (DH) <span style="color:var(--muted);font-weight:400">— facultatif</span></label>
   <input class="field" id="sPrix" inputmode="decimal" autocomplete="off" placeholder="ex : 120"></div>
   <input class="field" id="sNote" placeholder="Note (facultatif)" autocomplete="off" style="margin-top:10px">
   <div class="err" id="sErr"></div>
@@ -2132,14 +2130,11 @@ function colorChips(el, current, withNew) {
     + (withNew ? `<button data-c="__new" class="${current === '__new' ? 'on' : ''}"><span class="swatch" style="background:#fff"></span>Nouvelle</button>` : '');
 }
 let sFixe = false;   // ouvert depuis la carte d'une couleur : la couleur est déjà choisie
-function setStockMode(mode) {
-  sMode = mode;
-  [...$('sSeg').children].forEach(b => b.classList.toggle('on', b.dataset.m === mode));
-  if (!sFixe) $('sTitle').textContent = mode === 'add' ? 'Ajouter du stock' : 'Corriger le stock';
-  $('sHelp').textContent = mode === 'add' ? 'Nouveaux sacs reçus (ils s’ajoutent au stock).' : 'Utilisez − pour retirer (sac abîmé, perdu…) et + pour ajouter.';
-  $('sPrixWrap').classList.toggle('hidden', mode !== 'add');
-  $('sQty').value = mode === 'add' ? '1' : '-1'; odoRender(true, false);
-  $('sSave').className = 'btn block press ' + (mode === 'add' ? 'green' : 'dark');
+// Plus de choix Ajouter / Corriger : quantité positive = sacs ajoutés, négative = sacs retirés
+function majStockMode() {
+  sMode = (parseInt($('sQty').value, 10) || 0) < 0 ? 'fix' : 'add';
+  $('sPrixWrap').classList.toggle('hidden', sMode !== 'add');
+  $('sSave').className = 'btn block press ' + (sMode === 'add' ? 'green' : 'dark');
 }
 function openStock(mode, couleur, nouvelle) {
   sFixe = !!couleur; sColor = couleur || (nouvelle ? '__new' : colorsKnown()[0] || '__new');
@@ -2147,10 +2142,10 @@ function openStock(mode, couleur, nouvelle) {
   $('sColorWrap').classList.toggle('hidden', sFixe);
   $('sPrix').value = ''; $('sNote').value = ''; $('sNew').value = ''; $('sErr').textContent = '';
   colorChips($('sColors'), sColor, true); $('sNew').classList.toggle('hidden', sColor !== '__new');
-  setStockMode(mode);
+  $('sQty').value = '1'; odoRender(true, false); majStockMode();
+  if (!sFixe) $('sTitle').textContent = 'Stock';
   $('scrim').classList.add('open'); $('ssheet').classList.add('open');
 }
-$('sSeg').onclick = e => { const b = e.target.closest('[data-m]'); if (b && b.dataset.m !== sMode) { haptic(); setStockMode(b.dataset.m); } };
 // Toucher la carte d'une couleur → ajouter / corriger cette couleur
 document.addEventListener('click', e => {
   const c = e.target.closest('.stk[data-stk]'); if (!c || e.target.closest('[data-cout]')) return;
@@ -2160,7 +2155,7 @@ const closeStock = () => { $('ssheet').classList.remove('open'); $('scrim').clas
 document.addEventListener('click', e => { if (e.target.closest('[data-newc]')) { haptic(); openStock('add', '', true); } });
 $('sCancel').onclick = closeStock;
 $('sColors').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; haptic(); sColor = b.dataset.c; colorChips($('sColors'), sColor, true); $('sNew').classList.toggle('hidden', sColor !== '__new'); if (sColor === '__new') $('sNew').focus(); };
-const stepQty = d => { const avant = $('sQty').value; let v = parseInt(avant, 10) || 0; v += d; if (sMode === 'add' && v < 1) v = 1; if (v === 0) v += d; $('sQty').value = String(v);
+const stepQty = d => { const avant = $('sQty').value; let v = parseInt(avant, 10) || 0; v += d; if (v === 0) v += d; $('sQty').value = String(v); majStockMode();
   if (String(v) === avant && !reduceMotion) $('sOdo').animate([{ translate: '0 0' }, { translate: `${d * 4}px 0` }, { translate: `${-d * 2}px 0` }, { translate: '0 0' }], { duration: 300, easing: 'ease-out' });
   else odoRender(d > 0, true); };
 // + / − : 1 toucher = 1 sac ; appui long : ça défile de plus en plus vite
@@ -2178,7 +2173,7 @@ const stepQty = d => { const avant = $('sQty').value; let v = parseInt(avant, 10
   b.addEventListener('contextmenu', e => e.preventDefault());
   b.onclick = e => { if (e.detail === 0) { haptic(); stepQty(d); } };   // clavier seulement
 });
-$('sQty').oninput = e => { e.target.value = e.target.value.replace(sMode === 'add' ? /[^\d]/g : /[^\d-]/g, '').replace(/(?!^)-/g, ''); odoRender(true, false); };
+$('sQty').oninput = e => { e.target.value = e.target.value.replace(/[^\d-]/g, '').replace(/(?!^)-/g, ''); odoRender(true, false); majStockMode(); };
 $('sQty').addEventListener('focus', () => $('sQWrap').classList.add('edit'));
 $('sQty').addEventListener('blur', () => { $('sQWrap').classList.remove('edit'); odoRender(true, false); });
 $('sSave').onclick = () => {
@@ -2186,14 +2181,14 @@ $('sSave').onclick = () => {
   const couleur = sColor === '__new' ? cap($('sNew').value.trim()) : sColor;
   const fail = m => { haptic(); shake($('sSave')); $('sErr').textContent = m; };
   if (!qty) return fail('Entrez une quantité.');
-  if (sMode === 'add' && qty < 0) return fail('La quantité doit être positive.');
+  majStockMode();
   if (!couleur) return fail('Choisissez une couleur.');
   if (couleur.length > 40) return fail('Nom de couleur trop long (40 max.).');
   const prixAchat = parseFloat($('sPrix').value.replace(',', '.'));
-  if (sMode === 'add' && !(prixAchat >= 0)) return fail('Écrivez le prix d’achat d’un sac.');
+  const avecPrix = sMode === 'add' && prixAchat >= 0;   // prix facultatif
   if (anti2($('sSave'))) return;
   const mv = { couleur, qty, type: sMode === 'add' ? 'ajout' : 'correction', note: $('sNote').value.trim(), ts: Date.now(), user: nameOf(me), uid: me.uid };
-  if (sMode === 'add') {
+  if (avecPrix) {
     mv.prixAchat = prixAchat;
     // coût moyen : (ancien coût × sacs possédés + nouveau prix × nouveaux sacs) ÷ total
     const st = stockData().find(x => keyOf(x.nom) === keyOf(couleur)), ancien = couts[keyOf(couleur)];
@@ -2201,11 +2196,11 @@ $('sSave').onclick = () => {
     const moyen = ancien >= 0 && avant > 0 ? (ancien * avant + prixAchat * qty) / (avant + qty) : prixAchat;
     setCout(couleur, Math.round(moyen * 100) / 100, false);
   }
-  journal(sMode === 'add' ? 'Stock ajouté' : 'Stock corrigé', `${qty > 0 ? '+' : '−'}${Math.abs(qty)} ${couleur}${sMode === 'add' ? ' · ' + fmt(prixAchat) + ' DH/sac' : ''}${mv.note ? ' · ' + mv.note : ''}`);
+  journal(qty > 0 ? 'Stock ajouté' : 'Stock retiré', `${qty > 0 ? '+' : '−'}${Math.abs(qty)} ${couleur}${avecPrix ? ' · ' + fmt(prixAchat) + ' DH/sac' : ''}${mv.note ? ' · ' + mv.note : ''}`);
   F.addDoc(F.collection(fs, 'stockMoves'), mv)
     .then(() => callScript({ action: 'stock' }))
     .catch(err => toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur d’enregistrement', false));
-  haptic(); closeStock(); toast(sMode === 'add' ? `+${qty} ${couleur} ajoutés` : 'Stock corrigé');
+  haptic(); closeStock(); toast(qty > 0 ? `+${qty} ${couleur} ajoutés` : `${-qty} ${couleur} retirés`);
 };
 
 // Choisir la couleur d'un colis (quand elle n'a pas été trouvée automatiquement)
@@ -2696,7 +2691,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v67';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v68';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
