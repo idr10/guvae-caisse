@@ -662,6 +662,15 @@ html,body,button,a,input,select,textarea,label,.press{touch-action:manipulation}
 .odo .reel{height:1.2em;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 20%,#000 80%,transparent);mask-image:linear-gradient(transparent,#000 20%,#000 80%,transparent)}
 .odo .strip{display:flex;flex-direction:column;line-height:1.2em;width:.6em;text-align:center}
 .odo .sg{line-height:1.2em}
+/* Verrou Face ID */
+#lock{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;background:#fff;text-align:center}
+#lock.hidden{display:none}
+#lock .logo{height:34px}
+#lock .fid{width:74px;height:74px;border-radius:22px;display:grid;place-items:center;background:var(--tile);color:var(--ink)}
+#lock .fid svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#lock p{color:var(--muted);font-size:14px;margin:0}
+#lock .btn{min-width:240px}
+#lock .link{color:var(--muted);font-size:13px;margin-top:6px}
 </style>
 </head>
 <body>
@@ -688,6 +697,14 @@ html,body,button,a,input,select,textarea,label,.press{touch-action:manipulation}
     <div class="err" id="lerr"></div>
     <button class="btn dark block press" id="loginBtn">Se connecter</button>
   </div>
+</section>
+
+<section id="lock" class="hidden" aria-label="Application verrouillée">
+  <img class="logo" src="https://guvae.com/cdn/shop/files/Guvae_logosite.png?width=400" alt="Guvae" onerror="this.outerHTML='<p class=wordmark>Guvae</p>'">
+  <span class="fid"><svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9v1.5M15 9v1.5M12 9v4h-1M9.5 16a3.5 3.5 0 0 0 5 0"/></svg></span>
+  <p id="lockMsg">Application verrouillée</p>
+  <button class="btn dark press" id="lockBtn">Déverrouiller avec Face ID</button>
+  <button class="link" id="lockOut">Se connecter avec le mot de passe</button>
 </section>
 
 <!-- ===== Application ===== -->
@@ -856,7 +873,9 @@ html,body,button,a,input,select,textarea,label,.press{touch-action:manipulation}
       <div class="page-head rv"><div><h1>Compte</h1><p>Paramètres et données</p></div></div>
       <div class="card profile rv"><span class="avatar" id="pInitial"></span><div><b id="pName"></b><span id="pMail"></span></div></div>
       <div class="group-label rv">Sécurité</div>
-      <div class="card rv"><button class="row" id="chgPass"><span class="tile"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="t">Changer le mot de passe</span><span class="chev">›</span></button></div>
+      <div class="card rv"><button class="row" id="chgPass"><span class="tile"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="t">Changer le mot de passe</span><span class="chev">›</span></button>
+        <button class="row hidden" id="fidBtn"><span class="tile"><svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9v1.5M15 9v1.5M12 9v4h-1M9.5 16a3.5 3.5 0 0 0 5 0"/></svg></span>
+        <span class="t">Face ID<br><small style="color:var(--muted);font-size:12px">Demandé à l'ouverture de l'application</small></span><span class="pill flat" id="fidPill">Désactivé</span></button></div>
       <div class="group-label rv">Notifications</div>
       <div class="card rv"><button class="row" id="notifBtn"><span class="tile"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span>
         <span class="t">Notifications<br><small id="notifSub" style="color:var(--muted);font-size:12px">Stock bas et opérations de l'autre utilisateur</small></span><span class="pill flat" id="notifPill">Désactivées</span></button></div>
@@ -1140,8 +1159,9 @@ A.onAuthStateChanged(auth, user => {
   $('pInitial').textContent = name[0] || '?';
   $('pName').textContent = name; $('pMail').textContent = user.email;
   $('sideAv').textContent = name[0] || '?'; $('sideName').textContent = name;
+  if (fidActif()) verrouiller();   // Face ID : écran verrouillé avant d'afficher les données
   show('app'); go('home');
-  initNotifs();
+  initNotifs(); fidUi();
   unsub = F.onSnapshot(F.query(opsCol, F.orderBy('ts', 'desc')), { includeMetadataChanges: true }, snap => {
     ops = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     if (!snap.metadata.fromCache) opsSrv = true;
@@ -2514,9 +2534,79 @@ $('logout').onclick = async () => {
     try { const { M, m } = await messaging(); await M.deleteToken(m); } catch {}
     try { localStorage.removeItem(NOTIF_KEY); } catch {}
   }
+  fidOublier();
   await A.signOut(auth);
   try { await F.terminate(fs); await F.clearIndexedDbPersistence(fs); } catch {}
   location.reload();
+};
+
+// ---------- Face ID (passkey WebAuthn de l'iPhone, gardée sur ce téléphone) ----------
+// Verrou local : la session Firebase reste ouverte, Face ID (ou le code de l'iPhone) la protège sur ce téléphone.
+const FID_KEY = 'guvae-faceid', FID_DELAI = 5 * 60e3;   // re-demandé après 5 min hors de l'application
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const alea = n => crypto.getRandomValues(new Uint8Array(n));
+const fidLire = () => { try { return JSON.parse(localStorage.getItem(FID_KEY) || 'null'); } catch { return null; } };
+const fidActif = () => { const f = fidLire(); return !!(f && me && f.uid === me.uid); };
+const fidOublier = () => { try { localStorage.removeItem(FID_KEY); } catch {} };
+let verrouille = false, cacheDepuis = 0, fidEnCours = false;
+async function fidDispo() {
+  try { return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch { return false; }
+}
+async function fidUi() {
+  const ok = await fidDispo();
+  $('fidBtn').classList.toggle('hidden', !ok);
+  const on = fidActif();
+  $('fidPill').className = 'pill ' + (on ? 'up' : 'flat'); $('fidPill').textContent = on ? 'Activé' : 'Désactivé';
+}
+function verrouiller() {
+  verrouille = true; $('lock').classList.remove('hidden'); $('app').inert = true; $('lockMsg').textContent = 'Application verrouillée';
+  document.activeElement && document.activeElement.blur && document.activeElement.blur();
+  if (!document.hidden) setTimeout(deverrouiller, 250);   // Face ID se lance tout seul ; sinon le bouton
+}
+async function deverrouiller() {
+  if (!verrouille || fidEnCours) return;
+  const f = fidLire(); if (!f) { verrouille = false; $('lock').classList.add('hidden'); $('app').inert = false; return; }
+  fidEnCours = true;
+  try {
+    const r = await navigator.credentials.get({ publicKey: {
+      challenge: alea(32), rpId: location.hostname, userVerification: 'required', timeout: 60000,
+      allowCredentials: [{ type: 'public-key', id: unb64u(f.id), transports: ['internal', 'hybrid'] }] } });
+    const flags = new Uint8Array(r.response.authenticatorData)[32];
+    if (!(flags & 4)) throw new Error('uv');   // Face ID / code réellement vérifié
+    verrouille = false; $('lock').classList.add('hidden'); $('app').inert = false; cacheDepuis = 0;
+  } catch (e) {
+    $('lockMsg').textContent = e && e.name === 'NotAllowedError' ? 'Touchez le bouton pour réessayer' : 'Face ID indisponible — réessayez ou utilisez le mot de passe';
+  } finally { fidEnCours = false; }
+}
+$('lockBtn').onclick = () => { haptic(); deverrouiller(); };
+$('lockOut').onclick = async () => {
+  if (!confirm('Se déconnecter et entrer le mot de passe ?')) return;
+  fidOublier(); await A.signOut(auth); location.reload();
+};
+document.addEventListener('visibilitychange', () => {
+  if (!fidActif()) return;
+  if (document.hidden) { if (!verrouille) cacheDepuis = Date.now(); return; }
+  if (verrouille) { setTimeout(deverrouiller, 250); return; }
+  if (cacheDepuis && Date.now() - cacheDepuis > FID_DELAI) verrouiller();
+  cacheDepuis = 0;
+});
+$('fidBtn').onclick = async () => {
+  haptic();
+  if (fidActif()) {
+    if (!confirm('Désactiver Face ID sur ce téléphone ?')) return;
+    fidOublier(); fidUi(); toast('Face ID désactivé'); return;
+  }
+  try {
+    const c = await navigator.credentials.create({ publicKey: {
+      challenge: alea(32), rp: { name: 'Guvae Caisse', id: location.hostname },
+      user: { id: new TextEncoder().encode(me.uid), name: me.email, displayName: nameOf(me) },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
+      attestation: 'none', timeout: 60000 } });
+    localStorage.setItem(FID_KEY, JSON.stringify({ id: b64u(c.rawId), uid: me.uid, ts: Date.now() }));
+    fidUi(); toast('Face ID activé');
+  } catch (e) { if (!e || e.name !== 'NotAllowedError') toast('Face ID non disponible', false); }
 };
 
 // ---------- notifications (Firebase Cloud Messaging) ----------
@@ -2603,7 +2693,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v65';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v66';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
