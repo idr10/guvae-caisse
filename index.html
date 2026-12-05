@@ -1952,10 +1952,13 @@ function envoler(btn, texte) {
   return new Promise(res => setTimeout(res, 900));
 }
 // Odometer Stepper : chaque chiffre roule comme un compteur
-const odoCols = { cols: [], neg: null };
+const odoCols = { cols: [], neg: null, val: 0 };
 function odoRender(montant, anim) {
   const el = $('sOdo'); if (!el) return;
   const v = parseInt($('sQty').value, 10), txt = isNaN(v) ? '' : String(Math.abs(v)), neg = v < 0;
+  // le compteur monte quand le nombre grandit (−5 → −6 aussi), il descend quand il rapetisse (−6 → −5)
+  const avant = odoCols.val; odoCols.val = isNaN(v) ? 0 : v;
+  montant = Math.abs(odoCols.val) >= Math.abs(avant);
   const ligne = () => el.querySelector('.reel')?.offsetHeight || 58;
   const pos = (col, n) => col.strip.style.transform = `translateY(${-n * ligne()}px)`;
   if (!anim || reduceMotion || odoCols.cols.length !== txt.length || odoCols.neg !== neg) {
@@ -2693,7 +2696,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v66';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v67';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
