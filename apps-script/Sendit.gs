@@ -343,7 +343,7 @@ function modifierCommande_(corps) {
 }
 
 /** Supprime une commande : colis SENDIT (s'il existe), ligne de la feuille, puis l'application. */
-function supprimerCommande_(corps) {
+function supprimerCommande_(corps, u) {
   const id = String(corps.id || '');
   if (!/^[\w-]{6,40}$/.test(id)) return { ok: false, erreur: 'Commande inconnue' };
   let o = {};
@@ -367,7 +367,18 @@ function supprimerCommande_(corps) {
   try {
     const sh = SpreadsheetApp.getActive().getSheetByName(SHEET), COL = colonnes_(sh);
     const row = lireLignes_(sh, COL).find(x => x.id === id);
-    if (row) sh.deleteRow(row.ligne);
+    if (row) {
+      // Copie de la ligne entière dans la corbeille (valeurs + formules) pour pouvoir la restaurer
+      const rg = sh.getRange(row.ligne, 1, 1, sh.getLastColumn());
+      const vals = rg.getValues()[0].map(v => v instanceof Date ? { d: v.getTime() } : v);
+      const qui = u && u.email ? String(u.email).split('@')[0].replace(/^./, c => c.toUpperCase()) : '';
+      commit_([{ update: { name: 'projects/' + PROJECT + '/databases/(default)/documents/corbeille/cmd_' + id,
+        fields: versChamps_({ type: 'commande', orderId: id, ts: Date.now(), user: qui, uid: 'script',
+          titre: [row.nom || o.nom || 'Commande', row.couleur, row.prix ? row.prix + ' DH' : ''].filter(Boolean).join(' · ').slice(0, 200),
+          colis: o.senditCode || '', ligne: JSON.stringify(vals), formules: JSON.stringify(rg.getFormulasR1C1()[0]),
+          extra: JSON.stringify({ livraison: o.livraison || '', livrerLe: o.livrerLe || '' }) }) } }]);
+      sh.deleteRow(row.ligne);
+    }
     // 3) L'application
     commit_([{ delete: docName_(id) }]);
     cacheVider_('orders');
@@ -375,6 +386,42 @@ function supprimerCommande_(corps) {
   } finally { lock.releaseLock(); }
   try { verifierStockBas_(); } catch (e) {}
   return { ok: true };
+}
+
+/** Remet une commande supprimée (depuis la corbeille) : même ligne, même ID, même statut. Le colis SENDIT n'est pas recréé. */
+function restaurerCommande_(corps) {
+  const cid = String(corps.id || '');
+  if (!/^cmd_[\w-]{6,40}$/.test(cid)) return { ok: false, erreur: 'Élément inconnu' };
+  const nom = 'projects/' + PROJECT + '/databases/(default)/documents/corbeille/' + cid;
+  let f = {};
+  try { f = depuisChamps_((appel_('get', BASE + '/corbeille/' + cid).fields) || {}); } catch (e) { return { ok: false, erreur: 'Déjà restaurée' }; }
+  const vals = JSON.parse(f.ligne || '[]'), forms = JSON.parse(f.formules || '[]');
+  if (!vals.length) return { ok: false, erreur: 'Copie vide' };
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = SpreadsheetApp.getActive().getSheetByName(SHEET);
+    const ligne = sh.getLastRow() + 1, w = Math.max(sh.getLastColumn(), vals.length);
+    if (ligne > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 1);
+    if (ligne > 2) {   // même mise en forme et listes que la ligne du dessus
+      const avant = sh.getRange(ligne - 1, 1, 1, w), neuve = sh.getRange(ligne, 1, 1, w);
+      avant.copyTo(neuve, SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
+      avant.copyTo(neuve, SpreadsheetApp.CopyPasteType.PASTE_DATA_VALIDATION, false);
+    }
+    sh.getRange(ligne, 1, 1, vals.length).setValues([vals.map((v, i) => forms[i] ? '' : (v && typeof v === 'object' && v.d ? new Date(v.d) : v))]);
+    forms.forEach((fo, i) => { if (fo) sh.getRange(ligne, i + 1).setFormulaR1C1(fo); });
+    SpreadsheetApp.flush();
+    cacheVider_('orders');
+    PropertiesService.getScriptProperties().deleteProperty('hash');
+  } finally { lock.releaseLock(); }
+  FORCER_APP = true; synchroniser();   // la commande revient dans l'app (même ID) et le stock est recalculé
+  const id = String(f.orderId || ''), extra = JSON.parse(f.extra || '{}');
+  if (id && (extra.livraison || extra.livrerLe)) {
+    try { commit_([{ update: { name: docName_(id), fields: versChamps_({ livraison: extra.livraison || '', livrerLe: extra.livrerLe || '' }) },
+      updateMask: { fieldPaths: ['livraison', 'livrerLe'] } }]); } catch (e) { Logger.log('Restauration : ' + e); }
+  }
+  commit_([{ delete: nom }]);
+  try { journaliser_('Script', 'Commande restaurée', String(f.titre || id)); } catch (e) {}
+  return { ok: true, id };
 }
 
 const docColis_ = code => 'projects/' + PROJECT + '/databases/(default)/documents/colis/' + encodeURIComponent(code);

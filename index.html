@@ -460,6 +460,11 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
 /* journal */
 .jrow{display:flex;gap:10px;padding:11px 14px;border-bottom:1px solid rgba(18,18,22,.06)}
 .jrow:last-child{border-bottom:0}
+.jrow .rest{align-self:center;height:34px;padding:0 14px;border-radius:40px;background:var(--ink);color:#fff;font-size:12px;font-weight:600;flex:none}
+.jrow .rest:disabled{opacity:.5}
+.stk[data-stk]{cursor:pointer}
+.stk .tap{display:block;margin-top:10px;font-size:11px;color:var(--muted);text-align:center}
+#sSeg{margin:12px auto 0;width:max-content}
 .jrow .t{flex:1;min-width:0}.jrow .n{font-size:14px;font-weight:500}.jrow .s{font-size:12px;color:var(--muted);margin-top:2px;word-break:break-word}
 .jrow .w{text-align:right;font-size:11px;color:var(--muted);flex:none}.jrow .w b{display:block;font-size:12px;font-weight:600;color:var(--ink)}
 /* écran de chargement : logo qui respire */
@@ -828,6 +833,7 @@ html.android .dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,
       <div class="group-label rv">Données</div>
       <div class="card rv">
         <button class="row" id="jBtn"><span class="tile"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span><span class="t">Journal d’activité</span><span class="chev">›</span></button>
+        <button class="row" id="tBtn"><span class="tile"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></span><span class="t">Corbeille</span><span class="chev">›</span></button>
         <button class="row" id="expCsv"><span class="tile"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 13h7M9 17h7M9 9h3"/></svg></span><span class="t">Exporter vers Excel</span><span class="chev">›</span></button>
       </div>
       <div class="card rv" style="margin-top:22px"><button class="row danger" id="logout">Se déconnecter</button></div>
@@ -870,10 +876,11 @@ html.android .dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,
 <div class="sheet" id="ssheet" role="dialog" aria-modal="true" aria-label="Stock">
   <div class="grabber"></div>
   <div class="sheet-head"><button class="cancel" id="sCancel">Annuler</button><h3 id="sTitle" style="font-size:15px;font-weight:600;text-align:center">Ajouter du stock</h3><span></span></div>
+  <div class="type-seg" id="sSeg" role="group" aria-label="Ajouter ou corriger"><button data-m="add">Ajouter</button><button data-m="fix">Corriger</button></div>
   <p class="sub" id="sHelp" style="text-align:center;color:var(--muted);font-size:13px;margin-top:6px"></p>
   <div class="qty"><button id="sMinus" aria-label="Moins">−</button><input id="sQty" aria-label="Quantité de sacs" type="text" inputmode="numeric" value="1"><button id="sPlus" aria-label="Plus">+</button></div>
-  <div class="field-label" id="lbSCouleur">Couleur</div>
-  <div class="colors" id="sColors" role="group" aria-labelledby="lbSCouleur"></div>
+  <div id="sColorWrap"><div class="field-label" id="lbSCouleur">Couleur</div>
+  <div class="colors" id="sColors" role="group" aria-labelledby="lbSCouleur"></div></div>
   <input class="field hidden" id="sNew" placeholder="Nom de la nouvelle couleur" autocomplete="off" style="margin-top:10px">
   <div id="sPrixWrap"><label class="field-label" for="sPrix" style="margin-top:12px">Prix d’achat d’un sac (DH)</label>
   <input class="field" id="sPrix" inputmode="decimal" autocomplete="off" placeholder="ex : 120"></div>
@@ -963,6 +970,14 @@ html.android .dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,
   <div class="sheet-head"><button class="cancel" id="jCancel">Fermer</button><h3 style="font-size:15px;font-weight:600;text-align:center">Journal d’activité</h3><span></span></div>
   <p style="text-align:center;color:var(--muted);font-size:13px;margin:6px 0 10px">Les 100 dernières actions : qui, quoi, quand.</p>
   <div id="jList"></div>
+</div>
+
+<!-- ===== Corbeille ===== -->
+<div class="sheet ksheet" id="tsheet" role="dialog" aria-modal="true" aria-label="Corbeille">
+  <div class="grabber"></div>
+  <div class="sheet-head"><button class="cancel" id="tCancel">Fermer</button><h3 style="font-size:15px;font-weight:600;text-align:center">Corbeille</h3><span></span></div>
+  <p style="text-align:center;color:var(--muted);font-size:13px;margin:6px 0 10px">Ce qui a été supprimé. Touchez « Restaurer » pour le remettre.</p>
+  <div id="tList"></div>
 </div>
 
 <!-- ===== Virement SENDIT reçu ? (mardi et vendredi) ===== -->
@@ -1520,6 +1535,40 @@ async function openJournal() {
 }
 const closeJournal = () => { $('jsheet').classList.remove('open'); $('scrim').classList.remove('open'); };
 
+// ---------- corbeille : tout ce qui est supprimé peut être restauré ----------
+let corb = [];
+async function openCorbeille() {
+  $('tList').innerHTML = '<p class="muted" style="padding:16px;text-align:center">Chargement…</p>';
+  $('scrim').classList.add('open'); $('tsheet').classList.add('open');
+  try {
+    const snap = await F.getDocs(F.query(F.collection(fs, 'corbeille'), F.orderBy('ts', 'desc'), F.limit(100)));
+    corb = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    $('tList').innerHTML = corb.length ? grouper(corb, x => x.ts).map(({ k, l }) => grpHead(k) + '<div class="card list">' + l.map(x => `<div class="jrow">
+      <div class="t"><div class="n">${esc(x.titre || '')}</div><div class="s">${x.type === 'op' ? 'Opération' : 'Commande' + (x.colis ? ' · colis ' + esc(x.colis) + ' supprimé chez SENDIT' : '')} · supprimée par ${esc(x.user || '')} · ${new Date(x.ts).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div></div>
+      <button class="rest press" data-rest="${esc(x.id)}">Restaurer</button></div>`).join('') + '</div>').join('')
+      : EMPTY('Corbeille vide', 'Les éléments supprimés apparaîtront ici.');
+  } catch (e) { console.error(e); $('tList').innerHTML = EMPTY('Corbeille indisponible', 'Réessayez plus tard.'); }
+}
+const closeCorbeille = () => { $('tsheet').classList.remove('open'); $('scrim').classList.remove('open'); };
+$('tBtn').onclick = () => { haptic(); openCorbeille(); };
+$('tCancel').onclick = closeCorbeille;
+$('tList').onclick = async e => {
+  const b = e.target.closest('[data-rest]'); if (!b || b.disabled) return;
+  const x = corb.find(c => c.id === b.dataset.rest); if (!x) return;
+  b.disabled = true; b.textContent = '…';
+  try {
+    if (x.type === 'op') {
+      await F.setDoc(F.doc(fs, 'ops', x.opId), x.data);              // même opération, même date
+      await F.deleteDoc(F.doc(fs, 'corbeille', x.id));
+    } else {
+      const r = await callScriptJson({ action: 'restaurer', id: x.id });
+      if (!r || !r.ok) throw new Error(r && r.erreur || 'Restauration impossible');
+    }
+    haptic(); toast('Restauré'); journal('Restauré', `${x.type === 'op' ? 'Opération' : 'Commande'} : ${x.titre || ''}`);
+    openCorbeille();
+  } catch (err) { console.error(err); toast(err.message && err.message.length < 120 ? err.message : 'Restauration impossible', false); b.disabled = false; b.textContent = 'Restaurer'; }
+};
+
 // ---------- envoi programmé (client qui veut être livré dans quelques jours) ----------
 // La date choisie = jour de LIVRAISON. On envoie la veille (le samedi si la livraison est un lundi).
 const jourEnvoi = iso => { const d = new Date(iso + 'T12:00'); d.setDate(d.getDate() - 1); if (d.getDay() === 0) d.setDate(d.getDate() - 1); return isoDay(d); };
@@ -1614,8 +1663,8 @@ $('oEnvoi').onclick = e => { const b = e.target.closest('[data-e]'); if (b) { ha
 $('oDel').onclick = async () => {
   if (!oCur) return;
   const o = oCur;
-  const msg = o.senditCode ? `Supprimer la commande de ${o.nom || 'ce client'} ?\nElle sera retirée de l’app, de Google Sheets ET le colis ${o.senditCode} sera supprimé chez SENDIT.`
-                           : `Supprimer la commande de ${o.nom || 'ce client'} ?\nElle sera retirée de l’app et de Google Sheets.`;
+  const msg = o.senditCode ? `Supprimer la commande de ${o.nom || 'ce client'} ?\nElle sera retirée de l’app, de Google Sheets ET le colis ${o.senditCode} sera supprimé chez SENDIT.\nVous pourrez la restaurer depuis la corbeille (sans le colis).`
+                           : `Supprimer la commande de ${o.nom || 'ce client'} ?\nElle sera retirée de l’app et de Google Sheets.\nVous pourrez la restaurer depuis la corbeille.`;
   if (!confirm(msg)) return;
   if (!(await reauth('Mot de passe pour supprimer :'))) return;
   $('oDel').disabled = true; $('oDel').textContent = 'Suppression…';
@@ -1625,7 +1674,7 @@ $('oDel').onclick = async () => {
     ordersRecent = ordersRecent.filter(x => x.id !== o.id); ordersMain = ordersMain.filter(x => x.id !== o.id);
     orders = orders.filter(x => x.id !== o.id);
     closeOrder(); renderOrders(); renderTotals(); renderStock();
-    toast('Commande supprimée');
+    toast('Commande supprimée · dans la corbeille');
     journal('Commande supprimée', `${o.nom || 'Commande'} · ${o.ville || ''} · ${o.couleur || ''}${o.senditCode ? ' · colis ' + o.senditCode + ' supprimé' : ''}`);
   } catch (e) { console.error(e); toast('Pas de connexion avec le serveur', false); }
   finally { $('oDel').disabled = false; $('oDel').textContent = 'Supprimer la commande'; }
@@ -1920,14 +1969,14 @@ function renderStock(anim) {
   $('stkGrid').innerHTML = data.length ? data.map(x => {
     const low = x.dispo <= STOCK_BAS;
     const pct = x.possede > 0 ? Math.max(0, Math.min(100, Math.round(x.dispo / x.possede * 100))) : 0;
-    return `<div class="card stk"><div class="h"><div class="nm"><span class="swatch" style="background:${swatchOf(x.nom)}"></span>${esc(x.nom)}</div>
+    return `<div class="card stk press" data-stk="${esc(x.nom)}" role="button" tabindex="0" aria-label="${esc(x.nom)} : ajouter ou corriger le stock"><div class="h"><div class="nm"><span class="swatch" style="background:${swatchOf(x.nom)}"></span>${esc(x.nom)}</div>
       <span class="pill ${low ? 'low' : 'ok'}">${low ? (x.dispo <= 0 ? 'Rupture' : 'Stock bas') : 'En stock'}</span></div>
       <div class="big"><b class="num" style="color:${low ? 'var(--out)' : 'var(--ink)'}">${x.dispo}</b><span>disponibles</span></div>
       <div class="bar"><i data-w="${pct}" style="background:${low ? 'var(--out)' : 'var(--in)'}"></i></div>
       ${(() => { const cu = couts[keyOf(x.nom)]; return cu >= 0
         ? `<button class="valeur" data-cout="${esc(x.nom)}"><span>Valeur du stock</span><b class="num">${fmt(Math.round(Math.max(0, x.possede) * cu))} DH</b><small>${fmt(cu)} DH / sac</small></button>`
         : `<button class="valeur manque" data-cout="${esc(x.nom)}"><span>＋ Ajouter le prix d’achat</span></button>`; })()}
-      <div class="trio"><div><b class="num">${x.possede}</b><span>Possédés</span></div><div><b class="num" style="color:var(--accent)">${x.reserve}</b><span>Réservés</span></div><div><b class="num" style="color:#8a6a00">${x.enCours}</b><span>En cours</span></div><div><b class="num" style="color:var(--in)">${x.vendu}</b><span>Vendus</span></div></div></div>`;
+      <div class="trio"><div><b class="num">${x.possede}</b><span>Possédés</span></div><div><b class="num" style="color:var(--accent)">${x.reserve}</b><span>Réservés</span></div><div><b class="num" style="color:#8a6a00">${x.enCours}</b><span>En cours</span></div><div><b class="num" style="color:var(--in)">${x.vendu}</b><span>Vendus</span></div></div><span class="tap">Touchez pour ajouter ou corriger</span></div>`;
   }).join('') : `<div class="card">${EMPTY('Pas encore de stock', 'Touchez « Ajouter » pour enregistrer vos sacs.')}</div>`;
   const known = new Set(data.map(x => keyOf(x.nom)));
   const unknown = colis.filter(c => (enCours(c) || (estLivre(c) && !c.avant)) && (!c.couleur || !known.has(keyOf(c.couleur))))
@@ -1951,16 +2000,31 @@ function colorChips(el, current, withNew) {
   el.innerHTML = list.map(n => `<button data-c="${esc(n)}" class="${keyOf(n) === keyOf(current) ? 'on' : ''}"><span class="swatch" style="background:${swatchOf(n)}"></span>${esc(n)}</button>`).join('')
     + (withNew ? `<button data-c="__new" class="${current === '__new' ? 'on' : ''}"><span class="swatch" style="background:#fff"></span>Nouvelle</button>` : '');
 }
-function openStock(mode) {
-  sMode = mode; sColor = colorsKnown()[0] || '__new';
-  $('sTitle').textContent = mode === 'add' ? 'Ajouter du stock' : 'Corriger le stock';
+let sFixe = false;   // ouvert depuis la carte d'une couleur : la couleur est déjà choisie
+function setStockMode(mode) {
+  sMode = mode;
+  [...$('sSeg').children].forEach(b => b.classList.toggle('on', b.dataset.m === mode));
+  if (!sFixe) $('sTitle').textContent = mode === 'add' ? 'Ajouter du stock' : 'Corriger le stock';
   $('sHelp').textContent = mode === 'add' ? 'Nouveaux sacs reçus (ils s’ajoutent au stock).' : 'Utilisez − pour retirer (sac abîmé, perdu…) et + pour ajouter.';
-  $('sPrixWrap').classList.toggle('hidden', mode !== 'add'); $('sPrix').value = '';
-  $('sQty').value = mode === 'add' ? '1' : '-1'; $('sNote').value = ''; $('sNew').value = ''; $('sErr').textContent = '';
-  colorChips($('sColors'), sColor, true); $('sNew').classList.toggle('hidden', sColor !== '__new');
+  $('sPrixWrap').classList.toggle('hidden', mode !== 'add');
+  $('sQty').value = mode === 'add' ? '1' : '-1';
   $('sSave').className = 'btn block press ' + (mode === 'add' ? 'green' : 'dark');
+}
+function openStock(mode, couleur) {
+  sFixe = !!couleur; sColor = couleur || colorsKnown()[0] || '__new';
+  $('sTitle').textContent = couleur ? 'Stock · ' + couleur : '';
+  $('sColorWrap').classList.toggle('hidden', sFixe);
+  $('sPrix').value = ''; $('sNote').value = ''; $('sNew').value = ''; $('sErr').textContent = '';
+  colorChips($('sColors'), sColor, true); $('sNew').classList.toggle('hidden', sColor !== '__new');
+  setStockMode(mode);
   $('scrim').classList.add('open'); $('ssheet').classList.add('open');
 }
+$('sSeg').onclick = e => { const b = e.target.closest('[data-m]'); if (b && b.dataset.m !== sMode) { haptic(); setStockMode(b.dataset.m); } };
+// Toucher la carte d'une couleur → ajouter / corriger cette couleur
+document.addEventListener('click', e => {
+  const c = e.target.closest('.stk[data-stk]'); if (!c || e.target.closest('[data-cout]')) return;
+  haptic(); openStock('add', c.dataset.stk);
+});
 const closeStock = () => { $('ssheet').classList.remove('open'); $('scrim').classList.remove('open'); };
 $('stkAdd').onclick = () => { haptic(); openStock('add'); };
 $('stkFix').onclick = () => { haptic(); openStock('fix'); };
@@ -2134,7 +2198,14 @@ document.addEventListener('click', async e => {
     document.querySelectorAll('.item .acts').forEach(x => x.remove());
     if (edit) { const o = ops.find(x => x.id === id); if (o) { haptic(); openSheet(o.type, o); } return; }
     if (!(await reauth('Mot de passe pour supprimer :'))) return;
-    try { const o = ops.find(x => x.id === id); await F.deleteDoc(F.doc(fs, 'ops', id)); toast('Supprimé'); if (o) journal('Opération supprimée', `${o.type === 'in' ? '+' : '−'}${fmt(o.montant)} DH · ${o.motif || ''} (${o.date || ''})`); } catch { toast('Suppression impossible', false); }
+    try {
+      const o = ops.find(x => x.id === id);
+      if (o) {   // copie dans la corbeille avant de supprimer
+        const { id: _i, ...data } = o;
+        await F.setDoc(F.doc(fs, 'corbeille', 'op_' + id), { type: 'op', opId: id, ts: Date.now(), user: nameOf(me), uid: me.uid,
+          titre: `${o.type === 'in' ? '+' : '−'}${fmt(o.montant)} DH · ${o.motif || ''}`.slice(0, 200), data });
+      }
+      await F.deleteDoc(F.doc(fs, 'ops', id)); toast('Supprimé · dans la corbeille'); if (o) journal('Opération supprimée', `${o.type === 'in' ? '+' : '−'}${fmt(o.montant)} DH · ${o.motif || ''} (${o.date || ''})`); } catch { toast('Suppression impossible', false); }
     return;
   }
   const it = e.target.closest('.item');
@@ -2183,10 +2254,10 @@ document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { haptic(
 $('typeSeg').onclick = e => { const b = e.target.closest('[data-t]'); if (b && b.dataset.t !== mode) { haptic(); const keep = $('fMotif').value; setType(b.dataset.t); if (editing) $('fMotif').value = keep; } };
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || !$('scrim').classList.contains('open')) return;
-  const top = ['psheet', 'csheet', 'ksheet', 'esheet', 'jsheet', 'ssheet', 'sheet', 'osheet'].find(id => $(id).classList.contains('open'));
+  const top = ['psheet', 'tsheet', 'csheet', 'ksheet', 'esheet', 'jsheet', 'ssheet', 'sheet', 'osheet'].find(id => $(id).classList.contains('open'));
   if (top) { e.preventDefault(); $(top).querySelector('.sheet-head .cancel')?.click(); }
 });
-$('scrim').onclick = () => { if ($('psheet').classList.contains('open')) { snoozePay(); return; } closeSheet(); closeOrder(); $('ssheet').classList.remove('open'); $('csheet').classList.remove('open'); $('ksheet').classList.remove('open'); $('esheet').classList.remove('open'); $('jsheet').classList.remove('open'); }; $('cancel').onclick = closeSheet;
+$('scrim').onclick = () => { if ($('psheet').classList.contains('open')) { snoozePay(); return; } closeSheet(); closeOrder(); $('ssheet').classList.remove('open'); $('csheet').classList.remove('open'); $('ksheet').classList.remove('open'); $('esheet').classList.remove('open'); $('jsheet').classList.remove('open'); $('tsheet').classList.remove('open'); }; $('cancel').onclick = closeSheet;
 
 function pickMotif(m, focus = true) {
   motifSel = m;
@@ -2403,11 +2474,11 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) naviga
 // Quand on revient dans l'app, on regarde si une nouvelle version est en ligne et on recharge.
 document.querySelectorAll('input:not([aria-label]),textarea:not([aria-label])').forEach(i => { if (i.placeholder) i.setAttribute('aria-label', i.placeholder); });
 document.addEventListener('keydown', e => {
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.item,.ocard,.crow[data-colis],.pay-stat')) { e.preventDefault(); e.target.click(); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.item,.ocard,.crow[data-colis],.pay-stat,.stk[data-stk]')) { e.preventDefault(); e.target.click(); }
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v59';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v60';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();

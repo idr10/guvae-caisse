@@ -83,7 +83,8 @@ function doPost(e) {
     if (action === 'ajouter') return json_(ajouterCommande_(corps));  // commande Instagram / WhatsApp → feuille
     if (action === 'modifier') return json_(modifierCommande_(corps)); // modification → feuille (+ colis SENDIT)
     if (action === 'programmer') return json_(programmerEnvoi_(corps)); // date d'envoi programmée
-    if (action === 'supprimer') return json_(supprimerCommande_(corps)); // app + feuille + colis SENDIT
+    if (action === 'supprimer') return json_(supprimerCommande_(corps, u)); // app + feuille + colis SENDIT (copie dans la corbeille)
+    if (action === 'restaurer') return json_(restaurerCommande_(corps));   // corbeille → feuille + app
     FORCER_APP = true;
     synchroniser();
     return json_({ ok: true });

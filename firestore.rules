@@ -11,8 +11,10 @@ service cloud.firestore {
     }
     match /ops/{id} {
       allow read, delete: if autorise();
+      // création par son auteur, ou restauration depuis la corbeille (même ID)
       allow create: if autorise() && valide(request.resource.data)
-        && request.resource.data.uid == request.auth.uid;
+        && (request.resource.data.uid == request.auth.uid
+            || exists(/databases/$(database)/documents/corbeille/$('op_' + id)));
       // Modification : montant, motif et type seulement ; l'auteur, la date et l'heure ne changent pas
       allow update: if autorise() && valide(request.resource.data)
         && request.resource.data.uid == resource.data.uid
@@ -61,6 +63,15 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.action is string && request.resource.data.action.size() <= 60
         && request.resource.data.detail is string && request.resource.data.detail.size() <= 300;
+    }
+    // Corbeille : copie de ce qui est supprimé (opérations par l'app, commandes par le script)
+    match /corbeille/{id} {
+      allow read, delete: if autorise();
+      allow create: if autorise()
+        && request.resource.data.type == 'op'
+        && id == 'op_' + request.resource.data.opId
+        && request.resource.data.keys().hasOnly(['type', 'opId', 'ts', 'user', 'uid', 'titre', 'data'])
+        && request.resource.data.uid == request.auth.uid;
     }
     // Prix d'achat moyen d'un sac, par couleur
     match /couts/{c} {
