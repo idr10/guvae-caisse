@@ -2140,15 +2140,20 @@ $('sColors').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) re
 const stepQty = d => { const avant = $('sQty').value; let v = parseInt(avant, 10) || 0; v += d; if (sMode === 'add' && v < 1) v = 1; if (v === 0) v += d; $('sQty').value = String(v);
   if (String(v) === avant && !reduceMotion) $('sOdo').animate([{ translate: '0 0' }, { translate: `${d * 4}px 0` }, { translate: `${-d * 2}px 0` }, { translate: '0 0' }], { duration: 300, easing: 'ease-out' });
   else odoRender(d > 0, true); };
-// Appui long sur + / − : ça défile de plus en plus vite (comme l'Odometer Stepper)
+// + / − : 1 toucher = 1 sac ; appui long : ça défile de plus en plus vite
 [['sMinus', -1], ['sPlus', 1]].forEach(([id, d]) => {
-  const b = $(id); let t1, t2, long = false;
+  // 1 toucher = 1 sac (compté dès que le doigt se pose) ; garder le doigt appuyé 0,6 s fait défiler
+  const b = $(id); let t1, t2;
   const stop = () => { clearTimeout(t1); clearTimeout(t2); };
-  b.addEventListener('pointerdown', () => { long = false; stop(); let iv = 140;
-    t1 = setTimeout(function tick() { long = true; stepQty(d); iv = Math.max(45, iv * .86); t2 = setTimeout(tick, iv); }, 420); });
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
+  b.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    e.preventDefault(); stop(); haptic(); stepQty(d);
+    let iv = 160;
+    t1 = setTimeout(function tick() { stepQty(d); iv = Math.max(60, iv * .88); t2 = setTimeout(tick, iv); }, 600);
+  });
+  ['pointerup', 'pointerleave', 'pointercancel', 'lostpointercapture'].forEach(ev => b.addEventListener(ev, stop));
   b.addEventListener('contextmenu', e => e.preventDefault());
-  b.onclick = () => { if (long) { long = false; return; } haptic(); stepQty(d); };
+  b.onclick = e => { if (e.detail === 0) { haptic(); stepQty(d); } };   // clavier seulement
 });
 $('sQty').oninput = e => { e.target.value = e.target.value.replace(sMode === 'add' ? /[^\d]/g : /[^\d-]/g, '').replace(/(?!^)-/g, ''); odoRender(true, false); };
 $('sQty').addEventListener('focus', () => $('sQWrap').classList.add('edit'));
@@ -2598,7 +2603,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v64';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v65';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
