@@ -629,6 +629,8 @@ html.android .dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,
 /* commande livrée : carte verte */
 .ocard.liv{background:#e6f5ec!important;box-shadow:inset 0 0 0 1.5px rgba(31,138,76,.38),var(--shadow)}
 .ocard.liv .nm{color:#14663a}
+/* pas de zoom au double-toucher (le pincement reste possible) */
+html,body,button,a,input,select,textarea,label,.press{touch-action:manipulation}
 </style>
 </head>
 <body>
@@ -2474,7 +2476,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v61';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v62';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
