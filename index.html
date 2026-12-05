@@ -662,10 +662,6 @@ html,body,button,a,input,select,textarea,label,.press{touch-action:manipulation}
 .odo .reel{height:1.2em;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 20%,#000 80%,transparent);mask-image:linear-gradient(transparent,#000 20%,#000 80%,transparent)}
 .odo .strip{display:flex;flex-direction:column;line-height:1.2em;width:.6em;text-align:center}
 .odo .sg{line-height:1.2em}
-/* Tide Progress (carte de stock) */
-.stk .big{align-items:center}
-.stk .big .tide{margin-left:auto;width:58px;height:58px;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 1px rgba(18,18,22,.08);overflow:hidden;flex:none}
-.stk .big .tide canvas{display:block;width:100%;height:100%}
 </style>
 </head>
 <body>
@@ -1964,43 +1960,6 @@ function odoRender(montant, anim) {
     c.motion.onfinish = fin;
   });
 }
-// Tide Progress : la part de sacs disponibles, comme de l'eau dans un rond
-const tideNiveau = {};
-function tide(canvas, cible, bas, cle) {
-  const ctx = canvas.getContext('2d'), size = canvas.clientWidth || 58, ratio = Math.min(devicePixelRatio || 1, 2);
-  canvas.width = canvas.height = Math.round(size * ratio);
-  const cs = getComputedStyle(document.documentElement);
-  const eau = cs.getPropertyValue(bas ? '--out' : '--in').trim(), clair = cs.getPropertyValue(bas ? '--out-bg' : '--in-bg').trim(), encre = cs.getPropertyValue('--ink').trim();
-  cible = Math.max(0, Math.min(1, cible));
-  let niveau = reduceMotion ? cible : (cle in tideNiveau ? tideNiveau[cle] : 0), vit = 0, vague = niveau === cible ? .02 : .06, phase = Math.random() * 6;
-  tideNiveau[cle] = cible;
-  const surface = (dec, amp, pente) => {
-    const base = size * (1 - niveau); ctx.beginPath(); ctx.moveTo(0, size);
-    for (let x = 0; x <= size; x += 2) { const t = x / size; ctx.lineTo(x, base + Math.sin(t * Math.PI * 2.2 + phase + dec) * amp * size + (t - .5) * pente * size); }
-    ctx.lineTo(size, size); ctx.closePath();
-  };
-  const texte = c => { ctx.fillStyle = c; ctx.font = `600 ${Math.round(size * .25)}px Jost, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(Math.round(niveau * 100) + '%', size / 2, size / 2 + 1); };
-  const dessin = () => {
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.clearRect(0, 0, size, size);
-    const amp = niveau <= .002 || niveau >= .998 ? 0 : vague, pente = Math.max(-.25, Math.min(.25, vit * .5));
-    surface(1.6, amp * .8, -pente * .6); ctx.fillStyle = clair; ctx.fill();
-    texte(encre);
-    ctx.save(); surface(0, amp, pente); ctx.fillStyle = eau; ctx.fill(); ctx.clip(); texte('#fff'); ctx.restore();
-  };
-  dessin();
-  if (reduceMotion) return;
-  let avant = performance.now(); const t0 = avant;
-  const pas = now => {
-    const dt = Math.min(.034, (now - avant) / 1000 || .016); avant = now;
-    vit += (46 * (cible - niveau) - 10.5 * vit) * dt;
-    niveau = Math.max(0, Math.min(1, niveau + vit * dt));
-    vague += (.016 + Math.min(.09, Math.abs(vit) * .22) - vague) * Math.min(1, dt * 3.2);
-    phase += dt * (2.2 + Math.abs(vit) * 6);
-    dessin();
-    if (now - t0 < 2800 && canvas.isConnected) requestAnimationFrame(pas);   // s'arrête ensuite (batterie)
-  };
-  requestAnimationFrame(pas);
-}
 
 // ---------- stock (colis SENDIT) ----------
 // Disponible = stock possédé − commandes réservées − colis en cours ; livré = vendu ; annulé / pas de réponse / retour = le sac revient
@@ -2120,7 +2079,8 @@ function renderStock(anim) {
     const pct = x.possede > 0 ? Math.max(0, Math.min(100, Math.round(x.dispo / x.possede * 100))) : 0;
     return `<div class="card stk press" data-stk="${esc(x.nom)}" role="button" tabindex="0" aria-label="${esc(x.nom)} : ajouter ou corriger le stock"><div class="h"><div class="nm"><span class="swatch" style="background:${swatchOf(x.nom)}"></span>${esc(x.nom)}</div>
       <span class="pill ${low ? 'low' : 'ok'}">${low ? (x.dispo <= 0 ? 'Rupture' : 'Stock bas') : 'En stock'}</span></div>
-      <div class="big"><b class="num" style="color:${low ? 'var(--out)' : 'var(--ink)'}">${x.dispo}</b><span>disponibles</span><span class="tide" aria-label="${pct} % disponible"><canvas data-tide="${pct}" data-k="${esc(keyOf(x.nom))}"${low ? ' data-low' : ''}></canvas></span></div>
+      <div class="big"><b class="num" style="color:${low ? 'var(--out)' : 'var(--ink)'}">${x.dispo}</b><span>disponibles</span></div>
+      <div class="bar"><i data-w="${pct}" style="background:${low ? 'var(--out)' : 'var(--in)'}"></i></div>
       ${(() => { const cu = couts[keyOf(x.nom)]; return cu >= 0
         ? `<button class="valeur" data-cout="${esc(x.nom)}"><span>Valeur du stock</span><b class="num">${fmt(Math.round(Math.max(0, x.possede) * cu))} DH</b><small>${fmt(cu)} DH / sac</small></button>`
         : `<button class="valeur manque" data-cout="${esc(x.nom)}"><span>＋ Ajouter le prix d’achat</span></button>`; })()}
@@ -2137,7 +2097,7 @@ function renderStock(anim) {
   $('stkMoves').innerHTML = moves.length ? grouper(moves.slice(0, 30), mv => mv.ts).map(({ k, l }) => grpHead(k) + l.map(mv => `<div class="crow"><span class="swatch" style="background:${swatchOf(mv.couleur)}"></span>
       <div class="t"><div class="n">${mv.qty > 0 ? '+' : '−'}${Math.abs(mv.qty)} · ${esc(mv.couleur)}</div><div class="s">${[mv.type === 'initial' ? 'Stock de départ' : mv.type === 'correction' ? 'Correction' : 'Ajout', mv.note && !/^(stock de départ|correction|ajout)$/i.test(mv.note.trim()) ? mv.note : '', mv.user, mv.ts ? new Date(mv.ts).toLocaleDateString('fr-FR') : ''].filter(Boolean).map(esc).join(' · ')}</div></div></div>`).join('')).join('')
     : EMPTY('Aucun mouvement', '');
-  requestAnimationFrame(() => $('stkGrid').querySelectorAll('canvas[data-tide]').forEach(c => tide(c, +c.dataset.tide / 100, c.hasAttribute('data-low'), c.dataset.k)));
+  requestAnimationFrame(() => requestAnimationFrame(() => $('stkGrid').querySelectorAll('.bar i').forEach(i => i.style.width = i.dataset.w + '%')));
   if (anim && !reduceMotion) $('stkGrid').animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 350, easing: 'cubic-bezier(.2,.9,.25,1)' });
 }
 
@@ -2638,7 +2598,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v63';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v64';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
