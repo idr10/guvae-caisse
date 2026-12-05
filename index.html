@@ -463,6 +463,7 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
 .jrow .rest{align-self:center;height:34px;padding:0 14px;border-radius:40px;background:var(--ink);color:#fff;font-size:12px;font-weight:600;flex:none}
 .jrow .rest:disabled{opacity:.5}
 .stk[data-stk]{cursor:pointer}
+.newc{display:flex;align-items:center;justify-content:center;min-height:56px;border:1.5px dashed rgba(18,18,22,.18);border-radius:var(--r-card);font-size:13px;font-weight:600;color:var(--muted);background:none;width:100%}
 .stk .tap{display:block;margin-top:10px;font-size:11px;color:var(--muted);text-align:center}
 #sSeg{margin:12px auto 0;width:max-content}
 .jrow .t{flex:1;min-width:0}.jrow .n{font-size:14px;font-weight:500}.jrow .s{font-size:12px;color:var(--muted);margin-top:2px;word-break:break-word}
@@ -734,10 +735,6 @@ html.android .dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,
       <div id="stkView" class="hidden">
         <div class="sync-line" id="stkSync"><i class="off"></i><span>SENDIT pas encore connecté</span></div>
         <div class="sync-line hidden" id="shopSync"></div>
-        <div class="grid2" style="margin-bottom:var(--gap)">
-          <button class="btn dark press" id="stkAdd"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button>
-          <button class="btn light press" id="stkFix"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Corriger</button>
-        </div>
         <div class="stk-grid" id="stkGrid"></div>
         <div class="card" id="stkUnknownCard" style="margin-top:var(--gap)">
           <div class="ch"><div><h2>Colis sans couleur</h2><p>Touchez un colis pour choisir la couleur</p></div></div>
@@ -1977,7 +1974,7 @@ function renderStock(anim) {
         ? `<button class="valeur" data-cout="${esc(x.nom)}"><span>Valeur du stock</span><b class="num">${fmt(Math.round(Math.max(0, x.possede) * cu))} DH</b><small>${fmt(cu)} DH / sac</small></button>`
         : `<button class="valeur manque" data-cout="${esc(x.nom)}"><span>＋ Ajouter le prix d’achat</span></button>`; })()}
       <div class="trio"><div><b class="num">${x.possede}</b><span>Possédés</span></div><div><b class="num" style="color:var(--accent)">${x.reserve}</b><span>Réservés</span></div><div><b class="num" style="color:#8a6a00">${x.enCours}</b><span>En cours</span></div><div><b class="num" style="color:var(--in)">${x.vendu}</b><span>Vendus</span></div></div><span class="tap">Touchez pour ajouter ou corriger</span></div>`;
-  }).join('') : `<div class="card">${EMPTY('Pas encore de stock', 'Touchez « Ajouter » pour enregistrer vos sacs.')}</div>`;
+  }).join('') + `<button class="newc press" data-newc>＋ Nouvelle couleur</button>` : `<div class="card">${EMPTY('Pas encore de stock', 'Touchez « Nouvelle couleur » pour enregistrer vos sacs.')}</div><button class="newc press" data-newc>＋ Nouvelle couleur</button>`;
   const known = new Set(data.map(x => keyOf(x.nom)));
   const unknown = colis.filter(c => (enCours(c) || (estLivre(c) && !c.avant)) && (!c.couleur || !known.has(keyOf(c.couleur))))
     .sort((a, b) => (b.ts || 0) - (a.ts || 0));
@@ -2010,8 +2007,8 @@ function setStockMode(mode) {
   $('sQty').value = mode === 'add' ? '1' : '-1';
   $('sSave').className = 'btn block press ' + (mode === 'add' ? 'green' : 'dark');
 }
-function openStock(mode, couleur) {
-  sFixe = !!couleur; sColor = couleur || colorsKnown()[0] || '__new';
+function openStock(mode, couleur, nouvelle) {
+  sFixe = !!couleur; sColor = couleur || (nouvelle ? '__new' : colorsKnown()[0] || '__new');
   $('sTitle').textContent = couleur ? 'Stock · ' + couleur : '';
   $('sColorWrap').classList.toggle('hidden', sFixe);
   $('sPrix').value = ''; $('sNote').value = ''; $('sNew').value = ''; $('sErr').textContent = '';
@@ -2026,8 +2023,7 @@ document.addEventListener('click', e => {
   haptic(); openStock('add', c.dataset.stk);
 });
 const closeStock = () => { $('ssheet').classList.remove('open'); $('scrim').classList.remove('open'); };
-$('stkAdd').onclick = () => { haptic(); openStock('add'); };
-$('stkFix').onclick = () => { haptic(); openStock('fix'); };
+document.addEventListener('click', e => { if (e.target.closest('[data-newc]')) { haptic(); openStock('add', '', true); } });
 $('sCancel').onclick = closeStock;
 $('sColors').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; haptic(); sColor = b.dataset.c; colorChips($('sColors'), sColor, true); $('sNew').classList.toggle('hidden', sColor !== '__new'); if (sColor === '__new') $('sNew').focus(); };
 const stepQty = d => { let v = parseInt($('sQty').value, 10) || 0; v += d; if (sMode === 'add' && v < 1) v = 1; if (v === 0) v += d; $('sQty').value = String(v); };
@@ -2478,7 +2474,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v60';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v61';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
