@@ -631,6 +631,41 @@ html.android .dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,
 .ocard.liv .nm{color:#14663a}
 /* pas de zoom au double-toucher (le pincement reste possible) */
 html,body,button,a,input,select,textarea,label,.press{touch-action:manipulation}
+/* ---- Animations adaptées de UI Moments (github.com/guanmo-ai/ui-moments, licence MIT) ---- */
+/* Like Burst */
+.burst{position:fixed;z-index:80;width:0;height:0;pointer-events:none}
+.burst .ring{position:absolute;left:0;top:0;translate:-50% -50%;border:2px solid var(--in);border-radius:50%;opacity:0}
+.burst i{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:var(--in);opacity:0}
+.burst i:nth-child(odd){left:-2px;top:-2px;width:4px;height:4px;background:var(--accent)}
+/* Download Ring (bouton en attente du serveur) */
+.ringing{position:relative;color:transparent!important}
+.ringing:disabled,.jrow .rest.ringing:disabled{opacity:1}
+.ringing>:not(.bring){visibility:hidden}
+.bring{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.bring svg{grid-area:1/1;width:26px;height:26px;fill:none}
+.bring .rg{rotate:-90deg;transition:opacity .2s}
+.bring .rg circle{stroke-width:3}
+.bring .tr{stroke:rgba(255,255,255,.28)}
+.bring .br{stroke:#fff;stroke-linecap:round;stroke-dasharray:81.7;stroke-dashoffset:81.7}
+.bring .ck{width:20px;height:20px;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:18;stroke-dashoffset:18;opacity:0;transition:opacity .2s,stroke-dashoffset .35s ease .1s}
+.ringdone .bring .rg{opacity:0}
+.ringdone .bring .ck{opacity:1;stroke-dashoffset:0}
+/* Paper Plane */
+.kplane{display:inline-grid;width:18px;margin-right:2px}
+.kplane svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+/* Odometer Stepper */
+.qwrap{position:relative;width:130px;height:62px}
+.qwrap input{position:absolute;inset:0;width:100%;height:100%;color:transparent;caret-color:var(--ink)}
+.qwrap.edit input{color:inherit}
+.odo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:48px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.02em;transition:opacity .15s}
+.qwrap.edit .odo{opacity:0}
+.odo .reel{height:1.2em;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 20%,#000 80%,transparent);mask-image:linear-gradient(transparent,#000 20%,#000 80%,transparent)}
+.odo .strip{display:flex;flex-direction:column;line-height:1.2em;width:.6em;text-align:center}
+.odo .sg{line-height:1.2em}
+/* Tide Progress (carte de stock) */
+.stk .big{align-items:center}
+.stk .big .tide{margin-left:auto;width:58px;height:58px;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 1px rgba(18,18,22,.08);overflow:hidden;flex:none}
+.stk .big .tide canvas{display:block;width:100%;height:100%}
 </style>
 </head>
 <body>
@@ -877,7 +912,7 @@ html,body,button,a,input,select,textarea,label,.press{touch-action:manipulation}
   <div class="sheet-head"><button class="cancel" id="sCancel">Annuler</button><h3 id="sTitle" style="font-size:15px;font-weight:600;text-align:center">Ajouter du stock</h3><span></span></div>
   <div class="type-seg" id="sSeg" role="group" aria-label="Ajouter ou corriger"><button data-m="add">Ajouter</button><button data-m="fix">Corriger</button></div>
   <p class="sub" id="sHelp" style="text-align:center;color:var(--muted);font-size:13px;margin-top:6px"></p>
-  <div class="qty"><button id="sMinus" aria-label="Moins">−</button><input id="sQty" aria-label="Quantité de sacs" type="text" inputmode="numeric" value="1"><button id="sPlus" aria-label="Plus">+</button></div>
+  <div class="qty"><button id="sMinus" aria-label="Moins">−</button><div class="qwrap" id="sQWrap"><input id="sQty" aria-label="Quantité de sacs" type="text" inputmode="numeric" value="1"><div class="odo" id="sOdo" aria-hidden="true"></div></div><button id="sPlus" aria-label="Plus">+</button></div>
   <div id="sColorWrap"><div class="field-label" id="lbSCouleur">Couleur</div>
   <div class="colors" id="sColors" role="group" aria-labelledby="lbSCouleur"></div></div>
   <input class="field hidden" id="sNew" placeholder="Nom de la nouvelle couleur" autocomplete="off" style="margin-top:10px">
@@ -920,7 +955,7 @@ html,body,button,a,input,select,textarea,label,.press{touch-action:manipulation}
   <input class="field" id="kNote" autocomplete="off">
   <label class="kcheck"><input type="checkbox" id="kTry" checked> Autoriser l’essayage</label>
   <div class="err" id="kErr"></div>
-  <button class="btn green block press" id="kSave">Confirmer et créer le colis</button>
+  <button class="btn green block press" id="kSave"><span class="kplane" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M17.5 2.5 9 11M17.5 2.5l-5 15-3.5-6.5L2.5 7.5l15-5Z"/></svg></span><span>Confirmer et créer le colis</span></button>
   <button class="linkbtn" id="kSkip">Je livre moi-même (sans SENDIT)</button>
 </div>
 
@@ -1434,7 +1469,7 @@ $('pYes').onclick = () => {
   journal('Entrée', `+${fmt(montant)} DH · SENDIT (virement confirmé)`);
   F.addDoc(opsCol, { type: 'in', montant, motif: 'SENDIT', date: today(), ts: Date.now(), user: nameOf(me), uid: me.uid })
     .then(() => callScript({ action: 'op', type: 'in', montant, motif: 'SENDIT' })).catch(onErr);
-  haptic(); closePay(); toast(`+${fmt(montant)} DH ajoutés au solde`);
+  haptic(); closePay(); toast(`+${fmt(montant)} DH ajoutés au solde`); setTimeout(() => burst($('balance')), 380);
 };
 setInterval(checkPayAsk, 60e3);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkPayAsk(); });
@@ -1554,7 +1589,7 @@ $('tCancel').onclick = closeCorbeille;
 $('tList').onclick = async e => {
   const b = e.target.closest('[data-rest]'); if (!b || b.disabled) return;
   const x = corb.find(c => c.id === b.dataset.rest); if (!x) return;
-  b.disabled = true; b.textContent = '…';
+  const rb = ringBtn(b);
   try {
     if (x.type === 'op') {
       await F.setDoc(F.doc(fs, 'ops', x.opId), x.data);              // même opération, même date
@@ -1563,9 +1598,9 @@ $('tList').onclick = async e => {
       const r = await callScriptJson({ action: 'restaurer', id: x.id });
       if (!r || !r.ok) throw new Error(r && r.erreur || 'Restauration impossible');
     }
-    haptic(); toast('Restauré'); journal('Restauré', `${x.type === 'op' ? 'Opération' : 'Commande'} : ${x.titre || ''}`);
+    await rb.ok(); haptic(); toast('Restauré'); journal('Restauré', `${x.type === 'op' ? 'Opération' : 'Commande'} : ${x.titre || ''}`);
     openCorbeille();
-  } catch (err) { console.error(err); toast(err.message && err.message.length < 120 ? err.message : 'Restauration impossible', false); b.disabled = false; b.textContent = 'Restaurer'; }
+  } catch (err) { console.error(err); toast(err.message && err.message.length < 120 ? err.message : 'Restauration impossible', false); rb.fail(); }
 };
 
 // ---------- envoi programmé (client qui veut être livré dans quelques jours) ----------
@@ -1712,7 +1747,9 @@ $('oSave').onclick = () => {
   if (pick.statut === 'Livré' && !oCur.senditCode && oCur.livraison !== 'main'
       && confirm(`Livrée par vous-même, sans SENDIT ?
 1 sac ${oCur.couleur || ''} sera retiré du stock.`)) pick.livraison = 'main';
-  saveOrderStatus(oCur, pick); haptic(); closeOrder();
+  saveOrderStatus(oCur, pick); haptic();
+  if (pick.statut === 'Confirmé' || pick.statut === 'Livré') celebrer(oCur.id);
+  closeOrder();
 };
 
 // ---------- ajouter / modifier une commande (feuille + SENDIT) ----------
@@ -1769,20 +1806,20 @@ async function saveEdit(confirmer) {
   if (eCur && eCur.senditCode && !eVille) return fail('Choisissez la ville dans la liste (colis SENDIT).');
   if (!data.couleur) return fail('Choisissez la couleur du sac.');
   if (!SYNC_URL) return fail('Serveur non configuré.');
-  const old = btn.textContent;
-  $('eSave').disabled = $('eConf').disabled = true; btn.textContent = 'Enregistrement…'; $('eErr').textContent = '';
+  $('eSave').disabled = $('eConf').disabled = true; $('eErr').textContent = '';
+  const rb = ringBtn(btn);
   const o = eCur;
   try {
     const res = await callScriptJson(o
       ? { action: 'modifier', id: o.id, ...data, district_id: eVille ? eVille[0] : 0, ville_sendit: eVille ? (eVille[2] || eVille[1]) : '' }
       : { action: 'ajouter', ...data });
-    if (!res || !res.ok) { $('eSave').disabled = $('eConf').disabled = false; btn.textContent = old; return fail(res && res.erreur ? res.erreur : 'Enregistrement impossible.'); }
-    haptic(); closeEdit();
+    if (!res || !res.ok) { rb.fail(); $('eSave').disabled = $('eConf').disabled = false; return fail(res && res.erreur ? res.erreur : 'Enregistrement impossible.'); }
+    haptic(); await rb.ok(); rb.restore(); closeEdit();
     toast(o ? (res.sendit ? 'Modifiée (feuille + SENDIT)' : 'Commande modifiée') : 'Commande ajoutée');
     journal(o ? 'Commande modifiée' : 'Commande ajoutée', `${data.nom} · ${data.ville} · ${data.couleur} · ${fmt(prix)} DH${o && res.sendit ? ' (colis SENDIT modifié)' : ''}`);
     if (confirmer && res.id) openKolis({ id: res.id, ...data, tel: '0' + tel }, { statut: 'Confirmé', tentative: '' });
   } catch (e) {
-    console.error(e); $('eSave').disabled = $('eConf').disabled = false; btn.textContent = old;
+    console.error(e); rb.fail(); $('eSave').disabled = $('eConf').disabled = false;
     fail('Pas de connexion avec le serveur. Réessayez.');
   }
 }
@@ -1819,7 +1856,7 @@ function openKolis(o, pick) {
   $('kNote').value = o.couleur ? 'Sac ' + o.couleur : ''; $('kTry').checked = true;
   $('kVilleQ').value = ''; $('kErr').textContent = '';
   setVille(villeMatch(o.ville)); drawVilles();
-  $('kSave').disabled = false; $('kSave').textContent = 'Confirmer et créer le colis';
+  $('kSave').disabled = false; $('kSave').innerHTML = KSAVE;
   $('scrim').classList.add('open'); $('ksheet').classList.add('open');
 }
 const closeKolis = () => { $('ksheet').classList.remove('open'); $('scrim').classList.remove('open'); kOrder = null; };
@@ -1837,20 +1874,133 @@ $('kSave').onclick = async () => {
   const kAmt = parseFloat($('kMt').value.replace(',', '.'));
   if ($('kMt').value.trim() === '' || !(kAmt >= 0)) return fail('Écrivez le montant à encaisser (0 si déjà payée).');
   const o = kOrder, pick = kPick;
-  $('kSave').disabled = true; $('kSave').textContent = 'Création du colis…';
+  const rb = ringBtn($('kSave'));
   try {
     const res = await callScriptJson({ action: 'colis', id: o.id, district_id: kVille[0], ville: kVille[2] || kVille[1],
       name: o.nom, phone: $('kTel').value, amount: kAmt,
       address: $('kAdr').value.trim(), comment: $('kNote').value.trim(), products: $('kNote').value.trim(), allow_try: $('kTry').checked });
-    if (!res || !res.ok) { $('kSave').disabled = false; $('kSave').textContent = 'Confirmer et créer le colis'; return fail(res && res.erreur ? 'SENDIT : ' + res.erreur : 'Création impossible.'); }
+    if (!res || !res.ok) { rb.fail(); return fail(res && res.erreur ? 'SENDIT : ' + res.erreur : 'Création impossible.'); }
     await saveOrderStatus(o, pick, true);
-    haptic(); closeKolis(); toast(res.deja ? 'Colis déjà créé : ' + res.code : 'Confirmée · colis ' + res.code + ' créé');
+    rb.restore(); $('kSave').disabled = true; haptic();
+    await envoler($('kSave'), res.deja ? 'Colis déjà créé' : 'Colis créé');
+    closeKolis(); celebrer(o.id); toast(res.deja ? 'Colis déjà créé : ' + res.code : 'Confirmée · colis ' + res.code + ' créé');
     if (!res.deja) journal('Colis SENDIT créé', `${o.nom || 'Commande'} · ${res.code} · ${kVille[1]} · ${fmt(kAmt)} DH`);
   } catch (e) {
-    console.error(e); $('kSave').disabled = false; $('kSave').textContent = 'Confirmer et créer le colis';
+    console.error(e); rb.fail();
     fail('Pas de connexion avec le serveur. Réessayez.');
   }
 };
+
+// ---------- animations (adaptées de UI Moments, github.com/guanmo-ai/ui-moments, licence MIT) ----------
+const KSAVE = '<span class="kplane" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M17.5 2.5 9 11M17.5 2.5l-5 15-3.5-6.5L2.5 7.5l15-5Z"/></svg></span><span>Confirmer et créer le colis</span>';
+// Like Burst : un anneau et des étincelles autour d'un élément
+function burst(el) {
+  if (!el || reduceMotion || !el.offsetParent) return;
+  const r = el.getBoundingClientRect(), size = Math.max(r.width, r.height, 24), box = document.createElement('div');
+  box.className = 'burst'; box.style.left = (r.left + r.width / 2) + 'px'; box.style.top = (r.top + r.height / 2) + 'px';
+  box.innerHTML = '<span class="ring"></span>' + '<i></i>'.repeat(8);
+  document.body.appendChild(box);
+  const ring = box.firstChild; ring.style.width = ring.style.height = size + 'px';
+  ring.animate([{ scale: '.4', opacity: .9 }, { scale: '1.55', opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.2,.7,.3,1)' });
+  box.querySelectorAll('i').forEach((sp, i) => {
+    const a = i / 8 * Math.PI * 2 + .2, dist = size / 2 + (i % 2 ? 12 : 20);
+    sp.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * dist}px,${Math.sin(a) * dist}px) scale(.2)`, opacity: 0 }],
+      { duration: 560, delay: 60, easing: 'cubic-bezier(.15,.75,.3,1)' });
+  });
+  el.animate([{ scale: '1' }, { scale: '.85' }, { scale: '1.15' }, { scale: '.97' }, { scale: '1' }], { duration: 520, easing: 'ease-out' });
+  setTimeout(() => box.remove(), 800);
+}
+// la commande vient d'être confirmée / livrée : éclat sur son statut
+const celebrer = id => setTimeout(() => burst(document.querySelector(`.ocard[data-oid="${id}"] .spill`)), 420);
+// Download Ring : anneau de progression sur un bouton pendant l'attente du serveur
+function ringBtn(btn) {
+  btn.classList.add('ringing'); btn.disabled = true;
+  btn.insertAdjacentHTML('beforeend', '<span class="bring" aria-hidden="true"><svg class="rg" viewBox="0 0 32 32"><circle class="tr" cx="16" cy="16" r="13"/><circle class="br" cx="16" cy="16" r="13"/></svg><svg class="ck" viewBox="0 0 20 20"><path d="M4.5 10.5l3.5 3.5 7.5-8"/></svg></span>');
+  const bar = btn.querySelector('.bring .br'); let p = 0, f = 0, vivant = true;
+  const tick = () => { p += (.9 - p) * .012 + Math.random() * .002; bar.style.strokeDashoffset = 81.7 * (1 - p); if (vivant) f = requestAnimationFrame(tick); };
+  f = requestAnimationFrame(tick);
+  const restore = () => { vivant = false; cancelAnimationFrame(f); btn.classList.remove('ringing', 'ringdone'); btn.querySelector('.bring')?.remove(); btn.disabled = false; };
+  return {
+    ok() { vivant = false; cancelAnimationFrame(f); bar.style.transition = 'stroke-dashoffset .25s ease'; bar.style.strokeDashoffset = 0;
+      setTimeout(() => btn.classList.add('ringdone'), 200); return new Promise(res => setTimeout(res, reduceMotion ? 250 : 750)); },
+    fail: restore, restore
+  };
+}
+// Paper Plane : l'avion du bouton s'envole, le texte change
+function envoler(btn, texte) {
+  const plane = btn.querySelector('.kplane'), lab = btn.querySelector('.kplane + span');
+  if (lab) lab.textContent = texte + ' ✓';
+  if (!plane || reduceMotion) return new Promise(res => setTimeout(res, 500));
+  plane.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(-4px,3px) rotate(8deg)', opacity: 1, offset: .2 },
+    { transform: 'translate(90px,-50px) rotate(-14deg) scale(.5)', opacity: 0 }], { duration: 620, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' });
+  return new Promise(res => setTimeout(res, 900));
+}
+// Odometer Stepper : chaque chiffre roule comme un compteur
+const odoCols = { cols: [], neg: null };
+function odoRender(montant, anim) {
+  const el = $('sOdo'); if (!el) return;
+  const v = parseInt($('sQty').value, 10), txt = isNaN(v) ? '' : String(Math.abs(v)), neg = v < 0;
+  const ligne = () => el.querySelector('.reel')?.offsetHeight || 58;
+  const pos = (col, n) => col.strip.style.transform = `translateY(${-n * ligne()}px)`;
+  if (!anim || reduceMotion || odoCols.cols.length !== txt.length || odoCols.neg !== neg) {
+    el.innerHTML = (neg ? '<span class="sg">−</span>' : '') + txt.split('').map(() => '<span class="reel"><span class="strip">' + '01234567890'.split('').map(c => `<span>${c}</span>`).join('') + '</span></span>').join('');
+    odoCols.neg = neg;
+    odoCols.cols = [...el.querySelectorAll('.strip')].map((strip, i) => ({ strip, digit: +txt[i], position: +txt[i], motion: null }));
+    odoCols.cols.forEach(c => pos(c, c.digit));
+    return;
+  }
+  const L = ligne();
+  txt.split('').map(Number).forEach((digit, i) => {
+    const c = odoCols.cols[i]; if (c.digit === digit) return;
+    let from = new DOMMatrixReadOnly(getComputedStyle(c.strip).transform).m42;
+    c.motion?.cancel();
+    if (c.position === 10) { c.position = 0; from += 10 * L; }
+    let target = digit;
+    if (montant && digit < c.digit) target = 10;               // 9 → 0 continue de monter
+    if (!montant && digit > c.digit) from = -10 * L;           // 0 → 9 redescend
+    c.strip.style.transform = `translateY(${-target * L}px)`; c.position = target; c.digit = digit;
+    const fin = () => { if (c.position === 10) { c.strip.style.transform = 'translateY(0px)'; c.position = 0; } };
+    c.motion = c.strip.animate([{ transform: `translateY(${from}px)` }, { transform: `translateY(${-target * L}px)` }], { duration: 420, easing: 'cubic-bezier(.25,1.35,.45,1)' });
+    c.motion.onfinish = fin;
+  });
+}
+// Tide Progress : la part de sacs disponibles, comme de l'eau dans un rond
+const tideNiveau = {};
+function tide(canvas, cible, bas, cle) {
+  const ctx = canvas.getContext('2d'), size = canvas.clientWidth || 58, ratio = Math.min(devicePixelRatio || 1, 2);
+  canvas.width = canvas.height = Math.round(size * ratio);
+  const cs = getComputedStyle(document.documentElement);
+  const eau = cs.getPropertyValue(bas ? '--out' : '--in').trim(), clair = cs.getPropertyValue(bas ? '--out-bg' : '--in-bg').trim(), encre = cs.getPropertyValue('--ink').trim();
+  cible = Math.max(0, Math.min(1, cible));
+  let niveau = reduceMotion ? cible : (cle in tideNiveau ? tideNiveau[cle] : 0), vit = 0, vague = niveau === cible ? .02 : .06, phase = Math.random() * 6;
+  tideNiveau[cle] = cible;
+  const surface = (dec, amp, pente) => {
+    const base = size * (1 - niveau); ctx.beginPath(); ctx.moveTo(0, size);
+    for (let x = 0; x <= size; x += 2) { const t = x / size; ctx.lineTo(x, base + Math.sin(t * Math.PI * 2.2 + phase + dec) * amp * size + (t - .5) * pente * size); }
+    ctx.lineTo(size, size); ctx.closePath();
+  };
+  const texte = c => { ctx.fillStyle = c; ctx.font = `600 ${Math.round(size * .25)}px Jost, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(Math.round(niveau * 100) + '%', size / 2, size / 2 + 1); };
+  const dessin = () => {
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.clearRect(0, 0, size, size);
+    const amp = niveau <= .002 || niveau >= .998 ? 0 : vague, pente = Math.max(-.25, Math.min(.25, vit * .5));
+    surface(1.6, amp * .8, -pente * .6); ctx.fillStyle = clair; ctx.fill();
+    texte(encre);
+    ctx.save(); surface(0, amp, pente); ctx.fillStyle = eau; ctx.fill(); ctx.clip(); texte('#fff'); ctx.restore();
+  };
+  dessin();
+  if (reduceMotion) return;
+  let avant = performance.now(); const t0 = avant;
+  const pas = now => {
+    const dt = Math.min(.034, (now - avant) / 1000 || .016); avant = now;
+    vit += (46 * (cible - niveau) - 10.5 * vit) * dt;
+    niveau = Math.max(0, Math.min(1, niveau + vit * dt));
+    vague += (.016 + Math.min(.09, Math.abs(vit) * .22) - vague) * Math.min(1, dt * 3.2);
+    phase += dt * (2.2 + Math.abs(vit) * 6);
+    dessin();
+    if (now - t0 < 2800 && canvas.isConnected) requestAnimationFrame(pas);   // s'arrête ensuite (batterie)
+  };
+  requestAnimationFrame(pas);
+}
 
 // ---------- stock (colis SENDIT) ----------
 // Disponible = stock possédé − commandes réservées − colis en cours ; livré = vendu ; annulé / pas de réponse / retour = le sac revient
@@ -1970,8 +2120,7 @@ function renderStock(anim) {
     const pct = x.possede > 0 ? Math.max(0, Math.min(100, Math.round(x.dispo / x.possede * 100))) : 0;
     return `<div class="card stk press" data-stk="${esc(x.nom)}" role="button" tabindex="0" aria-label="${esc(x.nom)} : ajouter ou corriger le stock"><div class="h"><div class="nm"><span class="swatch" style="background:${swatchOf(x.nom)}"></span>${esc(x.nom)}</div>
       <span class="pill ${low ? 'low' : 'ok'}">${low ? (x.dispo <= 0 ? 'Rupture' : 'Stock bas') : 'En stock'}</span></div>
-      <div class="big"><b class="num" style="color:${low ? 'var(--out)' : 'var(--ink)'}">${x.dispo}</b><span>disponibles</span></div>
-      <div class="bar"><i data-w="${pct}" style="background:${low ? 'var(--out)' : 'var(--in)'}"></i></div>
+      <div class="big"><b class="num" style="color:${low ? 'var(--out)' : 'var(--ink)'}">${x.dispo}</b><span>disponibles</span><span class="tide" aria-label="${pct} % disponible"><canvas data-tide="${pct}" data-k="${esc(keyOf(x.nom))}"${low ? ' data-low' : ''}></canvas></span></div>
       ${(() => { const cu = couts[keyOf(x.nom)]; return cu >= 0
         ? `<button class="valeur" data-cout="${esc(x.nom)}"><span>Valeur du stock</span><b class="num">${fmt(Math.round(Math.max(0, x.possede) * cu))} DH</b><small>${fmt(cu)} DH / sac</small></button>`
         : `<button class="valeur manque" data-cout="${esc(x.nom)}"><span>＋ Ajouter le prix d’achat</span></button>`; })()}
@@ -1988,7 +2137,7 @@ function renderStock(anim) {
   $('stkMoves').innerHTML = moves.length ? grouper(moves.slice(0, 30), mv => mv.ts).map(({ k, l }) => grpHead(k) + l.map(mv => `<div class="crow"><span class="swatch" style="background:${swatchOf(mv.couleur)}"></span>
       <div class="t"><div class="n">${mv.qty > 0 ? '+' : '−'}${Math.abs(mv.qty)} · ${esc(mv.couleur)}</div><div class="s">${[mv.type === 'initial' ? 'Stock de départ' : mv.type === 'correction' ? 'Correction' : 'Ajout', mv.note && !/^(stock de départ|correction|ajout)$/i.test(mv.note.trim()) ? mv.note : '', mv.user, mv.ts ? new Date(mv.ts).toLocaleDateString('fr-FR') : ''].filter(Boolean).map(esc).join(' · ')}</div></div></div>`).join('')).join('')
     : EMPTY('Aucun mouvement', '');
-  requestAnimationFrame(() => requestAnimationFrame(() => $('stkGrid').querySelectorAll('.bar i').forEach(i => i.style.width = i.dataset.w + '%')));
+  requestAnimationFrame(() => $('stkGrid').querySelectorAll('canvas[data-tide]').forEach(c => tide(c, +c.dataset.tide / 100, c.hasAttribute('data-low'), c.dataset.k)));
   if (anim && !reduceMotion) $('stkGrid').animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 350, easing: 'cubic-bezier(.2,.9,.25,1)' });
 }
 
@@ -2006,7 +2155,7 @@ function setStockMode(mode) {
   if (!sFixe) $('sTitle').textContent = mode === 'add' ? 'Ajouter du stock' : 'Corriger le stock';
   $('sHelp').textContent = mode === 'add' ? 'Nouveaux sacs reçus (ils s’ajoutent au stock).' : 'Utilisez − pour retirer (sac abîmé, perdu…) et + pour ajouter.';
   $('sPrixWrap').classList.toggle('hidden', mode !== 'add');
-  $('sQty').value = mode === 'add' ? '1' : '-1';
+  $('sQty').value = mode === 'add' ? '1' : '-1'; odoRender(true, false);
   $('sSave').className = 'btn block press ' + (mode === 'add' ? 'green' : 'dark');
 }
 function openStock(mode, couleur, nouvelle) {
@@ -2028,10 +2177,22 @@ const closeStock = () => { $('ssheet').classList.remove('open'); $('scrim').clas
 document.addEventListener('click', e => { if (e.target.closest('[data-newc]')) { haptic(); openStock('add', '', true); } });
 $('sCancel').onclick = closeStock;
 $('sColors').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; haptic(); sColor = b.dataset.c; colorChips($('sColors'), sColor, true); $('sNew').classList.toggle('hidden', sColor !== '__new'); if (sColor === '__new') $('sNew').focus(); };
-const stepQty = d => { let v = parseInt($('sQty').value, 10) || 0; v += d; if (sMode === 'add' && v < 1) v = 1; if (v === 0) v += d; $('sQty').value = String(v); };
-$('sMinus').onclick = () => { haptic(); stepQty(-1); };
-$('sPlus').onclick = () => { haptic(); stepQty(1); };
-$('sQty').oninput = e => { e.target.value = e.target.value.replace(sMode === 'add' ? /[^\d]/g : /[^\d-]/g, '').replace(/(?!^)-/g, ''); };
+const stepQty = d => { const avant = $('sQty').value; let v = parseInt(avant, 10) || 0; v += d; if (sMode === 'add' && v < 1) v = 1; if (v === 0) v += d; $('sQty').value = String(v);
+  if (String(v) === avant && !reduceMotion) $('sOdo').animate([{ translate: '0 0' }, { translate: `${d * 4}px 0` }, { translate: `${-d * 2}px 0` }, { translate: '0 0' }], { duration: 300, easing: 'ease-out' });
+  else odoRender(d > 0, true); };
+// Appui long sur + / − : ça défile de plus en plus vite (comme l'Odometer Stepper)
+[['sMinus', -1], ['sPlus', 1]].forEach(([id, d]) => {
+  const b = $(id); let t1, t2, long = false;
+  const stop = () => { clearTimeout(t1); clearTimeout(t2); };
+  b.addEventListener('pointerdown', () => { long = false; stop(); let iv = 140;
+    t1 = setTimeout(function tick() { long = true; stepQty(d); iv = Math.max(45, iv * .86); t2 = setTimeout(tick, iv); }, 420); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+  b.onclick = () => { if (long) { long = false; return; } haptic(); stepQty(d); };
+});
+$('sQty').oninput = e => { e.target.value = e.target.value.replace(sMode === 'add' ? /[^\d]/g : /[^\d-]/g, '').replace(/(?!^)-/g, ''); odoRender(true, false); };
+$('sQty').addEventListener('focus', () => $('sQWrap').classList.add('edit'));
+$('sQty').addEventListener('blur', () => { $('sQWrap').classList.remove('edit'); odoRender(true, false); });
 $('sSave').onclick = () => {
   const qty = parseInt($('sQty').value, 10);
   const couleur = sColor === '__new' ? cap($('sNew').value.trim()) : sColor;
@@ -2298,6 +2459,7 @@ $('fSave').onclick = () => {
   F.addDoc(opsCol, { type: mode, montant, motif, date: today(), ts: Date.now(), user: nameOf(me), uid: me.uid })
     .then(() => callScript({ action: 'op', type: mode, montant, motif })).catch(onErr);
   haptic(); closeSheet(); toast(mode === 'in' ? 'Entrée enregistrée' : 'Sortie enregistrée');
+  if (mode === 'in') setTimeout(() => burst($('balance')), 380);
 };
 
 // glisser vers le bas pour fermer — toutes les fenêtres (téléphone) : suit le doigt,
@@ -2476,7 +2638,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v62';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v63';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
