@@ -9,7 +9,7 @@
  */
 
 const APP_URL = 'https://idr10.github.io/guvae-caisse/';
-const SEUIL_STOCK_BAS = 5;
+// Seuil du stock bas : Compte → Réglages dans l'app (5 par défaut)
 
 /** Envoie une notification à tous les téléphones abonnés, sauf ceux de l'utilisateur `saufUid`. */
 function envoyerNotif_(titre, corps, saufUid) {
@@ -114,10 +114,10 @@ function verifierStockBas_(colisConnus, lignes) {   // colisConnus / lignes : d�
   const props = PropertiesService.getScriptProperties();
   Object.keys(stock).forEach(k => {
     const s = stock[k], prop = 'stockbas_' + k, dernier = props.getProperty(prop);
-    if (s.dispo <= SEUIL_STOCK_BAS) {
+    if (s.dispo <= Number(cfg_().stockBas)) {
       // On prévient une fois à chaque nouveau palier (5, 4, 3…), pas à chaque passage du script
       if (dernier === null || s.dispo < Number(dernier)) {
-        envoyerNotif_(s.dispo <= 0 ? '⚠️ Rupture de stock' : '⚠️ Stock bas',
+        if (cfg_().notifStock !== false) envoyerNotif_(s.dispo <= 0 ? '⚠️ Rupture de stock' : '⚠️ Stock bas',
           s.nom + ' : ' + (s.dispo <= 0 ? 'plus aucun sac disponible' : s.dispo + (s.dispo === 1 ? ' sac disponible' : ' sacs disponibles')));
         props.setProperty(prop, String(s.dispo));
       }
@@ -157,7 +157,7 @@ function rappelEnvoi() {
   } });
   const l = res.filter(x => x.document).map(x => depuisChamps_(x.document.fields || {}))
     .filter(o => !o.senditCode && o.livraison !== 'main' && o.statut !== 'Livré' && o.statut !== 'Annulé' && jourEnvoi_(o.livrerLe) <= auj);
-  if (!l.length) return;
+  if (!l.length || cfg_().notifEnvoi === false) return;
   const today = l.filter(o => jourEnvoi_(o.livrerLe) === auj), retard = l.length - today.length;
   const titre = today.length
     ? '📦 ' + today.length + (today.length > 1 ? ' commandes à envoyer' : ' commande à envoyer') + ' aujourd’hui'
@@ -185,7 +185,7 @@ function rappelClients() {
     if (age >= DEUX_H) { dus.push(f.nom || 'Client'); maj(); }
   });
   commit_(writes);
-  if (!dus.length) return;
+  if (!dus.length || cfg_().notifRappel === false) return;
   envoyerNotif_(dus.length === 1 ? '📞 À rappeler : ' + dus[0] : '📞 ' + dus.length + ' clients à rappeler',
     dus.length === 1 ? 'Cela fait 2 h : rappelez la cliente.' : dus.slice(0, 5).join(', ') + (dus.length > 5 ? '…' : ''));
 }
@@ -256,6 +256,7 @@ function shopifyGql_(query, variables) {
 function syncShopify_(stock) {
   const p = PropertiesService.getScriptProperties();
   if (!p.getProperty('SHOPIFY_STORE') || !(p.getProperty('SHOPIFY_TOKEN') || p.getProperty('SHOPIFY_CLIENT_ID'))) return;
+  if (cfg_().shopifySync === false) return;   // désactivé dans Réglages
   const cle = c => String(c || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   // On n'écrit dans Shopify que les couleurs dont le stock de l'app a changé depuis le dernier envoi :
   // une commande Shopify a déjà retiré son sac côté Shopify, l'app ne doit pas le remettre avant de la recevoir.

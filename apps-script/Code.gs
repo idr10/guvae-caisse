@@ -75,7 +75,7 @@ function doPost(e) {
     if (action === 'op') {                       // opération ajoutée dans la caisse → prévenir l'autre
       const nom = String(u.email).split('@')[0].replace(/^./, c => c.toUpperCase());
       const entree = corps.type === 'in', m = Math.round((Number(corps.montant) || 0) * 100) / 100;
-      envoyerNotif_(nom + ' : ' + (entree ? 'entrée +' : 'sortie −') + m + ' DH', String(corps.motif || '').slice(0, 80), u.localId);
+      if (cfg_().notifOps !== false) envoyerNotif_(nom + ' : ' + (entree ? 'entrée +' : 'sortie −') + m + ' DH', String(corps.motif || '').slice(0, 80), u.localId);
       return json_({ ok: true });
     }
     if (action === 'stock') { cacheVider_('colisB'); verifierStockBas_(); return json_({ ok: true }); }
@@ -241,6 +241,16 @@ function appel_(methode, url, corps) {
   const code = res.getResponseCode(), txt = res.getContentText();
   if (code >= 300) throw new Error('Firestore ' + code + ' : ' + txt.slice(0, 500));
   return txt ? JSON.parse(txt) : {};
+}
+/** Réglages de l'application (Compte → Réglages, document config/app). Lu une fois par exécution. */
+let CFG_ = null;
+function cfg_() {
+  if (CFG_) return CFG_;
+  const def = { stockBas: 5, shopifySync: true, notifOps: true, notifStock: true, notifColis: true, notifEnvoi: true, notifRappel: true };
+  let x = {};
+  try { x = depuisChamps_((appel_('get', BASE + '/config/app') || {}).fields || {}); } catch (e) { /* pas encore de réglages : valeurs par défaut */ }
+  CFG_ = Object.assign({}, def, x);
+  return CFG_;
 }
 const docName_ = id => 'projects/' + PROJECT + '/databases/(default)/documents/orders/' + id;
 function commit_(writes) { if (writes.length) appel_('post', BASE + ':commit', { writes }); }

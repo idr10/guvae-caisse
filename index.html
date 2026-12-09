@@ -681,6 +681,26 @@ html,body,button,a,input,select,textarea,label,.press{touch-action:manipulation}
 .jrow .m.p{color:var(--danger)}.jrow .m.r{color:var(--in)}
 .jrow .del{align-self:center;flex:none;width:30px;height:30px;border-radius:50%;color:var(--muted);font-size:16px}
 #pfsheet .type-seg{margin:10px auto 0;width:max-content}
+/* Réglages */
+#rsheet .rsec{margin-top:18px}
+#rsheet .rsec>h4{font-size:12px;font-weight:600;color:var(--muted);margin:0 6px 8px;text-transform:uppercase;letter-spacing:.04em}
+#rsheet .card{padding:4px 0}
+.rline{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 16px;border-bottom:1px solid rgba(18,18,22,.06)}
+.rline:last-child{border-bottom:0}
+.rline .t{flex:1;min-width:0;font-size:14px}.rline .t small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.rline input.num{width:86px;height:38px;border-radius:12px;background:var(--tile);border:0;text-align:center;font:inherit;font-size:15px;font-weight:600}
+.rline input[type=color]{width:38px;height:38px;border:0;padding:0;border-radius:50%;background:none;overflow:hidden}
+.rline input[type=color]::-webkit-color-swatch-wrapper{padding:0}.rline input[type=color]::-webkit-color-swatch{border:1px solid rgba(18,18,22,.12);border-radius:50%}
+.sw{position:relative;width:48px;height:30px;flex:none}
+.sw input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.sw span{position:absolute;inset:0;border-radius:30px;background:#d9d9de;transition:background .2s}
+.sw span::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s}
+.sw input:checked+span{background:var(--in)}.sw input:checked+span::after{transform:translateX(18px)}
+.rchips{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px}
+.rchips button{height:34px;padding:0 12px;border-radius:40px;background:var(--tile);font-size:13px;font-weight:600}
+.rchips button.on{background:var(--ink);color:#fff}
+.rchips .x{display:inline-flex;align-items:center;gap:6px}.rchips .x i{font-style:normal;color:var(--muted);font-weight:400}
+.radd{display:flex;gap:8px;padding:0 16px 12px}.radd input{flex:1;height:38px}.radd button{height:38px;padding:0 14px;border-radius:12px;background:var(--ink);color:#fff;font-size:13px;font-weight:600}
 </style>
 </head>
 <body>
@@ -889,6 +909,9 @@ html,body,button,a,input,select,textarea,label,.press{touch-action:manipulation}
       <div class="group-label rv">Notifications</div>
       <div class="card rv"><button class="row" id="notifBtn"><span class="tile"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span>
         <span class="t">Notifications<br><small id="notifSub" style="color:var(--muted);font-size:12px">Stock bas et opérations de l'autre utilisateur</small></span><span class="pill flat" id="notifPill">Désactivées</span></button></div>
+      <div class="group-label rv">Application</div>
+      <div class="card rv"><button class="row" id="rBtn"><span class="tile"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></span>
+        <span class="t">Réglages<br><small style="color:var(--muted);font-size:12px">Couleurs, motifs, prix, alertes, notifications…</small></span><span class="chev">›</span></button></div>
       <div class="group-label rv">Prêts du projet</div>
       <div class="card rv"><button class="row" id="prBtn"><span class="tile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M12 6.5v3M10.8 7.2h1.8a.8.8 0 0 1 0 1.6h-1.2a.8.8 0 0 0 0 1.6h1.8"/><path d="M3 18l3-3h4l3 1h3a1.5 1.5 0 0 1 0 3h-4M3 21h11l6-4"/></svg></span>
         <span class="t">Prêts<br><small id="prSub" style="color:var(--muted);font-size:12px">Argent pris du projet, à rembourser</small></span><span class="pill flat" id="prPill">0 DH</span></button></div>
@@ -1031,6 +1054,23 @@ html,body,button,a,input,select,textarea,label,.press{touch-action:manipulation}
   <div class="sheet-head"><button class="cancel" id="jCancel">Fermer</button><h3 style="font-size:15px;font-weight:600;text-align:center">Journal d’activité</h3><span></span></div>
   <p style="text-align:center;color:var(--muted);font-size:13px;margin:6px 0 10px">Les 100 dernières actions : qui, quoi, quand.</p>
   <div id="jList"></div>
+</div>
+
+<!-- ===== Réglages (sans toucher au code) ===== -->
+<div class="sheet ksheet" id="rsheet" role="dialog" aria-modal="true" aria-label="Réglages">
+  <div class="grabber"></div>
+  <div class="sheet-head"><button class="cancel" id="rCancel">Annuler</button><h3 style="font-size:15px;font-weight:600;text-align:center">Réglages</h3><button class="cancel" id="rSave2" style="text-align:right;color:var(--ink);font-weight:600">OK</button></div>
+  <p style="text-align:center;color:var(--muted);font-size:13px;margin:6px 0 0">Partagés entre Oussama et Othman. Chaque changement est noté dans le journal.</p>
+  <div class="rsec"><h4>Couleurs des sacs</h4><div class="card" id="rCouleurs"></div></div>
+  <div class="rsec"><h4>Motifs des entrées</h4><div class="card"><div class="rchips" id="rMotIn"></div><div class="radd"><input class="field" id="rMotInNew" placeholder="Nouveau motif" maxlength="30"><button data-addmot="in">Ajouter</button></div></div></div>
+  <div class="rsec"><h4>Motifs des sorties</h4><div class="card"><div class="rchips" id="rMotOut"></div><div class="radd"><input class="field" id="rMotOutNew" placeholder="Nouveau motif" maxlength="30"><button data-addmot="out">Ajouter</button></div></div></div>
+  <div class="rsec"><h4>Commandes et stock</h4><div class="card"><div class="rline"><div class="t">Prix d’un sac par défaut<small>Proposé pour une nouvelle commande (DH)</small></div><input class="num" id="rPrix" type="text" inputmode="numeric" data-min="1" data-max="100000"></div><div class="rline"><div class="t">Alerte stock bas<small>Prévenir quand il reste ce nombre de sacs ou moins</small></div><input class="num" id="rBas" type="text" inputmode="numeric" data-min="0" data-max="100"></div><div class="rline"><div class="t">Synchroniser le stock avec Shopify<small>Le disponible de l’app est envoyé à Shopify</small></div><label class="sw"><input type="checkbox" id="rShop"><span></span></label></div></div></div>
+  <div class="rsec"><h4>Virement SENDIT</h4><div class="card"><div class="rline"><div class="t">Demander si l’argent est arrivé</div><label class="sw"><input type="checkbox" id="rPay"><span></span></label></div>
+    <div class="rchips" id="rPayJours"></div><div class="rline"><div class="t">À partir de<small>Heure (0 à 23)</small></div><input class="num" id="rPayH" type="text" inputmode="numeric" data-min="0" data-max="23"></div><div class="rline"><div class="t">Redemander après<small>Minutes, si vous répondez « Non »</small></div><input class="num" id="rPayR" type="text" inputmode="numeric" data-min="15" data-max="720"></div></div></div>
+  <div class="rsec"><h4>Sécurité</h4><div class="card"><div class="rline"><div class="t">Face ID après<small>Minutes hors de l’application (0 = à chaque fois)</small></div><input class="num" id="rFid" type="text" inputmode="numeric" data-min="0" data-max="120"></div></div></div>
+  <div class="rsec"><h4>Notifications</h4><div class="card"><div class="rline"><div class="t">Opérations de l’autre<small>Entrées et sorties de caisse</small></div><label class="sw"><input type="checkbox" id="rNOps"><span></span></label></div><div class="rline"><div class="t">Stock bas</div><label class="sw"><input type="checkbox" id="rNStock"><span></span></label></div><div class="rline"><div class="t">Colis SENDIT<small>Livrés, annulés, refusés</small></div><label class="sw"><input type="checkbox" id="rNColis"><span></span></label></div><div class="rline"><div class="t">Commandes à envoyer<small>Le matin, envois programmés du jour</small></div><label class="sw"><input type="checkbox" id="rNEnvoi"><span></span></label></div><div class="rline"><div class="t">Clients à rappeler</div><label class="sw"><input type="checkbox" id="rNRappel"><span></span></label></div></div></div>
+  <div class="err" id="rErr"></div>
+  <button class="btn dark block press" id="rSave" style="margin-top:16px">Enregistrer</button>
 </div>
 
 <!-- ===== Prêts du projet (séparés de la caisse) ===== -->
@@ -1193,6 +1233,7 @@ A.onAuthStateChanged(auth, user => {
   if (fidActif()) verrouiller();   // Face ID : écran verrouillé avant d'afficher les données
   show('app'); go('home');
   initNotifs(); fidUi();
+  unsubX.push(F.onSnapshot(F.doc(fs, 'config', 'app'), d => { appliquerCfg(d.exists() ? d.data() : {}); }, err => console.error('config', err)));
   unsubX.push(F.onSnapshot(F.query(F.collection(fs, 'prets'), F.orderBy('ts', 'desc')), snap => {
     prets = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderPrets();
   }, err => console.error('prets', err)));
@@ -1445,7 +1486,7 @@ $('tPeriod').onclick = e => {
 // ---------- paiements SENDIT : mardi et vendredi à 13 h ----------
 // Un colis livré est payé au premier mardi/vendredi APRÈS le jour de livraison
 // (livré mardi → vendredi ; livré vendredi → mardi).
-const PAY_DAYS = [2, 5], PAY_HOUR = 13;
+let PAY_DAYS = [2, 5], PAY_HOUR = 13;   // modifiables dans Réglages
 function nextPayDay(d) { d = new Date(d); d.setHours(12, 0, 0, 0); do d.setDate(d.getDate() + 1); while (!PAY_DAYS.includes(d.getDay())); return isoDay(d); }
 const livTs = c => c.livreAt || c.ts;
 const payDateOf = c => nextPayDay(livTs(c));
@@ -1486,14 +1527,14 @@ setInterval(renderPay, 60e3);                          // passe au paiement suiv
 // Oui → entrée « SENDIT » ajoutée au solde. Pas encore → on redemande 1 h 30 plus tard.
 // Plus de question dès qu'une entrée SENDIT existe aujourd'hui (ajoutée par vous ou par l'autre compte).
 let opsSrv = false, colisOk = false;
-const PAY_SNOOZE = 'guvae-pay-snooze', PAY_REDEMANDE = 90 * 60e3;
+const PAY_SNOOZE = 'guvae-pay-snooze'; let PAY_REDEMANDE = 90 * 60e3;
 const recuAujourdhui = () => ops.some(o => categoryOf(o) === 'sendit' && o.date === today());
 function checkPayAsk() {
   const ouvert = $('psheet').classList.contains('open');
   if (ouvert && recuAujourdhui()) { closePay(); return; }
   if (ouvert || !me || !opsSrv || !colisOk || document.hidden) return;
   const now = new Date(), t = today();
-  if (!PAY_DAYS.includes(now.getDay()) || now.getHours() < PAY_HOUR || recuAujourdhui()) return;
+  if (!cfg.payActif || !PAY_DAYS.includes(now.getDay()) || now.getHours() < PAY_HOUR || recuAujourdhui()) return;
   if ($('scrim').classList.contains('open')) return;   // une autre fenêtre est ouverte : on attend
   const P = payoutOf(t); if (!(P.net > 0)) return;      // rien à recevoir aujourd'hui
   let z = {}; try { z = JSON.parse(localStorage.getItem(PAY_SNOOZE)) || {}; } catch {}
@@ -1618,6 +1659,101 @@ async function openJournal() {
   } catch (e) { console.error(e); $('jList').innerHTML = EMPTY('Journal indisponible', 'Réessayez plus tard.'); }
 }
 const closeJournal = () => { $('jsheet').classList.remove('open'); $('scrim').classList.remove('open'); };
+
+// ---------- Réglages : stockés dans config/app, partagés entre les deux comptes ----------
+const CFG_DEF = { prixDefaut: 0, stockBas: 5, shopifySync: true, payActif: true, payJours: '2,5', payHeure: 13, payRedemande: 90, faceIdMin: 5,
+  notifOps: true, notifStock: true, notifColis: true, notifEnvoi: true, notifRappel: true, couleurs: '{}', motifsIn: '[]', motifsOut: '[]' };
+const jsonOu = (t, def) => { try { const v = JSON.parse(t); return v && typeof v === 'object' ? v : def; } catch { return def; } };
+let cfg = { ...CFG_DEF, couleurs: {}, motifsIn: [], motifsOut: [] }, cfgBrut = {};
+function appliquerCfg(x) {
+  cfgBrut = x || {};
+  const c = { ...CFG_DEF, ...cfgBrut };
+  cfg = { ...c, couleurs: jsonOu(c.couleurs, {}), motifsIn: jsonOu(c.motifsIn, []), motifsOut: jsonOu(c.motifsOut, []) };
+  PAY_DAYS = String(c.payJours).split(',').map(Number).filter(n => n >= 0 && n <= 6);
+  PAY_HOUR = Number(c.payHeure); PAY_REDEMANDE = Number(c.payRedemande) * 60e3;
+  STOCK_BAS = Number(c.stockBas); FID_DELAI = Number(c.faceIdMin) * 60e3;
+  if (!$('sheet').classList.contains('open')) setType(mode);
+  renderStock(); renderOrders();
+}
+const JOURS = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+let rTmp = null;   // copie en cours de modification
+function rRender() {
+  const noms = [...new Set(stockData().map(x => x.nom).concat(Object.keys(rTmp.couleurs).map(k => rTmp.couleurs[k].nom).filter(Boolean)))];
+  $('rCouleurs').innerHTML = noms.length ? noms.map(n => { const k = keyOf(n), c = rTmp.couleurs[k] || {};
+    return `<div class="rline"><input type="color" data-hex="${esc(k)}" data-nom="${esc(n)}" value="${esc(c.hex || swatchOf(n))}" aria-label="Couleur ${esc(n)}"><div class="t">${esc(n)}<small>${c.cachee ? 'Masquée (n’apparaît plus quand elle est vide)' : 'Visible'}</small></div><label class="sw"><input type="checkbox" data-vis="${esc(k)}" data-nom="${esc(n)}" ${c.cachee ? '' : 'checked'}><span></span></label></div>`; }).join('')
+    : '<div class="rline"><div class="t"><small>Ajoutez une couleur depuis Commandes → Stock → « Nouvelle couleur ».</small></div></div>';
+  const chips = (l, t) => l.map((m, i) => `<button class="x" data-delmot="${t}" data-i="${i}">${esc(m)} <i>×</i></button>`).join('') || '<span style="color:var(--muted);font-size:13px">Aucun motif ajouté</span>';
+  $('rMotIn').innerHTML = '<button class="on">SENDIT</button>' + chips(rTmp.motifsIn, 'in') + '<button class="on">Autre</button>';
+  $('rMotOut').innerHTML = '<button class="on">ADS</button><button class="on">Marchandise</button>' + chips(rTmp.motifsOut, 'out') + '<button class="on">Autre</button>';
+  const jours = String(rTmp.payJours).split(',').filter(Boolean).map(Number);
+  $('rPayJours').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(j => `<button data-jour="${j}" class="${jours.includes(j) ? 'on' : ''}">${JOURS[j]}</button>`).join('');
+}
+function openReglages() {
+  const c = { ...CFG_DEF, ...cfgBrut };
+  rTmp = { ...c, couleurs: jsonOu(c.couleurs, {}), motifsIn: jsonOu(c.motifsIn, []), motifsOut: jsonOu(c.motifsOut, []) };
+  $('rPrix').value = c.prixDefaut ? String(c.prixDefaut) : ''; $('rPrix').placeholder = String((orders.find(x => x.prix > 0) || {}).prix || 299);
+  $('rBas').value = c.stockBas; $('rPayH').value = c.payHeure; $('rPayR').value = c.payRedemande; $('rFid').value = c.faceIdMin;
+  $('rShop').checked = !!c.shopifySync; $('rPay').checked = !!c.payActif;
+  [['rNOps', 'notifOps'], ['rNStock', 'notifStock'], ['rNColis', 'notifColis'], ['rNEnvoi', 'notifEnvoi'], ['rNRappel', 'notifRappel']].forEach(([id, k]) => $(id).checked = !!c[k]);
+  $('rErr').textContent = ''; rRender();
+  $('scrim').classList.add('open'); $('rsheet').classList.add('open'); $('rsheet').scrollTop = 0;
+}
+const closeReglages = () => { $('rsheet').classList.remove('open'); $('scrim').classList.remove('open'); };
+$('rBtn').onclick = () => { haptic(); openReglages(); };
+$('rCancel').onclick = closeReglages;
+$('rsheet').addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.hex) { const k = t.dataset.hex; rTmp.couleurs[k] = { ...(rTmp.couleurs[k] || {}), nom: t.dataset.nom, hex: t.value }; }
+  if (t.classList.contains('num')) t.value = t.value.replace(/[^\d]/g, '').slice(0, 6);
+});
+$('rsheet').addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.vis) { const k = t.dataset.vis; rTmp.couleurs[k] = { ...(rTmp.couleurs[k] || {}), nom: t.dataset.nom, cachee: !t.checked }; haptic(); rRender(); }
+});
+$('rsheet').addEventListener('click', e => {
+  const j = e.target.closest('[data-jour]');
+  if (j) { haptic(); const l = String(rTmp.payJours).split(',').filter(Boolean).map(Number), n = +j.dataset.jour;
+    rTmp.payJours = (l.includes(n) ? l.filter(x => x !== n) : l.concat(n)).sort().join(','); rRender(); return; }
+  const dm = e.target.closest('[data-delmot]');
+  if (dm) { haptic(); const k = dm.dataset.delmot === 'in' ? 'motifsIn' : 'motifsOut'; rTmp[k] = rTmp[k].filter((_, i) => i !== +dm.dataset.i); rRender(); return; }
+  const am = e.target.closest('[data-addmot]');
+  if (am) {
+    const inp = $(am.dataset.addmot === 'in' ? 'rMotInNew' : 'rMotOutNew'), k = am.dataset.addmot === 'in' ? 'motifsIn' : 'motifsOut';
+    const v = inp.value.trim().replace(/\s+/g, ' ').slice(0, 30), deja = ['sendit', 'autre', 'ads', 'marchandise'].concat(rTmp[k].map(x => x.toLowerCase()));
+    if (!v) return inp.focus();
+    if (deja.includes(v.toLowerCase())) { $('rErr').textContent = 'Ce motif existe déjà.'; return; }
+    if (rTmp[k].length >= 8) { $('rErr').textContent = '8 motifs ajoutés au maximum.'; return; }
+    haptic(); rTmp[k] = rTmp[k].concat(v); inp.value = ''; $('rErr').textContent = ''; rRender();
+  }
+});
+async function saveReglages() {
+  const fail = m => { haptic(); shake($('rSave')); $('rErr').textContent = m; };
+  const lire = id => { const el = $(id), v = el.value === '' ? NaN : Number(el.value), mn = +el.dataset.min, mx = +el.dataset.max; return v >= mn && v <= mx ? v : null; };
+  const prix = $('rPrix').value === '' ? 0 : lire('rPrix');
+  if (prix === null) return fail('Prix par défaut : entre 1 et 100 000 DH (ou vide).');
+  const bas = lire('rBas'); if (bas === null) return fail('Alerte stock bas : entre 0 et 100 sacs.');
+  const h = lire('rPayH'); if (h === null) return fail('Heure du virement : entre 0 et 23.');
+  const rr = lire('rPayR'); if (rr === null) return fail('Redemander après : entre 15 et 720 minutes.');
+  const fid = lire('rFid'); if (fid === null) return fail('Face ID : entre 0 et 120 minutes.');
+  if ($('rPay').checked && !rTmp.payJours) return fail('Choisissez au moins un jour pour le virement SENDIT.');
+  if (anti2($('rSave'))) return;
+  const x = { prixDefaut: prix, stockBas: bas, shopifySync: $('rShop').checked, payActif: $('rPay').checked, payJours: String(rTmp.payJours), payHeure: h, payRedemande: rr, faceIdMin: fid,
+    notifOps: $('rNOps').checked, notifStock: $('rNStock').checked, notifColis: $('rNColis').checked, notifEnvoi: $('rNEnvoi').checked, notifRappel: $('rNRappel').checked,
+    couleurs: JSON.stringify(rTmp.couleurs), motifsIn: JSON.stringify(rTmp.motifsIn), motifsOut: JSON.stringify(rTmp.motifsOut),
+    ts: Date.now(), user: nameOf(me), uid: me.uid };
+  // journal : ce qui a changé
+  const avant = { ...CFG_DEF, ...cfgBrut }, noms = { prixDefaut: 'prix par défaut', stockBas: 'stock bas', shopifySync: 'Shopify', payActif: 'virement SENDIT', payJours: 'jours du virement', payHeure: 'heure du virement', payRedemande: 'redemander', faceIdMin: 'Face ID',
+    notifOps: 'notif. opérations', notifStock: 'notif. stock', notifColis: 'notif. colis', notifEnvoi: 'notif. envois', notifRappel: 'notif. rappels', couleurs: 'couleurs', motifsIn: 'motifs entrées', motifsOut: 'motifs sorties' };
+  const chg = Object.keys(noms).filter(k => String(avant[k]) !== String(x[k])).map(k => noms[k]);
+  if (!chg.length) { closeReglages(); return; }
+  const rb = ringBtn($('rSave'));
+  try {
+    await F.setDoc(F.doc(fs, 'config', 'app'), x);
+    await rb.ok(); journal('Réglages modifiés', chg.join(', ').slice(0, 300)); toast('Réglages enregistrés'); closeReglages();
+  } catch (err) { console.error(err); rb.fail(); fail(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur d’enregistrement'); }
+}
+$('rSave').onclick = saveReglages;
+$('rSave2').onclick = saveReglages;
 
 // ---------- prêts du projet : séparés de la caisse (le solde ne bouge pas) ----------
 const PERS = ['Oussama', 'Othman'];
@@ -1887,7 +2023,7 @@ function openEdit(o) {
     : o.senditCode ? `Le colis ${o.senditCode} sera aussi modifié chez SENDIT.` : 'Les changements vont aussi dans Google Sheets.';
   $('eNom').value = o ? (o.nom || '') : '';
   $('eTel').value = o ? telLocal(o.tel) : '';
-  $('ePrix').value = o ? (o.prix ? String(o.prix) : '') : String((orders.find(x => x.prix > 0) || {}).prix || 299);
+  $('ePrix').value = o ? (o.prix ? String(o.prix) : '') : String(cfg.prixDefaut || (orders.find(x => x.prix > 0) || {}).prix || 299);
   $('eAdr').value = o ? (o.adresse || '') : '';
   const v = o ? (o.senditVille || o.ville || '') : '';
   $('eVilleQ').value = v; eVille = villeMatch(v);
@@ -2086,9 +2222,9 @@ const EN_COURS_K = ['PENDING', 'TOPREPARE', 'NEWDESTINATION', 'TOPICKUP', 'PICKE
 const enCours = c => EN_COURS_K.includes(stK(c.statut));
 const estLivre = c => stK(c.statut) === 'DELIVERED';
 const estRetour = c => ['CANCELED', 'REJECTED'].includes(stK(c.statut));
-const STOCK_BAS = 5;
+let STOCK_BAS = 5;   // modifiable dans Réglages
 const SWATCH = { camel: '#c19a6b', beige: '#e7d6bb', noir: '#121216', marron: '#6b4423', blanc: '#ffffff', gris: '#9a9a9e', rose: '#e8a3b5', bordeaux: '#6d1a2b', vert: '#4f6b4c', bleu: '#33518a' };
-const swatchOf = c => SWATCH[norm(c).trim()] || '#cbbcad';
+const swatchOf = c => (cfg.couleurs[keyOf(c)] || {}).hex || SWATCH[norm(c).trim()] || '#cbbcad';
 const keyOf = c => norm(c).trim();
 let cmdTab = 'cmd';
 function setCmdTab(t) {
@@ -2151,7 +2287,8 @@ function stockData() {
   const by = calculStock(moves, colis, orders.map(o => ({ tel: o.tel, couleur: o.couleur, statut: o.statut, ts: o.ts, main: o.livraison === 'main' })), Date.now());
   return Object.values(by).map(s => ({ ...s, nom: cap(s.nom) })).sort((a, b) => b.possede - a.possede);
 }
-const colorsKnown = () => stockData().map(s => s.nom);
+const cachee = n => !!(cfg.couleurs[keyOf(n)] || {}).cachee;
+const colorsKnown = () => stockData().map(s => s.nom).filter(n => !cachee(n));
 function colisPill(c) {
   const cls = estLivre(c) ? 'livre' : estRetour(c) ? 'retour' : 'attente';
   return `<span class="cpill ${cls}">${esc(c.libelle || c.statut)}</span>`;
@@ -2179,7 +2316,7 @@ document.addEventListener('click', e => {
 });
 function renderStock(anim) {
   if (!$('stkGrid')) return;
-  const data = stockData();
+  const data = stockData().filter(x => !cachee(x.nom) || x.possede > 0 || x.enCours > 0 || x.reserve > 0);   // couleur masquée : cachée quand elle est vide
   const totDispo = data.reduce((s, x) => s + x.dispo, 0), totCours = data.reduce((s, x) => s + x.enCours, 0), totRes = data.reduce((s, x) => s + x.reserve, 0);
   const valeur = data.reduce((s, x) => s + (couts[keyOf(x.nom)] >= 0 ? Math.max(0, x.possede) * couts[keyOf(x.nom)] : 0), 0);
   $('stkSub').textContent = data.length ? `${totDispo} disponibles · ${totRes} réservés · ${totCours} en cours de livraison${valeur ? ' · valeur ' + fmt(Math.round(valeur)) + ' DH' : ''}` : 'Aucun stock enregistré';
@@ -2468,8 +2605,9 @@ function setType(t) {
   [...$('typeSeg').children].forEach(b => b.classList.toggle('on', b.dataset.t === t));
   $('fSave').className = 'btn block press ' + (t === 'out' ? 'red' : 'green');
   $('fSave').textContent = editing ? 'Enregistrer les modifications' : t === 'out' ? 'Enregistrer la sortie' : 'Enregistrer l’entrée';
-  const list = MOTIFS[t];
-  $('motifs').style.setProperty('--n', list.length);
+  const extra = (t === 'in' ? cfg.motifsIn : cfg.motifsOut).map(m => [m, m]);
+  const list = MOTIFS[t].slice(0, -1).concat(extra, MOTIFS[t].slice(-1));   // « Autre » reste à la fin
+  $('motifs').style.setProperty('--n', Math.min(list.length, 3));
   $('motifs').innerHTML = list.map(([k, label]) => `<button data-m="${k}">${label}</button>`).join('');
   pickMotif(null, false);
 }
@@ -2482,6 +2620,7 @@ function openSheet(t, op = null) {
     if (c === 'sendit') pickMotif('SENDIT', false);
     else if (c === 'ads') pickMotif('ADS', false);
     else if (c === 'march') { pickMotif('march', false); $('fMotif').value = m.split(' · ').slice(1).join(' · '); }
+    else if ((op.type === 'in' ? cfg.motifsIn : cfg.motifsOut).includes(m)) pickMotif(m, false);
     else { pickMotif('autre', false); $('fMotif').value = m; }
   }
   $('scrim').classList.add('open'); $('sheet').classList.add('open');
@@ -2492,10 +2631,10 @@ document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { haptic(
 $('typeSeg').onclick = e => { const b = e.target.closest('[data-t]'); if (b && b.dataset.t !== mode) { haptic(); const keep = $('fMotif').value; setType(b.dataset.t); if (editing) $('fMotif').value = keep; } };
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || !$('scrim').classList.contains('open')) return;
-  const top = ['psheet', 'pfsheet', 'prsheet', 'tsheet', 'csheet', 'ksheet', 'esheet', 'jsheet', 'ssheet', 'sheet', 'osheet'].find(id => $(id).classList.contains('open'));
+  const top = ['psheet', 'rsheet', 'pfsheet', 'prsheet', 'tsheet', 'csheet', 'ksheet', 'esheet', 'jsheet', 'ssheet', 'sheet', 'osheet'].find(id => $(id).classList.contains('open'));
   if (top) { e.preventDefault(); $(top).querySelector('.sheet-head .cancel')?.click(); }
 });
-$('scrim').onclick = () => { if ($('psheet').classList.contains('open')) { snoozePay(); return; } closeSheet(); closeOrder(); $('ssheet').classList.remove('open'); $('csheet').classList.remove('open'); $('ksheet').classList.remove('open'); $('esheet').classList.remove('open'); $('jsheet').classList.remove('open'); $('tsheet').classList.remove('open'); $('prsheet').classList.remove('open'); $('pfsheet').classList.remove('open'); }; $('cancel').onclick = closeSheet;
+$('scrim').onclick = () => { if ($('psheet').classList.contains('open')) { snoozePay(); return; } closeSheet(); closeOrder(); $('ssheet').classList.remove('open'); $('csheet').classList.remove('open'); $('ksheet').classList.remove('open'); $('esheet').classList.remove('open'); $('jsheet').classList.remove('open'); $('tsheet').classList.remove('open'); $('prsheet').classList.remove('open'); $('pfsheet').classList.remove('open'); $('rsheet').classList.remove('open'); }; $('cancel').onclick = closeSheet;
 
 function pickMotif(m, focus = true) {
   motifSel = m;
@@ -2636,7 +2775,7 @@ $('logout').onclick = async () => {
 
 // ---------- Face ID (passkey WebAuthn de l'iPhone, gardée sur ce téléphone) ----------
 // Verrou local : la session Firebase reste ouverte, Face ID (ou le code de l'iPhone) la protège sur ce téléphone.
-const FID_KEY = 'guvae-faceid', FID_DELAI = 5 * 60e3;   // re-demandé après 5 min hors de l'application
+const FID_KEY = 'guvae-faceid'; let FID_DELAI = 5 * 60e3;   // re-demandé après 5 min hors de l'application
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64u = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 const alea = n => crypto.getRandomValues(new Uint8Array(n));
@@ -2682,7 +2821,7 @@ document.addEventListener('visibilitychange', () => {
   if (!fidActif()) return;
   if (document.hidden) { if (!verrouille) cacheDepuis = Date.now(); return; }
   if (verrouille) { setTimeout(deverrouiller, 250); return; }
-  if (cacheDepuis && Date.now() - cacheDepuis > FID_DELAI) verrouiller();
+  if (cacheDepuis && Date.now() - cacheDepuis >= FID_DELAI) verrouiller();
   cacheDepuis = 0;
 });
 $('fidBtn').onclick = async () => {
@@ -2787,7 +2926,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v69';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v70';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();

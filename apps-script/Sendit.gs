@@ -210,7 +210,7 @@ function statutsCommandes_(colis, codes) {
 const FINAUX = { DELIVERED: 'livré', CANCELED: 'annulé', REJECTED: 'refusé' };
 /** Notification « colis livré / annulé / refusé » (regroupée s'il y en a beaucoup d'un coup). */
 function notifierColis_(changes, noms) {
-  if (!changes.length) return;
+  if (!changes.length || cfg_().notifColis === false) return;
   const dh = v => Math.round(v).toLocaleString('fr-FR') + ' DH';
   if (changes.length > 4) {
     const liv = changes.filter(c => c.k === 'DELIVERED'), ann = changes.filter(c => c.k !== 'DELIVERED');

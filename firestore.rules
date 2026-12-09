@@ -85,6 +85,22 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid;
       allow delete: if autorise() && resource.data.uid == request.auth.uid;
     }
+    // Réglages de l'application (Compte → Réglages), lus aussi par le script
+    match /config/{id} {
+      allow read: if autorise();
+      allow create, update: if autorise() && id == 'app'
+        && request.resource.data.keys().hasOnly(['prixDefaut', 'stockBas', 'shopifySync', 'payActif', 'payJours', 'payHeure', 'payRedemande', 'faceIdMin',
+             'notifOps', 'notifStock', 'notifColis', 'notifEnvoi', 'notifRappel', 'couleurs', 'motifsIn', 'motifsOut', 'ts', 'user', 'uid'])
+        && request.resource.data.prixDefaut is number && request.resource.data.prixDefaut >= 0 && request.resource.data.prixDefaut <= 100000
+        && request.resource.data.stockBas is int && request.resource.data.stockBas >= 0 && request.resource.data.stockBas <= 100
+        && request.resource.data.payHeure is int && request.resource.data.payHeure >= 0 && request.resource.data.payHeure <= 23
+        && request.resource.data.payRedemande is int && request.resource.data.payRedemande >= 15 && request.resource.data.payRedemande <= 720
+        && request.resource.data.faceIdMin is int && request.resource.data.faceIdMin >= 0 && request.resource.data.faceIdMin <= 120
+        && request.resource.data.couleurs is string && request.resource.data.couleurs.size() <= 5000
+        && request.resource.data.motifsIn is string && request.resource.data.motifsIn.size() <= 400
+        && request.resource.data.motifsOut is string && request.resource.data.motifsOut.size() <= 400
+        && request.resource.data.uid == request.auth.uid;
+    }
     // Prix d'achat moyen d'un sac, par couleur
     match /couts/{c} {
       allow read: if autorise();
