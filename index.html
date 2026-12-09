@@ -701,6 +701,14 @@ html,body,button,a,input,select,textarea,label,.press{touch-action:manipulation}
 .rchips button.on{background:var(--ink);color:#fff}
 .rchips .x{display:inline-flex;align-items:center;gap:6px}.rchips .x i{font-style:normal;color:var(--muted);font-weight:400}
 .radd{display:flex;gap:8px;padding:0 16px 12px}.radd input{flex:1;height:38px}.radd button{height:38px;padding:0 14px;border-radius:12px;background:var(--ink);color:#fff;font-size:13px;font-weight:600}
+.rmod{display:grid;grid-template-columns:1fr 90px;gap:8px;padding:10px 16px;border-bottom:1px solid rgba(18,18,22,.06)}
+.rmod:last-child{border-bottom:0}
+.rmod .hd{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.rmod .hd small{font-weight:400;color:var(--muted);font-size:12px}
+.rmod .hd button{margin-left:auto;color:var(--muted);font-size:13px}
+.rmod input{height:38px;border-radius:12px;background:var(--tile);border:0;padding:0 12px;font:inherit;font-size:14px;min-width:0}
+.rmod .full{grid-column:1/-1}
+#sMods{margin-top:10px}
 </style>
 </head>
 <body>
@@ -965,7 +973,8 @@ html,body,button,a,input,select,textarea,label,.press{touch-action:manipulation}
   <div class="qty"><button id="sMinus" aria-label="Moins">−</button><div class="qwrap" id="sQWrap"><input id="sQty" aria-label="Quantité de sacs" type="text" inputmode="numeric" value="1"><div class="odo" id="sOdo" aria-hidden="true"></div></div><button id="sPlus" aria-label="Plus">+</button></div>
   <div id="sColorWrap"><div class="field-label" id="lbSCouleur">Couleur</div>
   <div class="colors" id="sColors" role="group" aria-labelledby="lbSCouleur"></div></div>
-  <input class="field hidden" id="sNew" placeholder="Nom de la nouvelle couleur" autocomplete="off" style="margin-top:10px">
+  <input class="field hidden" id="sNew" placeholder="Nom de la nouvelle couleur" autocomplete="off" style="margin-top:10px" maxlength="20">
+  <div class="rchips hidden" id="sMods" style="padding:0" role="group" aria-label="Modèle"></div>
   <div id="sPrixWrap"><label class="field-label" for="sPrix" style="margin-top:12px">Prix d’achat d’un sac (DH) <span style="color:var(--muted);font-weight:400">— facultatif</span></label>
   <input class="field" id="sPrix" inputmode="decimal" autocomplete="off" placeholder="ex : 120"></div>
   <input class="field" id="sNote" placeholder="Note (facultatif)" autocomplete="off" style="margin-top:10px">
@@ -1061,6 +1070,11 @@ html,body,button,a,input,select,textarea,label,.press{touch-action:manipulation}
   <div class="grabber"></div>
   <div class="sheet-head"><button class="cancel" id="rCancel">Annuler</button><h3 style="font-size:15px;font-weight:600;text-align:center">Réglages</h3><button class="cancel" id="rSave2" style="text-align:right;color:var(--ink);font-weight:600">OK</button></div>
   <p style="text-align:center;color:var(--muted);font-size:13px;margin:6px 0 0">Partagés entre Oussama et Othman. Chaque changement est noté dans le journal.</p>
+  <div class="rsec"><h4>Modèles de sacs</h4><div class="card" id="rModeles"></div>
+    <div class="card" style="margin-top:8px"><div class="rmod"><div class="hd">Nouveau modèle</div>
+      <input id="rModNom" placeholder="Nom (ex : Tote)" maxlength="18"><input id="rModPrix" inputmode="numeric" placeholder="Prix DH">
+      <input class="full" id="rModMots" placeholder="Mots du titre Shopify (ex : tote, cabas)" maxlength="120">
+      <button class="btn dark press full" id="rModAdd" style="height:40px">Ajouter le modèle</button></div></div></div>
   <div class="rsec"><h4>Couleurs des sacs</h4><div class="card" id="rCouleurs"></div></div>
   <div class="rsec"><h4>Motifs des entrées</h4><div class="card"><div class="rchips" id="rMotIn"></div><div class="radd"><input class="field" id="rMotInNew" placeholder="Nouveau motif" maxlength="30"><button data-addmot="in">Ajouter</button></div></div></div>
   <div class="rsec"><h4>Motifs des sorties</h4><div class="card"><div class="rchips" id="rMotOut"></div><div class="radd"><input class="field" id="rMotOutNew" placeholder="Nouveau motif" maxlength="30"><button data-addmot="out">Ajouter</button></div></div></div>
@@ -1662,13 +1676,13 @@ const closeJournal = () => { $('jsheet').classList.remove('open'); $('scrim').cl
 
 // ---------- Réglages : stockés dans config/app, partagés entre les deux comptes ----------
 const CFG_DEF = { prixDefaut: 0, stockBas: 5, shopifySync: true, payActif: true, payJours: '2,5', payHeure: 13, payRedemande: 90, faceIdMin: 5,
-  notifOps: true, notifStock: true, notifColis: true, notifEnvoi: true, notifRappel: true, couleurs: '{}', motifsIn: '[]', motifsOut: '[]' };
+  notifOps: true, notifStock: true, notifColis: true, notifEnvoi: true, notifRappel: true, couleurs: '{}', motifsIn: '[]', motifsOut: '[]', modeles: '[]' };
 const jsonOu = (t, def) => { try { const v = JSON.parse(t); return v && typeof v === 'object' ? v : def; } catch { return def; } };
-let cfg = { ...CFG_DEF, couleurs: {}, motifsIn: [], motifsOut: [] }, cfgBrut = {};
+let cfg = { ...CFG_DEF, couleurs: {}, motifsIn: [], motifsOut: [], modeles: [] }, cfgBrut = {};
 function appliquerCfg(x) {
   cfgBrut = x || {};
   const c = { ...CFG_DEF, ...cfgBrut };
-  cfg = { ...c, couleurs: jsonOu(c.couleurs, {}), motifsIn: jsonOu(c.motifsIn, []), motifsOut: jsonOu(c.motifsOut, []) };
+  cfg = { ...c, couleurs: jsonOu(c.couleurs, {}), motifsIn: jsonOu(c.motifsIn, []), motifsOut: jsonOu(c.motifsOut, []), modeles: jsonOu(c.modeles, []) };
   PAY_DAYS = String(c.payJours).split(',').map(Number).filter(n => n >= 0 && n <= 6);
   PAY_HOUR = Number(c.payHeure); PAY_REDEMANDE = Number(c.payRedemande) * 60e3;
   STOCK_BAS = Number(c.stockBas); FID_DELAI = Number(c.faceIdMin) * 60e3;
@@ -1682,6 +1696,14 @@ function rRender() {
   $('rCouleurs').innerHTML = noms.length ? noms.map(n => { const k = keyOf(n), c = rTmp.couleurs[k] || {};
     return `<div class="rline"><input type="color" data-hex="${esc(k)}" data-nom="${esc(n)}" value="${esc(c.hex || swatchOf(n))}" aria-label="Couleur ${esc(n)}"><div class="t">${esc(n)}<small>${c.cachee ? 'Masquée (n’apparaît plus quand elle est vide)' : 'Visible'}</small></div><label class="sw"><input type="checkbox" data-vis="${esc(k)}" data-nom="${esc(n)}" ${c.cachee ? '' : 'checked'}><span></span></label></div>`; }).join('')
     : '<div class="rline"><div class="t"><small>Ajoutez une couleur depuis Commandes → Stock → « Nouvelle couleur ».</small></div></div>';
+  const nbArt = nom => stockData().filter(x => modeleOf(x.nom) === nom).length;
+  const main = rTmp.modeles[0] || { nom: '' };
+  $('rModeles').innerHTML = `<div class="rmod"><div class="hd">Modèle principal <small>vos sacs actuels (appelés juste par la couleur)</small></div>
+      <input class="full" data-mnom="0" value="${esc(main.nom)}" placeholder="Nom du modèle actuel (ex : Classique)" maxlength="18"></div>`
+    + rTmp.modeles.slice(1).map((m, j) => { const i = j + 1, n = nbArt(m.nom);
+      return `<div class="rmod"><div class="hd">${esc(m.nom)} <small>${n ? n + ' couleur' + (n > 1 ? 's' : '') + ' en stock' : 'pas encore de stock'}</small>${n ? '' : `<button data-mdel="${i}">Supprimer</button>`}</div>
+      <input data-mprix="${i}" inputmode="numeric" placeholder="Prix DH" value="${m.prix ? esc(m.prix) : ''}" aria-label="Prix ${esc(m.nom)}" style="grid-column:2;grid-row:2">
+      <input data-mmots="${i}" placeholder="Mots du titre Shopify" value="${esc(m.mots || '')}" aria-label="Mots Shopify ${esc(m.nom)}" style="grid-column:1;grid-row:2"></div>`; }).join('');
   const chips = (l, t) => l.map((m, i) => `<button class="x" data-delmot="${t}" data-i="${i}">${esc(m)} <i>×</i></button>`).join('') || '<span style="color:var(--muted);font-size:13px">Aucun motif ajouté</span>';
   $('rMotIn').innerHTML = '<button class="on">SENDIT</button>' + chips(rTmp.motifsIn, 'in') + '<button class="on">Autre</button>';
   $('rMotOut').innerHTML = '<button class="on">ADS</button><button class="on">Marchandise</button>' + chips(rTmp.motifsOut, 'out') + '<button class="on">Autre</button>';
@@ -1690,7 +1712,7 @@ function rRender() {
 }
 function openReglages() {
   const c = { ...CFG_DEF, ...cfgBrut };
-  rTmp = { ...c, couleurs: jsonOu(c.couleurs, {}), motifsIn: jsonOu(c.motifsIn, []), motifsOut: jsonOu(c.motifsOut, []) };
+  rTmp = { ...c, couleurs: jsonOu(c.couleurs, {}), motifsIn: jsonOu(c.motifsIn, []), motifsOut: jsonOu(c.motifsOut, []), modeles: jsonOu(c.modeles, []).map(m => ({ ...m })) };
   $('rPrix').value = c.prixDefaut ? String(c.prixDefaut) : ''; $('rPrix').placeholder = String((orders.find(x => x.prix > 0) || {}).prix || 299);
   $('rBas').value = c.stockBas; $('rPayH').value = c.payHeure; $('rPayR').value = c.payRedemande; $('rFid').value = c.faceIdMin;
   $('rShop').checked = !!c.shopifySync; $('rPay').checked = !!c.payActif;
@@ -1705,6 +1727,9 @@ $('rsheet').addEventListener('input', e => {
   const t = e.target;
   if (t.dataset.hex) { const k = t.dataset.hex; rTmp.couleurs[k] = { ...(rTmp.couleurs[k] || {}), nom: t.dataset.nom, hex: t.value }; }
   if (t.classList.contains('num')) t.value = t.value.replace(/[^\d]/g, '').slice(0, 6);
+  if (t.dataset.mnom === '0') { const v = t.value.replace(/·/g, '').slice(0, 18); if (rTmp.modeles[0]) rTmp.modeles[0].nom = v; else rTmp.modeles = [{ nom: v }]; }
+  if (t.dataset.mprix) { t.value = t.value.replace(/[^\d]/g, '').slice(0, 6); rTmp.modeles[+t.dataset.mprix].prix = t.value ? Number(t.value) : 0; }
+  if (t.dataset.mmots) rTmp.modeles[+t.dataset.mmots].mots = t.value.slice(0, 120);
 });
 $('rsheet').addEventListener('change', e => {
   const t = e.target;
@@ -1714,6 +1739,17 @@ $('rsheet').addEventListener('click', e => {
   const j = e.target.closest('[data-jour]');
   if (j) { haptic(); const l = String(rTmp.payJours).split(',').filter(Boolean).map(Number), n = +j.dataset.jour;
     rTmp.payJours = (l.includes(n) ? l.filter(x => x !== n) : l.concat(n)).sort().join(','); rRender(); return; }
+  const md = e.target.closest('[data-mdel]');
+  if (md) { haptic(); rTmp.modeles = rTmp.modeles.filter((_, i) => i !== +md.dataset.mdel); rRender(); return; }
+  if (e.target.closest('#rModAdd')) {
+    const nom = cap($('rModNom').value.replace(/·/g, '').trim().replace(/\s+/g, ' ').slice(0, 18)), prix = Number($('rModPrix').value.replace(/[^\d]/g, '')) || 0;
+    if (!nom) { $('rErr').textContent = 'Écrivez le nom du nouveau modèle.'; return $('rModNom').focus(); }
+    if (!(rTmp.modeles[0] && rTmp.modeles[0].nom)) { $('rErr').textContent = 'Écrivez d’abord le nom du modèle principal (vos sacs actuels).'; return; }
+    if (rTmp.modeles.some(m => keyOf(m.nom) === keyOf(nom))) { $('rErr').textContent = 'Ce modèle existe déjà.'; return; }
+    if (rTmp.modeles.length >= 12) { $('rErr').textContent = '12 modèles au maximum.'; return; }
+    haptic(); rTmp.modeles = rTmp.modeles.concat({ nom, prix, mots: $('rModMots').value.trim().slice(0, 120) });
+    $('rModNom').value = ''; $('rModPrix').value = ''; $('rModMots').value = ''; $('rErr').textContent = ''; rRender(); return;
+  }
   const dm = e.target.closest('[data-delmot]');
   if (dm) { haptic(); const k = dm.dataset.delmot === 'in' ? 'motifsIn' : 'motifsOut'; rTmp[k] = rTmp[k].filter((_, i) => i !== +dm.dataset.i); rRender(); return; }
   const am = e.target.closest('[data-addmot]');
@@ -1736,14 +1772,17 @@ async function saveReglages() {
   const rr = lire('rPayR'); if (rr === null) return fail('Redemander après : entre 15 et 720 minutes.');
   const fid = lire('rFid'); if (fid === null) return fail('Face ID : entre 0 et 120 minutes.');
   if ($('rPay').checked && !rTmp.payJours) return fail('Choisissez au moins un jour pour le virement SENDIT.');
+  rTmp.modeles = rTmp.modeles.map(m => ({ nom: String(m.nom || '').trim(), prix: Number(m.prix) || 0, mots: String(m.mots || '').trim() }));
+  if (rTmp.modeles.length === 1 && !rTmp.modeles[0].nom) rTmp.modeles = [];
+  if (rTmp.modeles.length > 1 && !rTmp.modeles[0].nom) return fail('Écrivez le nom du modèle principal.');
   if (anti2($('rSave'))) return;
   const x = { prixDefaut: prix, stockBas: bas, shopifySync: $('rShop').checked, payActif: $('rPay').checked, payJours: String(rTmp.payJours), payHeure: h, payRedemande: rr, faceIdMin: fid,
     notifOps: $('rNOps').checked, notifStock: $('rNStock').checked, notifColis: $('rNColis').checked, notifEnvoi: $('rNEnvoi').checked, notifRappel: $('rNRappel').checked,
-    couleurs: JSON.stringify(rTmp.couleurs), motifsIn: JSON.stringify(rTmp.motifsIn), motifsOut: JSON.stringify(rTmp.motifsOut),
+    couleurs: JSON.stringify(rTmp.couleurs), motifsIn: JSON.stringify(rTmp.motifsIn), motifsOut: JSON.stringify(rTmp.motifsOut), modeles: JSON.stringify(rTmp.modeles),
     ts: Date.now(), user: nameOf(me), uid: me.uid };
   // journal : ce qui a changé
   const avant = { ...CFG_DEF, ...cfgBrut }, noms = { prixDefaut: 'prix par défaut', stockBas: 'stock bas', shopifySync: 'Shopify', payActif: 'virement SENDIT', payJours: 'jours du virement', payHeure: 'heure du virement', payRedemande: 'redemander', faceIdMin: 'Face ID',
-    notifOps: 'notif. opérations', notifStock: 'notif. stock', notifColis: 'notif. colis', notifEnvoi: 'notif. envois', notifRappel: 'notif. rappels', couleurs: 'couleurs', motifsIn: 'motifs entrées', motifsOut: 'motifs sorties' };
+    notifOps: 'notif. opérations', notifStock: 'notif. stock', notifColis: 'notif. colis', notifEnvoi: 'notif. envois', notifRappel: 'notif. rappels', couleurs: 'couleurs', modeles: 'modèles', motifsIn: 'motifs entrées', motifsOut: 'motifs sorties' };
   const chg = Object.keys(noms).filter(k => String(avant[k]) !== String(x[k])).map(k => noms[k]);
   if (!chg.length) { closeReglages(); return; }
   const rb = ringBtn($('rSave'));
@@ -2014,7 +2053,8 @@ $('eVilles').onclick = e => {
   if (eVille) $('eVilleQ').value = eVille[1];
   haptic(); drawEVilles();
 };
-$('eColors').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { haptic(); eColor = b.dataset.c; colorChips($('eColors'), eColor, false); } };
+$('eColors').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { haptic(); eColor = b.dataset.c; colorChips($('eColors'), eColor, false);
+  const px = modeleOf(eColor) ? prixModele(modeleOf(eColor)) : prixPrincipal(); if (px) $('ePrix').value = String(px); } };
 function openEdit(o) {
   eCur = o || null;
   eColor = o ? (o.couleur || '') : '';
@@ -2023,7 +2063,7 @@ function openEdit(o) {
     : o.senditCode ? `Le colis ${o.senditCode} sera aussi modifié chez SENDIT.` : 'Les changements vont aussi dans Google Sheets.';
   $('eNom').value = o ? (o.nom || '') : '';
   $('eTel').value = o ? telLocal(o.tel) : '';
-  $('ePrix').value = o ? (o.prix ? String(o.prix) : '') : String(cfg.prixDefaut || (orders.find(x => x.prix > 0) || {}).prix || 299);
+  $('ePrix').value = o ? (o.prix ? String(o.prix) : '') : String(prixPrincipal());
   $('eAdr').value = o ? (o.adresse || '') : '';
   const v = o ? (o.senditVille || o.ville || '') : '';
   $('eVilleQ').value = v; eVille = villeMatch(v);
@@ -2224,7 +2264,16 @@ const estLivre = c => stK(c.statut) === 'DELIVERED';
 const estRetour = c => ['CANCELED', 'REJECTED'].includes(stK(c.statut));
 let STOCK_BAS = 5;   // modifiable dans Réglages
 const SWATCH = { camel: '#c19a6b', beige: '#e7d6bb', noir: '#121216', marron: '#6b4423', blanc: '#ffffff', gris: '#9a9a9e', rose: '#e8a3b5', bordeaux: '#6d1a2b', vert: '#4f6b4c', bleu: '#33518a' };
-const swatchOf = c => (cfg.couleurs[keyOf(c)] || {}).hex || SWATCH[norm(c).trim()] || '#cbbcad';
+// Modèles : le 1er (Réglages) est le principal → « Beige » ; les autres → « Tote · Beige »
+const SEP_MODELE = ' · ';
+const modeleOf = a => { const i = String(a || '').indexOf(SEP_MODELE); return i > 0 ? a.slice(0, i) : ''; };
+const couleurOf = a => { const i = String(a || '').indexOf(SEP_MODELE); return i > 0 ? a.slice(i + SEP_MODELE.length) : String(a || ''); };
+const article = (modele, couleur) => modele ? (modele + SEP_MODELE + couleur).slice(0, 40) : couleur;
+const multiModeles = () => cfg.modeles.length > 1 || stockData().some(x => modeleOf(x.nom));
+const nomModele = m => m || (cfg.modeles[0] && cfg.modeles[0].nom) || 'Modèle principal';
+const prixPrincipal = () => cfg.prixDefaut || (orders.find(x => x.prix > 0 && !modeleOf(x.couleur)) || {}).prix || 299;
+const prixModele = m => { const x = cfg.modeles.find((y, i) => i > 0 && y.nom === m); return x && x.prix > 0 ? x.prix : 0; };
+const swatchOf = c => (cfg.couleurs[keyOf(c)] || {}).hex || (cfg.couleurs[keyOf(couleurOf(c))] || {}).hex || SWATCH[norm(couleurOf(c)).trim()] || '#cbbcad';
 const keyOf = c => norm(c).trim();
 let cmdTab = 'cmd';
 function setCmdTab(t) {
@@ -2328,10 +2377,10 @@ function renderStock(anim) {
   $('stkSync').innerHTML = m && m.derniereSynchro
     ? `<i></i><span>SENDIT synchronisé ${new Date(m.derniereSynchro).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · ${m.colis || 0} colis</span>`
     : `<i class="off"></i><span>SENDIT pas encore connecté</span>`;
-  $('stkGrid').innerHTML = data.length ? data.map(x => {
+  const carte = x => {
     const low = x.dispo <= STOCK_BAS;
     const pct = x.possede > 0 ? Math.max(0, Math.min(100, Math.round(x.dispo / x.possede * 100))) : 0;
-    return `<div class="card stk press" data-stk="${esc(x.nom)}" role="button" tabindex="0" aria-label="${esc(x.nom)} : ajouter ou corriger le stock"><div class="h"><div class="nm"><span class="swatch" style="background:${swatchOf(x.nom)}"></span>${esc(x.nom)}</div>
+    return `<div class="card stk press" data-stk="${esc(x.nom)}" role="button" tabindex="0" aria-label="${esc(x.nom)} : ajouter ou corriger le stock"><div class="h"><div class="nm"><span class="swatch" style="background:${swatchOf(x.nom)}"></span>${esc(couleurOf(x.nom))}</div>
       <span class="pill ${low ? 'low' : 'ok'}">${low ? (x.dispo <= 0 ? 'Rupture' : 'Stock bas') : 'En stock'}</span></div>
       <div class="big"><b class="num" style="color:${low ? 'var(--out)' : 'var(--ink)'}">${x.dispo}</b><span>disponibles</span></div>
       <div class="bar"><i data-w="${pct}" style="background:${low ? 'var(--out)' : 'var(--in)'}"></i></div>
@@ -2339,7 +2388,12 @@ function renderStock(anim) {
         ? `<button class="valeur" data-cout="${esc(x.nom)}"><span>Valeur du stock</span><b class="num">${fmt(Math.round(Math.max(0, x.possede) * cu))} DH</b><small>${fmt(cu)} DH / sac</small></button>`
         : `<button class="valeur manque" data-cout="${esc(x.nom)}"><span>＋ Ajouter le prix d’achat</span></button>`; })()}
       <div class="trio"><div><b class="num">${x.possede}</b><span>Possédés</span></div><div><b class="num" style="color:var(--accent)">${x.reserve}</b><span>Réservés</span></div><div><b class="num" style="color:#8a6a00">${x.enCours}</b><span>En cours</span></div><div><b class="num" style="color:var(--in)">${x.vendu}</b><span>Vendus</span></div></div><span class="tap">Touchez pour ajouter ou corriger</span></div>`;
-  }).join('') + `<button class="newc press" data-newc>＋ Nouvelle couleur</button>` : `<div class="card">${EMPTY('Pas encore de stock', 'Touchez « Nouvelle couleur » pour enregistrer vos sacs.')}</div><button class="newc press" data-newc>＋ Nouvelle couleur</button>`;
+  };
+  const ordre = ['', ...cfg.modeles.slice(1).map(m => m.nom)], groupes = [];
+  data.forEach(x => { const m = modeleOf(x.nom); let g = groupes.find(y => y.m === m); if (!g) groupes.push(g = { m, l: [] }); g.l.push(x); });
+  groupes.sort((a, b) => (ordre.indexOf(a.m) + 1 || 99) - (ordre.indexOf(b.m) + 1 || 99));
+  const multi = multiModeles();
+  $('stkGrid').innerHTML = data.length ? groupes.map(g => (multi ? grpHead(nomModele(g.m)) : '') + g.l.map(carte).join('')).join('') + `<button class="newc press" data-newc>＋ Nouvelle couleur</button>` : `<div class="card">${EMPTY('Pas encore de stock', 'Touchez « Nouvelle couleur » pour enregistrer vos sacs.')}</div><button class="newc press" data-newc>＋ Nouvelle couleur</button>`;
   const known = new Set(data.map(x => keyOf(x.nom)));
   const unknown = colis.filter(c => (enCours(c) || (estLivre(c) && !c.avant)) && (!c.couleur || !known.has(keyOf(c.couleur))))
     .sort((a, b) => (b.ts || 0) - (a.ts || 0));
@@ -2362,6 +2416,13 @@ function colorChips(el, current, withNew) {
   el.innerHTML = list.map(n => `<button data-c="${esc(n)}" class="${keyOf(n) === keyOf(current) ? 'on' : ''}"><span class="swatch" style="background:${swatchOf(n)}"></span>${esc(n)}</button>`).join('')
     + (withNew ? `<button data-c="__new" class="${current === '__new' ? 'on' : ''}"><span class="swatch" style="background:#fff"></span>Nouvelle</button>` : '');
 }
+let sMod = '';   // modèle choisi pour une nouvelle couleur ('' = principal)
+function drawSMods() {
+  const show = sColor === '__new' && cfg.modeles.length > 1;
+  $('sMods').classList.toggle('hidden', !show); if (!show) return;
+  $('sMods').innerHTML = cfg.modeles.map((m, i) => { const v = i ? m.nom : ''; return `<button data-smod="${esc(v)}" class="${v === sMod ? 'on' : ''}">${esc(m.nom || 'Principal')}</button>`; }).join('');
+}
+$('sMods').onclick = e => { const b = e.target.closest('[data-smod]'); if (b) { haptic(); sMod = b.dataset.smod; drawSMods(); } };
 let sFixe = false;   // ouvert depuis la carte d'une couleur : la couleur est déjà choisie
 // Plus de choix Ajouter / Corriger : quantité positive = sacs ajoutés, négative = sacs retirés
 function majStockMode() {
@@ -2375,6 +2436,7 @@ function openStock(mode, couleur, nouvelle) {
   $('sColorWrap').classList.toggle('hidden', sFixe);
   $('sPrix').value = ''; $('sNote').value = ''; $('sNew').value = ''; $('sErr').textContent = '';
   colorChips($('sColors'), sColor, true); $('sNew').classList.toggle('hidden', sColor !== '__new');
+  sMod = ''; drawSMods();
   $('sQty').value = '1'; odoRender(true, false); majStockMode();
   if (!sFixe) $('sTitle').textContent = 'Stock';
   $('scrim').classList.add('open'); $('ssheet').classList.add('open');
@@ -2387,7 +2449,7 @@ document.addEventListener('click', e => {
 const closeStock = () => { $('ssheet').classList.remove('open'); $('scrim').classList.remove('open'); };
 document.addEventListener('click', e => { if (e.target.closest('[data-newc]')) { haptic(); openStock('add', '', true); } });
 $('sCancel').onclick = closeStock;
-$('sColors').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; haptic(); sColor = b.dataset.c; colorChips($('sColors'), sColor, true); $('sNew').classList.toggle('hidden', sColor !== '__new'); if (sColor === '__new') $('sNew').focus(); };
+$('sColors').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; haptic(); sColor = b.dataset.c; colorChips($('sColors'), sColor, true); $('sNew').classList.toggle('hidden', sColor !== '__new'); drawSMods(); if (sColor === '__new') $('sNew').focus(); };
 const stepQty = d => { const avant = $('sQty').value; let v = parseInt(avant, 10) || 0; v += d; if (v === 0) v += d; $('sQty').value = String(v); majStockMode();
   if (String(v) === avant && !reduceMotion) $('sOdo').animate([{ translate: '0 0' }, { translate: `${d * 4}px 0` }, { translate: `${-d * 2}px 0` }, { translate: '0 0' }], { duration: 300, easing: 'ease-out' });
   else odoRender(d > 0, true); };
@@ -2411,7 +2473,7 @@ $('sQty').addEventListener('focus', () => $('sQWrap').classList.add('edit'));
 $('sQty').addEventListener('blur', () => { $('sQWrap').classList.remove('edit'); odoRender(true, false); });
 $('sSave').onclick = () => {
   const qty = parseInt($('sQty').value, 10);
-  const couleur = sColor === '__new' ? cap($('sNew').value.trim()) : sColor;
+  const couleur = sColor === '__new' ? article(sMod, cap($('sNew').value.replace(/·/g, '').trim())) : sColor;
   const fail = m => { haptic(); shake($('sSave')); $('sErr').textContent = m; };
   if (!qty) return fail('Entrez une quantité.');
   majStockMode();
@@ -2926,7 +2988,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v70';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v71';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();

@@ -13,7 +13,8 @@ const SHEET = 'Commandes';
 const BASE = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents';
 // Colonnes trouvées par leur titre (ligne 1) : on peut les déplacer sans casser la synchro
 const TITRES = { nom: 'Nom', tel: 'Téléphone', ville: 'Ville', adresse: 'Adresse', couleur: 'Couleur', prix: 'Prix (DH)',
-  statut: 'Statut', date: 'Date de commande', tentative: 'Tentatives', confirmation: 'Date de confirmation', uid: 'ID app' };
+  statut: 'Statut', date: 'Date de commande', tentative: 'Tentatives', confirmation: 'Date de confirmation', uid: 'ID app',
+  modele: 'Modèle' };   // « Modèle » : facultative (nom du produit Shopify)
 function colonnes_(sh) {
   let h = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(x => String(x).trim());
   // Colonne cachée « ID app » : identifiant fixe de chaque commande (ne change pas si on corrige le téléphone ou la date)
@@ -203,7 +204,7 @@ function lireLignes_(sh, COL) {
       nom, tel, wa: neuf ? '212' + neuf : '',
       ville: String(cell(d, 'ville')).trim().replace(/^-$/, ''),
       adresse: String(cell(d, 'adresse')).trim(),
-      couleur: String(cell(d, 'couleur')).trim(),
+      couleur: article_(modeleDe_(cell(d, 'modele')), cell(d, 'couleur')),
       prix: typeof prixBrut === 'number' ? prixBrut : (parseFloat(String(prixBrut).replace(',', '.').replace(/[^\d.]/g, '')) || 0),
       statut: String(cell(d, 'statut')).trim(),
       tentative: String(cell(d, 'tentative')).trim(),
@@ -251,6 +252,28 @@ function cfg_() {
   try { x = depuisChamps_((appel_('get', BASE + '/config/app') || {}).fields || {}); } catch (e) { /* pas encore de réglages : valeurs par défaut */ }
   CFG_ = Object.assign({}, def, x);
   return CFG_;
+}
+/* ---------------- Modèles de sacs ----------------
+ * Le 1er modèle des Réglages est le modèle principal : ses sacs s'appellent juste par la couleur (« Beige »).
+ * Les autres : « Modèle · Couleur » (« Tote · Beige »). Ainsi le stock, les colis et Shopify restent compatibles. */
+const SEP_MODELE = ' · ';
+function modeles_() { try { const l = JSON.parse(cfg_().modeles || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+const sansAccent_ = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+/** Nom du modèle reconnu dans un texte (colonne « Modèle », titre du produit Shopify) ; '' = modèle principal. */
+function modeleDe_(texte) {
+  const t = sansAccent_(texte); if (!t) return '';
+  const l = modeles_();
+  for (let i = 1; i < l.length; i++) {
+    const mots = [l[i].nom].concat(String(l[i].mots || '').split(',')).map(sansAccent_).filter(Boolean);
+    if (mots.some(m => t.indexOf(m) >= 0)) return l[i].nom;
+  }
+  return '';
+}
+/** « Tote » + « Beige » → « Tote · Beige » ; modèle principal → « Beige ». */
+function article_(modele, couleur) {
+  const c = String(couleur || '').trim();
+  if (!modele || !c || c.indexOf(SEP_MODELE) >= 0) return c;
+  return (modele + SEP_MODELE + c).slice(0, 40);
 }
 const docName_ = id => 'projects/' + PROJECT + '/databases/(default)/documents/orders/' + id;
 function commit_(writes) { if (writes.length) appel_('post', BASE + ':commit', { writes }); }

@@ -269,7 +269,11 @@ function ecrireLigne_(sh, COL, ligne, f) {
   const set = (k, v) => { if (COL[k]) sh.getRange(ligne, COL[k]).setValue(v); };
   set('nom', f.nom);
   if (COL.tel) sh.getRange(ligne, COL.tel).setNumberFormat('@').setValue('0' + f.tel);
-  set('ville', f.ville); set('adresse', f.adresse); set('couleur', f.couleur); set('prix', f.prix);
+  set('ville', f.ville); set('adresse', f.adresse); set('prix', f.prix);
+  // « Tote · Beige » : modèle et couleur dans leurs colonnes (si la colonne « Modèle » existe)
+  const i = f.couleur.indexOf(SEP_MODELE);
+  if (COL.modele && i > 0) { set('modele', f.couleur.slice(0, i)); set('couleur', f.couleur.slice(i + SEP_MODELE.length)); }
+  else { if (COL.modele) set('modele', ''); set('couleur', f.couleur); }
 }
 /** Nouvelle commande (Instagram, WhatsApp…) : une ligne de plus dans « Commandes », comme celles de Shopify. */
 function ajouterCommande_(corps) {

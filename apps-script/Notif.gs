@@ -289,7 +289,8 @@ function syncShopify_(stock) {
   const quantites = [], journal = [];
   (data.products.nodes || []).forEach(prod => (prod.variants.nodes || []).forEach(v => {
     const opt = (v.selectedOptions || []).find(o => /couleur|color|colour|لون/i.test(o.name));
-    const s = opt && change[cle(opt.value)] && stock[cle(opt.value)];
+    const art = opt && cle(article_(modeleDe_(prod.title), opt.value));   // produit d'un autre modèle → « Tote · Beige »
+    const s = opt && change[art] && stock[art];
     if (!s || !v.inventoryItem || !v.inventoryItem.tracked) return;
     const niv = (v.inventoryItem.inventoryLevels.nodes || []).find(n => n.location && n.location.isActive);
     if (!niv) return;
