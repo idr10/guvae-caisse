@@ -122,8 +122,10 @@ function synchroniserSendit() {
       if (ex && ex.h === champs.h) return;
       const k = statut.toUpperCase().replace(/_/g, '');
       if (!ex || String(ex.statut || '') !== statut) { bouge = true; codesBouges.push(c.code); }
+      else if (String(ex.retour || '') !== champs.retour) bouge = true;   // étape du retour (ex. retourné au vendeur → le sac revient)
       existants[c.code] = { h: champs.h, couleur, couleurManuelle: !!(ex && ex.couleurManuelle), statut,
-        livreAt: champs.livreAt || (ex && ex.livreAt) || 0, avant: 'avant' in champs ? champs.avant : !!(ex && ex.avant), tel9: t9, ts: quand || 0 };
+        livreAt: champs.livreAt || (ex && ex.livreAt) || 0, avant: 'avant' in champs ? champs.avant : !!(ex && ex.avant), tel9: t9, ts: quand || 0,
+        retour: champs.retour, recu: !!(ex && ex.recu) };
       if (!premier && ex && String(ex.statut || '').toUpperCase().replace(/_/g, '') !== k && FINAUX[k])
         changes.push({ code: c.code, k, couleur, ville: champs.ville, net: champs.montant - champs.frais, montant: champs.montant });
       writes.push({ update: { name: docColis_(c.code), fields: versChamps_(champs) }, updateMask: { fieldPaths: Object.keys(champs) } });
@@ -474,10 +476,10 @@ function listerColis_() {
   const out = {};
   let page = '';
   do {
-    const res = appel_('get', BASE + '/colis?pageSize=300&mask.fieldPaths=h&mask.fieldPaths=couleur&mask.fieldPaths=couleurManuelle&mask.fieldPaths=statut&mask.fieldPaths=livreAt&mask.fieldPaths=avant&mask.fieldPaths=tel9&mask.fieldPaths=ts' + (page ? '&pageToken=' + encodeURIComponent(page) : ''));
+    const res = appel_('get', BASE + '/colis?pageSize=300&mask.fieldPaths=h&mask.fieldPaths=couleur&mask.fieldPaths=couleurManuelle&mask.fieldPaths=statut&mask.fieldPaths=livreAt&mask.fieldPaths=avant&mask.fieldPaths=tel9&mask.fieldPaths=ts&mask.fieldPaths=retour&mask.fieldPaths=recu' + (page ? '&pageToken=' + encodeURIComponent(page) : ''));
     (res.documents || []).forEach(d => {
       const f = depuisChamps_(d.fields || {});
-      out[decodeURIComponent(d.name.split('/').pop())] = { h: f.h, couleur: f.couleur || '', couleurManuelle: !!f.couleurManuelle, statut: f.statut || '', livreAt: Number(f.livreAt) || 0, avant: !!f.avant, tel9: f.tel9 || '', ts: Number(f.ts) || 0 };
+      out[decodeURIComponent(d.name.split('/').pop())] = { h: f.h, couleur: f.couleur || '', couleurManuelle: !!f.couleurManuelle, statut: f.statut || '', livreAt: Number(f.livreAt) || 0, avant: !!f.avant, tel9: f.tel9 || '', ts: Number(f.ts) || 0, retour: f.retour || '', recu: !!f.recu };
     });
     page = res.nextPageToken || '';
   } while (page);

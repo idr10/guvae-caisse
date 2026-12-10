@@ -36,8 +36,9 @@ service cloud.firestore {
     match /colis/{code} {
       allow read: if autorise();
       allow update: if autorise()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['couleur', 'couleurManuelle'])
-        && request.resource.data.couleur is string && request.resource.data.couleur.size() <= 40;
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['couleur', 'couleurManuelle', 'recu', 'recuAt', 'recuPar'])
+        && request.resource.data.couleur is string && request.resource.data.couleur.size() <= 40
+        && (!('recu' in request.resource.data) || request.resource.data.recu is bool);
     }
     // Mouvements de stock (ajouts / corrections) : on ajoute, on ne modifie pas et on ne supprime pas.
     match /stockMoves/{id} {

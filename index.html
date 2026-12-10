@@ -335,6 +335,8 @@ nav svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.7;fill:none}
 .cpill.attente{background:#fff3c4;color:#8a6a00}
 .cpill.livre{background:var(--in-bg);color:var(--in)}
 .cpill.retour{background:var(--out-bg);color:var(--out)}
+.stk .retx{font-size:12px;font-weight:600;color:var(--out);margin:-4px 0 8px}
+.recu{flex:none;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line,rgba(18,18,22,.14));background:#fff;font:inherit;font-size:13px;font-weight:600;color:var(--ink)}
 .qty{display:flex;align-items:center;justify-content:center;gap:18px;margin:22px 0}
 .qty button{width:52px;height:52px;border-radius:50%;background:rgba(18,18,22,.06);font-size:24px;font-weight:500}
 .qty input{width:110px;border:0;background:none;outline:0;text-align:center;font-size:48px;font-weight:600;font-variant-numeric:tabular-nums}
@@ -827,6 +829,10 @@ html,body,button,a,input,select,textarea,label,.press{touch-action:manipulation}
         <div class="card" id="stkUnknownCard" style="margin-top:var(--gap)">
           <div class="ch"><div><h2>Colis sans couleur</h2><p>Touchez un colis pour choisir la couleur</p></div></div>
           <div class="clist" id="stkUnknown"></div>
+        </div>
+        <div class="card hidden" id="stkRetCard" style="margin-top:var(--gap)">
+          <div class="ch"><div><h2>Retours en route</h2><p id="stkRetSub">Pas encore revenus, ne se vendent pas</p></div></div>
+          <div class="clist" id="stkRetours"></div>
         </div>
         <div class="card" style="margin-top:var(--gap)">
           <div class="ch"><div><h2>Colis en cours</h2><p id="stkPendSub">Chez SENDIT, pas encore livrés</p></div></div>
@@ -2272,6 +2278,10 @@ const EN_COURS_K = ['PENDING', 'TOPREPARE', 'NEWDESTINATION', 'TOPICKUP', 'PICKE
 const enCours = c => EN_COURS_K.includes(stK(c.statut));
 const estLivre = c => stK(c.statut) === 'DELIVERED';
 const estRetour = c => ['CANCELED', 'REJECTED'].includes(stK(c.statut));
+// Retour pas encore revenu chez nous (SENDIT : en attente de retour, entrepôt…) → le sac n'est pas disponible
+const enRetour = c => estRetour(c) && stK(c.retour) !== 'RETURNSELLER' && !c.recu;
+const ETAPES_RETOUR = { RETOURPENDING: 'En attente de retour', RETURNPENDING: 'En attente de retour', RETURNWAREHOUSE: 'Retour à l’entrepôt', RETURNSELLER: 'Retourné au vendeur' };
+const etapeRetour = c => ETAPES_RETOUR[stK(c.retour)] || (c.retour ? String(c.retour).replace(/_/g, ' ').toLowerCase() : 'Retour pas encore lancé');
 let STOCK_BAS = 5;   // modifiable dans Réglages
 const SWATCH = { camel: '#c19a6b', beige: '#e7d6bb', noir: '#121216', marron: '#6b4423', blanc: '#ffffff', gris: '#9a9a9e', rose: '#e8a3b5', bordeaux: '#6d1a2b', vert: '#4f6b4c', bleu: '#33518a' };
 // Modèles : le 1er (Réglages) est le principal → « Beige » ; les autres → « Tote · Beige »
@@ -2303,7 +2313,8 @@ $('cmdTabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b && b
  *  - Livré                                          → reste sorti (vendu)
  *  - Annulé ou Pas de réponse                       → le sac revient (+1)
  *  - dès qu'un colis SENDIT existe pour la cliente (même téléphone), c'est le colis qui compte :
- *    en cours = en livraison, livré = vendu, annulé / refusé = retour au stock
+ *    en cours = en livraison, livré = vendu, annulé / refusé = en retour (pas disponible)
+ *    jusqu'à « Retourné au vendeur » chez SENDIT (ou « Reçu » dans l'app) → le sac revient
  *  - commandes de plus de 60 jours jamais envoyées : oubliées (ne réservent plus)
  */
 function calculStock(moves, colis, orders, now) {
@@ -2314,7 +2325,7 @@ function calculStock(moves, colis, orders, now) {
   let debut = Infinity;
   moves.forEach(m => {
     const k = cle(m.couleur); if (!k) return;
-    by[k] = by[k] || { nom: String(m.couleur).trim(), possede: 0, enCours: 0, reserve: 0, vendu: 0, retours: 0 };
+    by[k] = by[k] || { nom: String(m.couleur).trim(), possede: 0, enCours: 0, reserve: 0, vendu: 0, retours: 0, enRetour: 0 };
     by[k].possede += Number(m.qty) || 0;
     if (m.type === 'initial' && m.ts) debut = Math.min(debut, Number(m.ts));
   });
@@ -2326,7 +2337,10 @@ function calculStock(moves, colis, orders, now) {
     const st = stK(c.statut);
     if (st === 'DELIVERED') { if (!c.avant) { s.vendu++; s.possede--; } }
     else if (EN_COURS.indexOf(st) >= 0) s.enCours++;
-    else if (st === 'CANCELED' || st === 'REJECTED') s.retours++;
+    else if (st === 'CANCELED' || st === 'REJECTED') {
+      // Retour : le sac n'est disponible qu'une fois revenu chez nous (SENDIT « Retourné au vendeur » ou « Reçu » dans l'app)
+      if (stK(c.retour) === 'RETURNSELLER' || c.recu) s.retours++; else s.enRetour++;
+    }
   });
   const FEN = now - 60 * 864e5;
   orders.forEach(o => {
@@ -2339,7 +2353,7 @@ function calculStock(moves, colis, orders, now) {
     if (!o.main && ts < FEN) return;
     if (o.main && st === 'confirme') s.enCours++; else s.reserve++;
   });
-  Object.keys(by).forEach(k => by[k].dispo = by[k].possede - by[k].enCours - by[k].reserve);
+  Object.keys(by).forEach(k => by[k].dispo = by[k].possede - by[k].enCours - by[k].reserve - by[k].enRetour);
   return by;
 }
 function stockData() {
@@ -2378,7 +2392,8 @@ function renderStock(anim) {
   const data = stockData().filter(x => !cachee(x.nom) || x.possede > 0 || x.enCours > 0 || x.reserve > 0);   // couleur masquée : cachée quand elle est vide
   const totDispo = data.reduce((s, x) => s + x.dispo, 0), totCours = data.reduce((s, x) => s + x.enCours, 0), totRes = data.reduce((s, x) => s + x.reserve, 0);
   const valeur = data.reduce((s, x) => s + (couts[keyOf(x.nom)] >= 0 ? Math.max(0, x.possede) * couts[keyOf(x.nom)] : 0), 0);
-  $('stkSub').textContent = data.length ? `${totDispo} disponibles · ${totRes} réservés · ${totCours} en cours de livraison${valeur ? ' · valeur ' + fmt(Math.round(valeur)) + ' DH' : ''}` : 'Aucun stock enregistré';
+  const totRet = data.reduce((s, x) => s + x.enRetour, 0);
+  $('stkSub').textContent = data.length ? `${totDispo} disponibles · ${totRes} réservés · ${totCours} en cours de livraison${totRet ? ' · ' + totRet + ' en retour' : ''}${valeur ? ' · valeur ' + fmt(Math.round(valeur)) + ' DH' : ''}` : 'Aucun stock enregistré';
   const sh = shopifyMeta;
   $('shopSync').classList.toggle('hidden', !sh);
   if (sh) $('shopSync').innerHTML = sh.erreur ? `<i class="off"></i><span>Shopify : ${esc(sh.erreur)}</span>`
@@ -2392,7 +2407,7 @@ function renderStock(anim) {
     const pct = x.possede > 0 ? Math.max(0, Math.min(100, Math.round(x.dispo / x.possede * 100))) : 0;
     return `<div class="card stk press" data-stk="${esc(x.nom)}" role="button" tabindex="0" aria-label="${esc(x.nom)} : ajouter ou corriger le stock"><div class="h"><div class="nm"><span class="swatch" style="background:${swatchOf(x.nom)}"></span>${esc(couleurOf(x.nom))}</div>
       <span class="pill ${low ? 'low' : 'ok'}">${low ? (x.dispo <= 0 ? 'Rupture' : 'Stock bas') : 'En stock'}</span></div>
-      <div class="big"><b class="num" style="color:${low ? 'var(--out)' : 'var(--ink)'}">${x.dispo}</b><span>disponibles</span></div>
+      <div class="big"><b class="num" style="color:${low ? 'var(--out)' : 'var(--ink)'}">${x.dispo}</b><span>disponibles</span></div>${x.enRetour ? `<div class="retx">↩ ${x.enRetour} en retour, pas encore revenu${x.enRetour > 1 ? 's' : ''}</div>` : ''}
       <div class="bar"><i data-w="${pct}" style="background:${low ? 'var(--out)' : 'var(--in)'}"></i></div>
       ${(() => { const cu = couts[keyOf(x.nom)]; return cu >= 0
         ? `<button class="valeur" data-cout="${esc(x.nom)}"><span>Valeur du stock</span><b class="num">${fmt(Math.round(Math.max(0, x.possede) * cu))} DH</b><small>${fmt(cu)} DH / sac</small></button>`
@@ -2409,6 +2424,15 @@ function renderStock(anim) {
     .sort((a, b) => (b.ts || 0) - (a.ts || 0));
   $('stkUnknownCard').classList.toggle('hidden', !unknown.length);
   $('stkUnknown').innerHTML = unknown.slice(0, 30).map(colisRow).join('');
+  const rets = colis.filter(enRetour).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  $('stkRetCard').classList.toggle('hidden', !rets.length);
+  $('stkRetSub').textContent = `${rets.length} sac${rets.length > 1 ? 's' : ''} pas encore revenu${rets.length > 1 ? 's' : ''} · ne se vend${rets.length > 1 ? 'ent' : ''} pas`;
+  $('stkRetours').innerHTML = rets.slice(0, 60).map(c => {
+    const j = c.ts ? Math.max(0, Math.floor((Date.now() - c.ts) / 864e5)) : null;
+    return `<div class="crow"><span class="swatch" style="background:${c.couleur ? swatchOf(c.couleur) : 'repeating-linear-gradient(45deg,#eee 0 4px,#ddd 4px 8px)'}"></span>
+      <div class="t"><div class="n">${esc(c.code)} · ${esc(c.couleur || 'Couleur ?')}</div><div class="s">${[etapeRetour(c), c.ville, j === null ? '' : j === 0 ? "aujourd'hui" : 'il y a ' + j + ' j'].filter(Boolean).map(esc).join(' · ')}</div></div>
+      <button class="recu press" data-recu="${esc(c.id)}">Reçu</button></div>`;
+  }).join('');
   const pend = colis.filter(enCours).sort((a, b) => (b.ts || 0) - (a.ts || 0));
   $('stkPendSub').textContent = pend.length ? `${pend.length} colis chez SENDIT, pas encore livrés` : 'Aucun colis en cours';
   $('stkPending').innerHTML = pend.length ? grouper(pend.slice(0, 60), c => c.ts).map(({ k, l }) => grpHead(k) + l.map(colisRow).join('')).join('') : EMPTY('Aucun colis en cours', m ? 'Tout est livré ou retourné.' : 'Les colis apparaîtront quand SENDIT sera connecté.');
@@ -2507,6 +2531,17 @@ $('sSave').onclick = () => {
     .catch(err => toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur d’enregistrement', false));
   haptic(); closeStock(); toast(qty > 0 ? `+${qty} ${couleur} ajoutés` : `${-qty} ${couleur} retirés`);
 };
+
+// Retour arrivé chez nous avant que SENDIT ne passe à « Retourné au vendeur » → le sac revient dans le stock
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-recu]'); if (!b) return;
+  const c = colis.find(x => x.id === b.dataset.recu); if (!c) return;
+  if (!confirm(`Le sac ${c.couleur || ''} du colis ${c.code} est revenu chez vous ?\nIl revient dans le stock disponible.`)) return;
+  haptic(); b.disabled = true;
+  F.updateDoc(F.doc(fs, 'colis', c.id), { recu: true, recuAt: Date.now(), recuPar: nameOf(me) })
+    .then(() => { journal('Retour reçu', `${c.code} · ${c.couleur || ''}`); toast(`Retour reçu · +1 ${c.couleur || ''}`); return callScript({ action: 'stock' }); })
+    .catch(err => { b.disabled = false; toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur d’enregistrement', false); });
+});
 
 // Choisir la couleur d'un colis (quand elle n'a pas été trouvée automatiquement)
 let cCur = null, cColor = '';
@@ -2998,7 +3033,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v72';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v73';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();

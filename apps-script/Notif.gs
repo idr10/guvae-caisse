@@ -49,7 +49,8 @@ function envoyerNotif_(titre, corps, saufUid) {
  *  - Livré                                          → reste sorti (vendu)
  *  - Annulé ou Pas de réponse                       → le sac revient (+1)
  *  - dès qu'un colis SENDIT existe pour la cliente (même téléphone), c'est le colis qui compte :
- *    en cours = en livraison, livré = vendu, annulé / refusé = retour au stock
+ *    en cours = en livraison, livré = vendu, annulé / refusé = en retour (pas disponible)
+ *    jusqu'à « Retourné au vendeur » chez SENDIT (ou « Reçu » dans l'app) → le sac revient
  *  - commandes de plus de 60 jours jamais envoyées : oubliées (ne réservent plus)
  */
 function calculStock_(moves, colis, orders, now) {
@@ -60,7 +61,7 @@ function calculStock_(moves, colis, orders, now) {
   let debut = Infinity;
   moves.forEach(m => {
     const k = cle(m.couleur); if (!k) return;
-    by[k] = by[k] || { nom: String(m.couleur).trim(), possede: 0, enCours: 0, reserve: 0, vendu: 0, retours: 0 };
+    by[k] = by[k] || { nom: String(m.couleur).trim(), possede: 0, enCours: 0, reserve: 0, vendu: 0, retours: 0, enRetour: 0 };
     by[k].possede += Number(m.qty) || 0;
     if (m.type === 'initial' && m.ts) debut = Math.min(debut, Number(m.ts));
   });
@@ -72,7 +73,10 @@ function calculStock_(moves, colis, orders, now) {
     const st = stK(c.statut);
     if (st === 'DELIVERED') { if (!c.avant) { s.vendu++; s.possede--; } }
     else if (EN_COURS.indexOf(st) >= 0) s.enCours++;
-    else if (st === 'CANCELED' || st === 'REJECTED') s.retours++;
+    else if (st === 'CANCELED' || st === 'REJECTED') {
+      // Retour : le sac n'est disponible qu'une fois revenu chez nous (SENDIT « Retourné au vendeur » ou « Reçu » dans l'app)
+      if (stK(c.retour) === 'RETURNSELLER' || c.recu) s.retours++; else s.enRetour++;
+    }
   });
   const FEN = now - 60 * 864e5;
   orders.forEach(o => {
@@ -85,7 +89,7 @@ function calculStock_(moves, colis, orders, now) {
     if (!o.main && ts < FEN) return;
     if (o.main && st === 'confirme') s.enCours++; else s.reserve++;
   });
-  Object.keys(by).forEach(k => by[k].dispo = by[k].possede - by[k].enCours - by[k].reserve);
+  Object.keys(by).forEach(k => by[k].dispo = by[k].possede - by[k].enCours - by[k].reserve - by[k].enRetour);
   return by;
 }
 
