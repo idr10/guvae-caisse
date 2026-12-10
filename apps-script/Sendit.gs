@@ -346,6 +346,45 @@ function modifierCommande_(corps) {
   return { ok: true, sendit: !!o.senditCode };
 }
 
+/**
+ * Commande passée à Annulé, Pas de réponse ou Livré (livrée par nous) : si son colis SENDIT n'a pas encore
+ * été remis à SENDIT (en attente / à préparer), on le supprime chez SENDIT → le sac revient au stock
+ * (ou, pour Livré, il compte comme vendu à la main). Un colis déjà ramassé n'est jamais touché.
+ */
+const SENDIT_SUPPRIMABLES = ['PENDING', 'TOPREPARE'];
+function retirerColis_(corps, u) {
+  const id = String(corps.id || '');
+  if (!/^[\w-]{6,40}$/.test(id)) return { ok: false, erreur: 'Commande inconnue' };
+  let o = {};
+  try { o = depuisChamps_((appel_('get', BASE + '/orders/' + id).fields) || {}); } catch (e) { return { ok: false, erreur: 'Commande introuvable' }; }
+  const code = o.senditCode;
+  if (!code) return { ok: true, rien: true };
+  let st = '';
+  try { st = String((senditGet_('/deliveries/' + encodeURIComponent(code)).data || {}).status || ''); }
+  catch (e) { if (!/ 404 /.test(String(e))) return { ok: false, erreur: 'SENDIT ne répond pas, réessayez plus tard.' }; st = 'ABSENT'; }
+  const k = st.toUpperCase().replace(/_/g, '');
+  if (k !== 'ABSENT' && SENDIT_SUPPRIMABLES.indexOf(k) < 0) return { ok: true, garde: true, code, statut: libelleSendit_(st) };
+  if (k !== 'ABSENT') {
+    const r = UrlFetchApp.fetch(SENDIT + '/deliveries/' + encodeURIComponent(code), {
+      method: 'delete', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + senditJeton_(), Accept: 'application/json' }
+    });
+    const rc = r.getResponseCode();
+    if (rc >= 300 && rc !== 404) {
+      Logger.log('SENDIT retrait ' + rc + ' : ' + r.getContentText().slice(0, 300));
+      let j = {}; try { j = JSON.parse(r.getContentText() || '{}'); } catch (e) {}
+      return { ok: false, erreur: 'SENDIT refuse de supprimer le colis ' + code + ' : ' + String((j && j.message) || ('erreur ' + rc)).slice(0, 140) };
+    }
+  }
+  try { commit_([{ delete: docColis_(code) }]); } catch (e) {}
+  oublierColis_(code);
+  if (corps.livre) commit_([{ update: { name: docName_(id), fields: versChamps_({ livraison: 'main' }) }, updateMask: { fieldPaths: ['livraison'] } }]);
+  cacheVider_('colisB');
+  const qui = u && u.email ? String(u.email).split('@')[0].replace(/^./, c => c.toUpperCase()) : 'Script';
+  journaliser_(qui, 'Colis retiré de SENDIT', code + ' · ' + (o.nom || '') + ' · ' + (corps.livre ? 'livrée à la main' : String(corps.statut || '')).slice(0, 40));
+  try { verifierStockBas_(); } catch (e) { Logger.log('Stock : ' + e); }
+  return { ok: true, supprime: true, code };
+}
+
 /** Supprime une commande : colis SENDIT (s'il existe), ligne de la feuille, puis l'application. */
 function supprimerCommande_(corps, u) {
   const id = String(corps.id || '');

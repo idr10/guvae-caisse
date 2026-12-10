@@ -86,6 +86,7 @@ function doPost(e) {
     if (action === 'programmer') return json_(programmerEnvoi_(corps)); // date d'envoi programmée
     if (action === 'supprimer') return json_(supprimerCommande_(corps, u)); // app + feuille + colis SENDIT (copie dans la corbeille)
     if (action === 'restaurer') return json_(restaurerCommande_(corps));   // corbeille → feuille + app
+    if (action === 'retirerColis') return json_(retirerColis_(corps, u));  // Annulé / Pas de réponse / Livré → colis en attente retiré de SENDIT
     FORCER_APP = true;
     synchroniser();
     return json_({ ok: true });

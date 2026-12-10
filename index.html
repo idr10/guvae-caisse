@@ -2034,8 +2034,18 @@ $('oSave').onclick = () => {
 1 sac ${oCur.couleur || ''} sera retiré du stock.`)) pick.livraison = 'main';
   saveOrderStatus(oCur, pick); haptic();
   if (pick.statut === 'Confirmé' || pick.statut === 'Livré') celebrer(oCur.id);
+  // Annulé / Pas de réponse / Livré par nous : le colis encore en attente est retiré de SENDIT (le sac revient)
+  if (['Annulé', 'Pas de réponse', 'Livré'].includes(pick.statut) && oCur.senditCode) retirerColis(oCur, pick.statut);
   closeOrder();
 };
+async function retirerColis(o, statut) {
+  try {
+    const r = await callScriptJson({ action: 'retirerColis', id: o.id, statut, livre: statut === 'Livré' });
+    if (!r || !r.ok) { toast((r && r.erreur) || 'Colis SENDIT non retiré', false); return; }
+    if (r.supprime) toast(`Colis ${r.code} retiré de SENDIT` + (statut === 'Livré' ? ' · livrée à la main' : ' · le sac revient au stock'));
+    else if (r.garde) toast(`Colis ${r.code} déjà chez SENDIT (${r.statut}) : gardé`, false);
+  } catch (e) { console.error(e); toast('Colis SENDIT non retiré (connexion)', false); }
+}
 
 // ---------- ajouter / modifier une commande (feuille + SENDIT) ----------
 let eCur = null, eColor = '', eVille = null;
@@ -2988,7 +2998,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v71';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v72';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
