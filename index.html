@@ -890,12 +890,12 @@ html,body,button,a,input,select,textarea,label,.press{touch-action:manipulation}
             <div class="bar"><i id="rConfBar" style="background:var(--in)"></i></div><div class="sub" id="rConfSub">Aucune commande</div></div>
         </div>
         <div class="card t-snd rv">
-          <div class="ch"><div><h2>Argent chez SENDIT</h2><p>Colis livrés : montant encaissé − frais SENDIT − 5 DH par virement</p></div></div>
+          <div class="ch"><div><h2>Argent chez SENDIT</h2><p>Colis livrés : montant encaissé − frais SENDIT</p></div></div>
           <div class="dates snd-dates"><input type="date" id="sdFrom" aria-label="Du"><span>→</span><input type="date" id="sdTo" aria-label="Au"></div>
           <div class="snd-grid">
             <div><span>Colis livrés</span><b class="num" id="sdN">0</b></div>
             <div><span>Encaissé</span><b class="num" id="sdAmt">0</b></div>
-            <div><span>Frais SENDIT + banque</span><b class="num" style="color:var(--out)" id="sdFee">0</b></div>
+            <div><span>Frais SENDIT</span><b class="num" style="color:var(--out)" id="sdFee">0</b></div>
             <div class="snd-net"><span>À recevoir</span><b class="num" id="sdNet">0</b></div>
           </div>
           <div class="snd-cmp">
@@ -1530,7 +1530,7 @@ function renderPay() {
   const court = iso => cap(new Date(iso + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', ''));
   $('payAmt').textContent = fmt(P.net);
   $('payWhen').textContent = (main === t ? "Aujourd'hui" : court(main)) + ' ' + PAY_HOUR + 'h';
-  $('paySub').textContent = P.n ? `${P.n} colis · ${fmt(P.fee)} frais · ${P.banque} DH banque` : 'Aucun colis livré';
+  $('paySub').textContent = P.n ? `${P.n} colis · ${fmt(P.fee)} frais` : 'Aucun colis livré';
   // Le jour du paiement : montant du jour (pour comparer) et le suivant
   if (payday) {
     const T = payoutOf(t), N = payoutOf(suivant);
@@ -3057,7 +3057,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v75';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v76';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
