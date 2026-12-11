@@ -2040,6 +2040,7 @@ $('oSave').onclick = () => {
 1 sac ${oCur.couleur || ''} sera retiré du stock.`)) pick.livraison = 'main';
   saveOrderStatus(oCur, pick); haptic();
   if (pick.statut === 'Confirmé' || pick.statut === 'Livré') celebrer(oCur.id);
+  if (pick.statut === 'Confirmé') sonConfirme();
   // Annulé / Pas de réponse / Livré par nous : le colis encore en attente est retiré de SENDIT (le sac revient)
   if (['Annulé', 'Pas de réponse', 'Livré'].includes(pick.statut) && oCur.senditCode) retirerColis(oCur, pick.statut);
   closeOrder();
@@ -2166,7 +2167,7 @@ $('kCancel').onclick = closeKolis;
 $('kVilleQ').oninput = drawVilles;
 $('kVilles').onclick = e => { const b = e.target.closest('[data-vid]'); if (!b) return; haptic(); setVille(villes.find(v => String(v[0]) === b.dataset.vid)); };
 $('kVilleChange').onclick = () => { setVille(null); $('kVilleQ').focus(); drawVilles(); };
-$('kSkip').onclick = () => { if (!kOrder) return; saveOrderStatus(kOrder, { ...kPick, livraison: 'main' }); haptic(); closeKolis(); };
+$('kSkip').onclick = () => { if (!kOrder) return; saveOrderStatus(kOrder, { ...kPick, livraison: 'main' }); haptic(); const id = kOrder.id; closeKolis(); celebrer(id); sonConfirme(); };
 $('kSave').onclick = async () => {
   if (!kOrder) return;
   const fail = m => { haptic(); shake($('kSave')); $('kErr').textContent = m; };
@@ -2185,7 +2186,7 @@ $('kSave').onclick = async () => {
     await saveOrderStatus(o, pick, true);
     rb.restore(); $('kSave').disabled = true; haptic();
     await envoler($('kSave'), res.deja ? 'Colis déjà créé' : 'Colis créé');
-    closeKolis(); celebrer(o.id); toast(res.deja ? 'Colis déjà créé : ' + res.code : 'Confirmée · colis ' + res.code + ' créé');
+    closeKolis(); celebrer(o.id); sonConfirme(); toast(res.deja ? 'Colis déjà créé : ' + res.code : 'Confirmée · colis ' + res.code + ' créé');
     if (!res.deja) journal('Colis SENDIT créé', `${o.nom || 'Commande'} · ${res.code} · ${kVille[1]} · ${fmt(kAmt)} DH`);
   } catch (e) {
     console.error(e); rb.fail();
@@ -2214,6 +2215,25 @@ function burst(el) {
 }
 // la commande vient d'être confirmée / livrée : éclat sur son statut
 const celebrer = id => setTimeout(() => burst(document.querySelector(`.ocard[data-oid="${id}"] .spill`)), 420);
+// Son « ching » quand une commande est confirmée. iPhone : le son ne joue qu'après un toucher
+// (on prépare l'audio au premier toucher) et il est coupé quand le téléphone est en mode silencieux.
+let AC = null;
+document.addEventListener('pointerdown', () => {
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { /* pas d'audio */ }
+}, { passive: true });
+function sonConfirme() {
+  if (!AC) return;
+  try {
+    const t0 = AC.currentTime + 0.02;
+    [[1318.5, 0], [1760, 0.09], [2637, 0.09]].forEach(([f, d], i) => {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      const t = t0 + d, v = i === 2 ? 0.05 : 0.18;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+      o.connect(g).connect(AC.destination); o.start(t); o.stop(t + 0.6);
+    });
+  } catch (e) { /* pas d'audio */ }
+}
 // Download Ring : anneau de progression sur un bouton pendant l'attente du serveur
 function ringBtn(btn) {
   btn.classList.add('ringing'); btn.disabled = true;
@@ -3033,7 +3053,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v73';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v74';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
