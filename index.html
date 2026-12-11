@@ -890,12 +890,12 @@ html,body,button,a,input,select,textarea,label,.press{touch-action:manipulation}
             <div class="bar"><i id="rConfBar" style="background:var(--in)"></i></div><div class="sub" id="rConfSub">Aucune commande</div></div>
         </div>
         <div class="card t-snd rv">
-          <div class="ch"><div><h2>Argent chez SENDIT</h2><p>Colis livrés : montant encaissé − frais SENDIT</p></div></div>
+          <div class="ch"><div><h2>Argent chez SENDIT</h2><p>Colis livrés : montant encaissé − frais SENDIT − 5 DH par virement</p></div></div>
           <div class="dates snd-dates"><input type="date" id="sdFrom" aria-label="Du"><span>→</span><input type="date" id="sdTo" aria-label="Au"></div>
           <div class="snd-grid">
             <div><span>Colis livrés</span><b class="num" id="sdN">0</b></div>
             <div><span>Encaissé</span><b class="num" id="sdAmt">0</b></div>
-            <div><span>Frais SENDIT</span><b class="num" style="color:var(--out)" id="sdFee">0</b></div>
+            <div><span>Frais SENDIT + banque</span><b class="num" style="color:var(--out)" id="sdFee">0</b></div>
             <div class="snd-net"><span>À recevoir</span><b class="num" id="sdNet">0</b></div>
           </div>
           <div class="snd-cmp">
@@ -1510,10 +1510,13 @@ let PAY_DAYS = [2, 5], PAY_HOUR = 13;   // modifiables dans Réglages
 function nextPayDay(d) { d = new Date(d); d.setHours(12, 0, 0, 0); do d.setDate(d.getDate() + 1); while (!PAY_DAYS.includes(d.getDay())); return isoDay(d); }
 const livTs = c => c.livreAt || c.ts;
 const payDateOf = c => nextPayDay(livTs(c));
+// La banque retient 5 DH sur chaque virement SENDIT reçu
+const FRAIS_VIREMENT = 5;
 function payoutOf(dayIso) {
   const l = colis.filter(c => estLivre(c) && livTs(c) && payDateOf(c) === dayIso);
   const amt = l.reduce((s, c) => s + (+c.montant || 0), 0), fee = l.reduce((s, c) => s + (+c.frais || 0), 0);
-  return { n: l.length, amt, fee, net: amt - fee };
+  const banque = l.length ? FRAIS_VIREMENT : 0;
+  return { n: l.length, amt, fee, banque, net: amt - fee - banque };
 }
 const dayName = iso => new Date(iso + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' });
 function renderPay() {
@@ -1527,7 +1530,7 @@ function renderPay() {
   const court = iso => cap(new Date(iso + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', ''));
   $('payAmt').textContent = fmt(P.net);
   $('payWhen').textContent = (main === t ? "Aujourd'hui" : court(main)) + ' ' + PAY_HOUR + 'h';
-  $('paySub').textContent = P.n ? `${P.n} colis · ${fmt(P.fee)} frais` : 'Aucun colis livré';
+  $('paySub').textContent = P.n ? `${P.n} colis · ${fmt(P.fee)} frais · ${P.banque} DH banque` : 'Aucun colis livré';
   // Le jour du paiement : montant du jour (pour comparer) et le suivant
   if (payday) {
     const T = payoutOf(t), N = payoutOf(suivant);
@@ -1559,7 +1562,7 @@ function checkPayAsk() {
   const P = payoutOf(t); if (!(P.net > 0)) return;      // rien à recevoir aujourd'hui
   let z = {}; try { z = JSON.parse(localStorage.getItem(PAY_SNOOZE)) || {}; } catch {}
   if (z.day === t && Date.now() < z.until) return;
-  $('pSub').textContent = `${cap(dayName(t))} · ${P.n} colis livré${P.n > 1 ? 's' : ''} · ${fmt(P.fee)} DH de frais`;
+  $('pSub').textContent = `${cap(dayName(t))} · ${P.n} colis livré${P.n > 1 ? 's' : ''} · ${fmt(P.fee)} DH de frais SENDIT · ${P.banque} DH de frais de virement`;
   $('pAmount').value = String(Math.round(P.net * 100) / 100); fitPay(); $('perr').textContent = '';
   $('scrim').classList.add('open'); $('psheet').classList.add('open');
 }
@@ -1591,7 +1594,8 @@ function renderSendit() {
   if (!$('sdFrom')) return;
   const from = $('sdFrom').value || '0000', to = $('sdTo').value || '9999';
   const liv = colis.filter(c => estLivre(c) && livTs(c) && isoDay(livTs(c)) >= from && isoDay(livTs(c)) <= to).sort((a, b) => livTs(b) - livTs(a));
-  const amt = liv.reduce((s, c) => s + (+c.montant || 0), 0), fee = liv.reduce((s, c) => s + (+c.frais || 0), 0), net = amt - fee;
+  const virements = new Set(liv.map(payDateOf)).size;   // un virement par jour de paiement → 5 DH retenus par la banque
+  const amt = liv.reduce((s, c) => s + (+c.montant || 0), 0), fee = liv.reduce((s, c) => s + (+c.frais || 0), 0) + virements * FRAIS_VIREMENT, net = amt - fee;
   const recu = ops.filter(o => categoryOf(o) === 'sendit' && o.date >= from && o.date <= to).reduce((s, o) => s + (+o.montant || 0), 0);
   $('sdN').textContent = liv.length;
   $('sdAmt').textContent = fmt(amt) + ' DH';
@@ -3053,7 +3057,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v74';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v75';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
