@@ -14,7 +14,7 @@ const BASE = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/datab
 // Colonnes trouvées par leur titre (ligne 1) : on peut les déplacer sans casser la synchro
 const TITRES = { nom: 'Nom', tel: 'Téléphone', ville: 'Ville', adresse: 'Adresse', couleur: 'Couleur', prix: 'Prix (DH)',
   statut: 'Statut', date: 'Date de commande', tentative: 'Tentatives', confirmation: 'Date de confirmation', uid: 'ID app',
-  modele: 'Modèle' };   // « Modèle » : facultative (nom du produit Shopify)
+  modele: 'Modèle', qte: 'Quantité' };   // « Modèle » : facultative (nom du produit Shopify) ; « Quantité » : facultative (1 par défaut)
 function colonnes_(sh) {
   let h = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(x => String(x).trim());
   // Colonne cachée « ID app » : identifiant fixe de chaque commande (ne change pas si on corrige le téléphone ou la date)
@@ -144,7 +144,7 @@ function synchroniser() {
     if (props.getProperty('hash') === empreinte) return;
 
     const existants = listerTout_();           // { id: { h, appEdit } } (h en cache, appEdit toujours frais)
-    const writes = [];
+    const writes = [], nouvelles = [];
     const vus = {};
     rows.forEach(r => {
       vus[r.id] = true;
@@ -153,9 +153,13 @@ function synchroniser() {
       if (ex && ex.appEdit) return;            // une modification de l'app attend d'être appliquée
       const champs = {
         nom: r.nom, tel: r.tel, wa: r.wa, ville: r.ville, adresse: r.adresse, couleur: r.couleur,
-        prix: r.prix, statut: r.statut, tentative: r.tentative, date: r.date, ts: r.ts, ligne: r.ligne, h: r.h
+        prix: r.prix, statut: r.statut, tentative: r.tentative, date: r.date, ts: r.ts, ligne: r.ligne, h: r.h, qte: r.qte
       };
-      if (!ex) champs.appEdit = false;
+      if (!ex) {
+        champs.appEdit = false;
+        // Nouvelle commande arrivée dans la feuille (site, Releasit…) → notification
+        if (r.ts > Date.now() - 6 * 3600e3 && (!r.statut || r.statut === 'Nouveau')) nouvelles.push(r);
+      }
       writes.push({ update: { name: docName_(r.id), fields: versChamps_(champs) }, updateMask: { fieldPaths: Object.keys(champs) } });
     });
     Object.keys(existants).forEach(id => { if (!vus[id]) writes.push({ delete: docName_(id) }); });
@@ -163,6 +167,13 @@ function synchroniser() {
     const h = {}; rows.forEach(r => { const ex = existants[r.id]; h[r.id] = ex && ex.appEdit ? ex.h : r.h; });
     cacheEcrire_('orders', h);
     props.setProperty('hash', empreinte);
+    if (nouvelles.length && cfg_().notifEnvoi !== false) {   // même réglage que « Commandes » dans l'app
+      try {
+        const desc = r => (r.qte > 1 ? r.qte + ' × ' : '') + r.couleur + (r.prix ? ' · ' + r.prix + ' DH' : '');
+        if (nouvelles.length === 1) envoyerNotif_('🛍️ Nouvelle commande', nouvelles[0].nom.slice(0, 40) + ' · ' + desc(nouvelles[0]));
+        else envoyerNotif_('🛍️ ' + nouvelles.length + ' nouvelles commandes', nouvelles.slice(0, 3).map(r => r.nom.split(' ')[0] + ' (' + desc(r) + ')').join(' · ').slice(0, 150));
+      } catch (e) { Logger.log('Notif commande : ' + e); }
+    }
     // Nouvelle commande ou statut changé → stock réservé / rendu, et Shopify suit
     try { verifierStockBas_(null, rows); } catch (e) { Logger.log('Stock : ' + e); }
   } finally {
@@ -210,9 +221,11 @@ function lireLignes_(sh, COL) {
       prix: typeof prixBrut === 'number' ? prixBrut : (parseFloat(String(prixBrut).replace(',', '.').replace(/[^\d.]/g, '')) || 0),
       statut: String(cell(d, 'statut')).trim(),
       tentative: String(cell(d, 'tentative')).trim(),
-      date, ts: lireDate_(cell(v, 'date'), date)
+      date, ts: lireDate_(cell(v, 'date'), date),
+      qte: Math.min(20, Math.max(1, parseInt(String(cell(d, 'qte')).replace(/\D/g, ''), 10) || 1))   // plusieurs sacs sur une ligne
     };
-    r.h = md5_(JSON.stringify([r.nom, r.tel, r.ville, r.adresse, r.couleur, r.prix, r.statut, r.tentative, r.date, r.ligne]));
+    // (la quantité n'entre dans l'empreinte que si > 1 : les anciennes commandes ne sont pas réécrites)
+    r.h = md5_(JSON.stringify([r.nom, r.tel, r.ville, r.adresse, r.couleur, r.prix, r.statut, r.tentative, r.date, r.ligne].concat(r.qte > 1 ? [r.qte] : [])));
     out.push(r);
   }
   if (ecrire.length) {                                   // une seule écriture pour toute la colonne

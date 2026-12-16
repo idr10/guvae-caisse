@@ -272,6 +272,7 @@ function ecrireLigne_(sh, COL, ligne, f) {
   const set = (k, v) => { if (COL[k]) sh.getRange(ligne, COL[k]).setValue(v); };
   set('nom', f.nom);
   if (COL.tel) sh.getRange(ligne, COL.tel).setNumberFormat('@').setValue('0' + f.tel);
+  if (f.ville) ajouterVille_(f.ville);
   set('ville', f.ville); set('adresse', f.adresse); set('prix', f.prix);
   // « Tote · Beige » : modèle et couleur dans leurs colonnes (si la colonne « Modèle » existe)
   const i = f.couleur.indexOf(SEP_MODELE);
@@ -535,6 +536,64 @@ function chargerVilles() {
   Logger.log('Villes SENDIT : ' + liste.length);
 }
 
+/* ---------------- Villes dans la feuille ----------------
+ * La colonne « Ville » de « Commandes » n'accepte que les noms de l'onglet « Villes ».
+ * Une ville SENDIT qui n'y est pas encore (« Casablanca - Riad Oulfa »…) y est ajoutée avant d'être écrite,
+ * sinon la feuille la refuse. */
+function ajouterVille_(nom) {
+  nom = String(nom || '').trim();
+  if (!nom || nom === '-') return;
+  const ss = SpreadsheetApp.getActive(), v = ss.getSheetByName('Villes');
+  if (!v) return;
+  const n = v.getLastRow();
+  const cle = x => sansAccent_(x).replace(/\s+/g, ' ');
+  if (n && v.getRange(1, 1, n, 1).getDisplayValues().some(r => cle(r[0]) === cle(nom))) return;
+  v.getRange(n + 1, 1).setValue(nom);
+  // La règle de la colonne « Ville » doit couvrir la nouvelle ligne de l'onglet « Villes »
+  const sh = ss.getSheetByName(SHEET), COL = colonnes_(sh);
+  if (!COL.ville) return;
+  const cel = sh.getRange(2, COL.ville), regle = cel.getDataValidation();
+  if (!regle || regle.getCriteriaType() !== SpreadsheetApp.DataValidationCriteria.VALUE_IN_RANGE) return;
+  const src = regle.getCriteriaValues()[0];
+  if (!src || src.getSheet().getName() !== 'Villes' || src.getLastRow() >= n + 1) return;
+  const nouvelle = regle.copy().requireValueInRange(v.getRange('A1:A'), regle.getCriteriaValues()[1] !== false).build();
+  const plage = sh.getRange(2, COL.ville, sh.getMaxRows() - 1, 1);
+  plage.setDataValidations(plage.getDataValidations().map(r =>
+    [r[0] && r[0].getCriteriaType() === SpreadsheetApp.DataValidationCriteria.VALUE_IN_RANGE ? nouvelle : r[0]]));
+}
+
+/** À lancer une fois : remplit la Ville des lignes « - » ou vides avec la ville du colis SENDIT. */
+function corrigerVilles() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEET), COL = colonnes_(sh);
+  const villes = {}, parTel = {};
+  let page = '';
+  do {   // ville choisie dans l'app au moment de créer le colis
+    const res = appel_('get', BASE + '/orders?pageSize=300&mask.fieldPaths=senditVille' + (page ? '&pageToken=' + encodeURIComponent(page) : ''));
+    (res.documents || []).forEach(d => { const f = depuisChamps_(d.fields || {}); if (f.senditVille) villes[d.name.split('/').pop()] = String(f.senditVille); });
+    page = res.nextPageToken || '';
+  } while (page);
+  page = '';
+  do {   // sinon : ville du colis chez SENDIT (même téléphone)
+    const res = appel_('get', BASE + '/colis?pageSize=300&mask.fieldPaths=ville&mask.fieldPaths=tel9&mask.fieldPaths=ts' + (page ? '&pageToken=' + encodeURIComponent(page) : ''));
+    (res.documents || []).forEach(d => { const f = depuisChamps_(d.fields || {}); if (f.tel9 && f.ville) (parTel[f.tel9] = parTel[f.tel9] || []).push(f); });
+    page = res.nextPageToken || '';
+  } while (page);
+  const brut = sh.getRange(1, COL.ville, sh.getLastRow(), 1).getDisplayValues();
+  let faites = 0, restent = 0;
+  lireLignes_(sh, COL).forEach(r => {
+    const actuel = String(brut[r.ligne - 1][0]).trim();
+    if (actuel && actuel !== '-') return;
+    const t9 = String(r.tel).replace(/\D/g, '').slice(-9);
+    const k = (parTel[t9] || []).filter(c => (Number(c.ts) || 0) >= r.ts - 864e5).sort((a, b) => a.ts - b.ts)[0];
+    const ville = villes[r.id] || (k && k.ville) || '';
+    if (!ville) { if (actuel === '-') restent++; return; }
+    try { ajouterVille_(ville); sh.getRange(r.ligne, COL.ville).setValue(ville); faites++; }
+    catch (e) { Logger.log('Ligne ' + r.ligne + ' : ' + e); restent++; }
+  });
+  Logger.log('Villes remplies : ' + faites + ' · sans ville trouvée : ' + restent);
+  return { faites, restent };
+}
+
 /* ---------------- Création d'un colis SENDIT depuis l'app ---------------- */
 function creerColis_(corps, u) {
   const id = String(corps.id || '');
@@ -560,7 +619,7 @@ function creerColis_(corps, u) {
     allow_open: 1,
     allow_try: corps.allow_try === false ? 0 : 1,
     products_from_stock: 0,
-    products: String(corps.products || ('Sac ' + (o.couleur || ''))).trim().slice(0, 120),
+    products: String(corps.products || ((Number(o.qte) > 1 ? o.qte + ' sacs ' : 'Sac ') + (o.couleur || ''))).trim().slice(0, 120),
     option_exchange: 0
   };
   const r = UrlFetchApp.fetch(SENDIT + '/deliveries', {
@@ -583,7 +642,7 @@ function creerColis_(corps, u) {
   try {
     const sh = SpreadsheetApp.getActive().getSheetByName(SHEET), COL = colonnes_(sh);
     const row = lireLignes_(sh, COL).find(x => x.id === id);
-    if (row && COL.ville && ville) sh.getRange(row.ligne, COL.ville).setValue(ville);
+    if (row && COL.ville && ville) { ajouterVille_(ville); sh.getRange(row.ligne, COL.ville).setValue(ville); }
   } catch (e) { Logger.log('Ville feuille : ' + e); }
   return { ok: true, code };
 }

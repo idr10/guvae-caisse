@@ -1384,7 +1384,7 @@ html.theme-anim,html.theme-anim *{transition:background-color .4s ease,color .4s
     </div>
     <div class="rpage" data-page="notif" data-title="Notifications">
       <p class="rnote">Pour les deux téléphones. Pour activer les notifications sur ce téléphone : Compte → Notifications.</p>
-      <div class="card"><div class="rline"><div class="t">Opérations de l’autre<small>Entrées et sorties de caisse</small></div><label class="sw"><input type="checkbox" id="rNOps"><span></span></label></div><div class="rline"><div class="t">Stock bas et nouveaux produits</div><label class="sw"><input type="checkbox" id="rNStock"><span></span></label></div><div class="rline"><div class="t">Colis SENDIT<small>Livrés, annulés, refusés</small></div><label class="sw"><input type="checkbox" id="rNColis"><span></span></label></div><div class="rline"><div class="t">Commandes à envoyer<small>Le matin, envois programmés du jour</small></div><label class="sw"><input type="checkbox" id="rNEnvoi"><span></span></label></div><div class="rline"><div class="t">Clients à rappeler</div><label class="sw"><input type="checkbox" id="rNRappel"><span></span></label></div></div>
+      <div class="card"><div class="rline"><div class="t">Opérations de l’autre<small>Entrées et sorties de caisse</small></div><label class="sw"><input type="checkbox" id="rNOps"><span></span></label></div><div class="rline"><div class="t">Stock bas et nouveaux produits</div><label class="sw"><input type="checkbox" id="rNStock"><span></span></label></div><div class="rline"><div class="t">Colis SENDIT<small>Livrés, annulés, refusés</small></div><label class="sw"><input type="checkbox" id="rNColis"><span></span></label></div><div class="rline"><div class="t">Commandes<small>Nouvelle commande, et le matin les envois du jour</small></div><label class="sw"><input type="checkbox" id="rNEnvoi"><span></span></label></div><div class="rline"><div class="t">Clients à rappeler</div><label class="sw"><input type="checkbox" id="rNRappel"><span></span></label></div></div>
     </div>
     <div class="rpage" data-page="secu" data-title="Face ID">
       <div class="card"><div class="rline"><div class="t">Redemander Face ID après<small>Minutes hors de l’application (0 = à chaque fois)</small></div><input class="num" id="rFid" type="text" inputmode="numeric" data-min="0" data-max="120" data-err="Face ID : entre 0 et 120 minutes"></div></div>
@@ -1958,7 +1958,8 @@ let oFilter = 'all', oQuery = '', oCur = null, oPick = { statut: '', tentative: 
 // Numéro marocain lisible : +212 06… / 2126… / 6… → 06XXXXXXXX (10 chiffres, accepté par SENDIT)
 const telLocal = t => { const d = String(t || '').replace(/\D/g, ''); return d.length >= 9 ? '0' + d.slice(-9) : String(t || ''); };
 const waLink = (o, txt) => `https://wa.me/${o.wa}?text=${encodeURIComponent(txt)}`;
-const msgLivraison = o => `السلام لالة ${o.nom} 🌸 معاك سلمى من Guvae.\nالليفرور غادي يتصل بك اليوم إن شاء الله باش يوصّل ليك الطلبية ديالك 👜🤍\n\nمعلومات الطلب:\n• العنوان: ${o.adresse}\n• اللون: ${o.couleur}\n• المجموع: ${o.prix} DH (التوصيل بالمجان)\n\nشكراً على ثقتك فينا 🙏`;
+const qteTxt = o => Number(o.qte) > 1 ? o.qte + ' × ' : '';   // plusieurs sacs sur une commande
+const msgLivraison = o => `السلام لالة ${o.nom} 🌸 معاك سلمى من Guvae.\nالليفرور غادي يتصل بك اليوم إن شاء الله باش يوصّل ليك الطلبية ديالك 👜🤍\n\nمعلومات الطلب:\n• العنوان: ${o.adresse}\n• اللون: ${o.couleur}${Number(o.qte) > 1 ? ` (${o.qte} صيكان)` : ''}\n• المجموع: ${o.prix} DH (التوصيل بالمجان)\n\nشكراً على ثقتك فينا 🙏`;
 const msgFeedback = o => `السلام لالة ${o.nom} 🌸
 نتمناو يكون عجبك الصاك ديالك جديد. 👜
 عافاك عطينا رأيك فيه، وإلا قدرتي صيفطي لينا تصويرة 📸
@@ -2408,7 +2409,7 @@ function orderCard(o) {
   const liv = o.statut === 'Livré' || (o.senditCode && colis.some(c => c.code === o.senditCode && estLivre(c)));
   return `<div class="card ocard press${liv ? ' liv' : ''}" data-oid="${o.id}">
     <div class="o1"><div style="min-width:0"><div class="nm">${esc(o.nom || 'Sans nom')}</div>
-      <div class="o2">${[o.ville, o.couleur, o.prix ? fmt(o.prix) + ' DH' : ''].filter(Boolean).map(esc).join(' · ')}</div></div>
+      <div class="o2">${[o.ville, qteTxt(o) + o.couleur, o.prix ? fmt(o.prix) + ' DH' : ''].filter(Boolean).map(esc).join(' · ')}</div></div>
       <span class="spill ${stClass(o.statut)}">${esc(stLabel(o.statut))}</span></div>
     <div class="o3"><span>${esc(o.date || '')}</span>${envoiTag(o)}${sync}${o.senditCode ? colisBadge(o.senditCode) : ''}</div>
     ${o.wa ? `<div class="oact">
@@ -2457,7 +2458,7 @@ function openOrder(o) {
   oCur = o; oPick = { statut: stLabel(o.statut), tentative: String(o.tentative || ''), envoi: o.livrerLe || '' };
   $('oKolis').classList.toggle('hidden', !(stLabel(o.statut) === 'Confirmé' && !o.senditCode && o.livraison !== 'main'));
   $('oName').textContent = o.nom || 'Commande';
-  $('oDetails').innerHTML = [['Téléphone', telLocal(o.tel)], ['Ville', o.senditVille || o.ville], ['Adresse', o.adresse], ['Couleur', o.couleur], ['Prix', o.prix ? fmt(o.prix) + ' DH' : ''], ['Date', o.date], ['Colis SENDIT', o.senditCode ? o.senditCode + ((c => c ? ' · ' + (c.libelle || c.statut) : '')(colis.find(x => x.code === o.senditCode))) : ''], ['Livraison', o.livraison === 'main' ? 'Par vous (sans SENDIT)' : '']]
+  $('oDetails').innerHTML = [['Téléphone', telLocal(o.tel)], ['Ville', o.senditVille || o.ville], ['Adresse', o.adresse], ['Couleur', o.couleur], ['Quantité', Number(o.qte) > 1 ? o.qte + ' sacs' : ''], ['Prix', o.prix ? fmt(o.prix) + ' DH' : ''], ['Date', o.date], ['Colis SENDIT', o.senditCode ? o.senditCode + ((c => c ? ' · ' + (c.libelle || c.statut) : '')(colis.find(x => x.code === o.senditCode))) : ''], ['Livraison', o.livraison === 'main' ? 'Par vous (sans SENDIT)' : '']]
     .filter(([, v]) => v).map(([k, v]) => `<div><span>${k}</span><span>${esc(v)}</span></div>`).join('');
   drawOrderPick();
   $('oErr').textContent = '';
@@ -2652,7 +2653,7 @@ function openKolis(o, pick) {
   kOrder = o; kPick = pick;
   $('kName').textContent = o.nom || 'Commande';
   $('kAdr').value = o.adresse || ''; $('kTel').value = telLocal(o.tel); $('kMt').value = o.prix != null ? String(o.prix) : '';
-  $('kNote').value = o.couleur ? 'Sac ' + o.couleur : ''; $('kTry').checked = true;
+  $('kNote').value = o.couleur ? (Number(o.qte) > 1 ? o.qte + ' sacs ' : 'Sac ') + o.couleur : ''; $('kTry').checked = true;
   $('kVilleQ').value = ''; $('kErr').textContent = '';
   setVille(villeMatch(o.ville)); drawVilles();
   $('kSave').disabled = false; $('kSave').innerHTML = KSAVE;
@@ -2858,7 +2859,7 @@ function calculStock(moves, colis, orders, now) {
   if (debut === Infinity) debut = 0;
   const parTel = {};
   colis.forEach(c => {
-    if (c.tel9) (parTel[c.tel9] = parTel[c.tel9] || []).push(Number(c.ts) || 0);
+    if (c.tel9) (parTel[c.tel9] = parTel[c.tel9] || []).push(c);
     const s = c.couleur && by[cle(c.couleur)]; if (!s) return;
     const st = stK(c.statut);
     if (st === 'DELIVERED') { if (!c.avant) { s.vendu++; s.possede--; } }
@@ -2872,18 +2873,28 @@ function calculStock(moves, colis, orders, now) {
   orders.forEach(o => {
     const s = o.couleur && by[cle(o.couleur)]; if (!s) return;
     const st = cle(o.statut);
-    if (st === 'annule' || st === 'pas de reponse') return;                     // le sac revient
     const t9 = String(o.tel || '').replace(/\D/g, '').slice(-9), ts = Number(o.ts) || 0;
-    if (!o.main && t9 && (parTel[t9] || []).some(t => t >= ts - 864e5)) return;  // le colis SENDIT compte déjà
-    if (st === 'livre') { if (o.main || (ts >= FEN && ts >= debut)) { s.vendu++; s.possede--; } return; }
+    const q = Math.max(1, Number(o.qte) || 1);                                  // plusieurs sacs sur une commande
+    const k = !o.main && t9 && (parTel[t9] || []).find(c => (Number(c.ts) || 0) >= ts - 864e5);
+    if (!k && (st === 'annule' || st === 'pas de reponse')) return;             // le sac revient
+    if (k) {                                                                    // le colis SENDIT compte déjà (1 sac)…
+      if (q > 1 && cle(k.couleur) === cle(o.couleur)) {                         // …les autres sacs suivent le même colis
+        const ks = stK(k.statut), n = q - 1;
+        if (ks === 'DELIVERED') { if (!k.avant) { s.vendu += n; s.possede -= n; } }
+        else if (EN_COURS.indexOf(ks) >= 0) s.enCours += n;
+        else if (ks === 'CANCELED' || ks === 'REJECTED') { if (stK(k.retour) === 'RETURNSELLER' || k.recu) s.retours += n; else s.enRetour += n; }
+      }
+      return;
+    }
+    if (st === 'livre') { if (o.main || (ts >= FEN && ts >= debut)) { s.vendu += q; s.possede -= q; } return; }
     if (!o.main && ts < FEN) return;
-    if (o.main && st === 'confirme') s.enCours++; else s.reserve++;
+    if (o.main && st === 'confirme') s.enCours += q; else s.reserve += q;
   });
   Object.keys(by).forEach(k => by[k].dispo = by[k].possede - by[k].enCours - by[k].reserve - by[k].enRetour);
   return by;
 }
 function stockData() {
-  const by = calculStock(moves, colis, orders.map(o => ({ tel: o.tel, couleur: o.couleur, statut: o.statut, ts: o.ts, main: o.livraison === 'main' })), Date.now());
+  const by = calculStock(moves, colis, orders.map(o => ({ tel: o.tel, couleur: o.couleur, statut: o.statut, ts: o.ts, main: o.livraison === 'main', qte: o.qte })), Date.now());
   return Object.values(by).map(s => ({ ...s, nom: cap(s.nom) })).sort((a, b) => b.possede - a.possede);
 }
 const cachee = n => !!(cfg.couleurs[keyOf(n)] || {}).cachee;
@@ -3559,7 +3570,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v83';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v84';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();

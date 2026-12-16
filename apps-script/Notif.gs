@@ -68,7 +68,7 @@ function calculStock_(moves, colis, orders, now) {
   if (debut === Infinity) debut = 0;
   const parTel = {};
   colis.forEach(c => {
-    if (c.tel9) (parTel[c.tel9] = parTel[c.tel9] || []).push(Number(c.ts) || 0);
+    if (c.tel9) (parTel[c.tel9] = parTel[c.tel9] || []).push(c);
     const s = c.couleur && by[cle(c.couleur)]; if (!s) return;
     const st = stK(c.statut);
     if (st === 'DELIVERED') { if (!c.avant) { s.vendu++; s.possede--; } }
@@ -82,12 +82,22 @@ function calculStock_(moves, colis, orders, now) {
   orders.forEach(o => {
     const s = o.couleur && by[cle(o.couleur)]; if (!s) return;
     const st = cle(o.statut);
-    if (st === 'annule' || st === 'pas de reponse') return;                     // le sac revient
     const t9 = String(o.tel || '').replace(/\D/g, '').slice(-9), ts = Number(o.ts) || 0;
-    if (!o.main && t9 && (parTel[t9] || []).some(t => t >= ts - 864e5)) return;  // le colis SENDIT compte déjà
-    if (st === 'livre') { if (o.main || (ts >= FEN && ts >= debut)) { s.vendu++; s.possede--; } return; }
+    const q = Math.max(1, Number(o.qte) || 1);                                  // plusieurs sacs sur une commande
+    const k = !o.main && t9 && (parTel[t9] || []).find(c => (Number(c.ts) || 0) >= ts - 864e5);
+    if (!k && (st === 'annule' || st === 'pas de reponse')) return;             // le sac revient
+    if (k) {                                                                    // le colis SENDIT compte déjà (1 sac)…
+      if (q > 1 && cle(k.couleur) === cle(o.couleur)) {                         // …les autres sacs suivent le même colis
+        const ks = stK(k.statut), n = q - 1;
+        if (ks === 'DELIVERED') { if (!k.avant) { s.vendu += n; s.possede -= n; } }
+        else if (EN_COURS.indexOf(ks) >= 0) s.enCours += n;
+        else if (ks === 'CANCELED' || ks === 'REJECTED') { if (stK(k.retour) === 'RETURNSELLER' || k.recu) s.retours += n; else s.enRetour += n; }
+      }
+      return;
+    }
+    if (st === 'livre') { if (o.main || (ts >= FEN && ts >= debut)) { s.vendu += q; s.possede -= q; } return; }
     if (!o.main && ts < FEN) return;
-    if (o.main && st === 'confirme') s.enCours++; else s.reserve++;
+    if (o.main && st === 'confirme') s.enCours += q; else s.reserve += q;
   });
   Object.keys(by).forEach(k => by[k].dispo = by[k].possede - by[k].enCours - by[k].reserve - by[k].enRetour);
   return by;
@@ -114,7 +124,7 @@ function verifierStockBas_(colisConnus, lignes) {   // colisConnus / lignes : d�
     where: { fieldFilter: { field: { fieldPath: 'livraison' }, op: 'EQUAL', value: { stringValue: 'main' } } }
   } }).filter(x => x.document).forEach(x => main[x.document.name.split('/').pop()] = true);
   const stock = calculStock_(lister('stockMoves', ['couleur', 'qty', 'ts', 'type']), colis,
-    lignes.map(r => ({ tel: r.tel, couleur: r.couleur, statut: r.statut, ts: r.ts, main: !!main[r.id] })), Date.now());
+    lignes.map(r => ({ tel: r.tel, couleur: r.couleur, statut: r.statut, ts: r.ts, main: !!main[r.id], qte: r.qte })), Date.now());
   const props = PropertiesService.getScriptProperties();
   Object.keys(stock).forEach(k => {
     const s = stock[k], prop = 'stockbas_' + k, dernier = props.getProperty(prop);
