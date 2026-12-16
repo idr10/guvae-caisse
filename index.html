@@ -780,6 +780,73 @@ html,body,button,a,input,select,textarea,label,.press{touch-action:manipulation}
 .pcols small{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion: reduce){.rpage,.rpage:not(.cur):not(.left){transition:opacity .2s}.rpage.left{transform:translateX(-102%)}.sw span::after{transition:transform .15s}}
 #sMods{margin-top:10px}
+
+/* =========================================================
+   Style iPhone (v78) — même langage que Réglages, partout
+   fond gris groupé, cartes blanches, gros titres, contrôles iOS
+   ========================================================= */
+:root{--page:#f2f2f7;--line:rgba(60,60,67,.18);--tile:#f2f2f7;--input:#e5e5ea;--sep:rgba(60,60,67,.2);--r-card:18px}
+html,body,body{background:#f2f2f7}
+/* cartes : blanc plein, sans reflet ni ombre lourde (le fond gris sépare déjà) */
+.glass,.card,.seg,.user{background:#fff;border:0;box-shadow:0 .5px 0 rgba(0,0,0,.03);-webkit-backdrop-filter:none;backdrop-filter:none}
+.card::before,.seg::before{display:none}
+.dots-bg{background-image:radial-gradient(rgba(18,18,22,.05) 1.2px,transparent 1.3px);background-color:#fff;background-size:14px 14px}
+.tile{background:#f2f2f7;border:0;box-shadow:none}
+.hero .tile{background:#fff}
+.btn.light{background:#fff;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.btn.dark,.btn.green,.btn.red{box-shadow:none}
+/* en-tête translucide gris */
+header::after{background:linear-gradient(rgba(242,242,247,.92) 55%,rgba(242,242,247,0))}
+/* gros titres façon iOS */
+.page-head h1{font-size:32px;line-height:1.1;letter-spacing:-.025em}
+.page-head p{font-size:14px}
+.ch h2{font-size:18px;letter-spacing:-.015em}
+/* boutons : texte normal, pas de majuscules espacées */
+.btn{font-size:16px;letter-spacing:-.01em;text-transform:none;font-weight:600;height:50px}
+.btn svg{width:17px;height:17px}
+/* contrôles segmentés iOS : piste grise, segment blanc */
+.seg{background:rgba(118,118,128,.12);box-shadow:none;padding:2px;border-radius:10px}
+.seg button{height:32px;border-radius:8px;font-size:13px;color:var(--ink);font-weight:500}
+.seg button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+.type-seg,.chip-select{background:rgba(118,118,128,.12);border-radius:10px;padding:2px}
+.type-seg button,.chip-select button{border-radius:8px;color:var(--ink);font-weight:500}
+.type-seg button.on,.chip-select button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+/* barre d'onglets : verre clair, onglet actif en pastille douce */
+nav{background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:.5px solid rgba(0,0,0,.06);box-shadow:0 8px 28px rgba(0,0,0,.1)}
+nav::before{display:none}
+nav button.on{color:var(--ink)}
+nav button::before{background:rgba(118,118,128,.14);box-shadow:none}
+nav button.on svg{stroke-width:2.1}
+/* listes : séparateurs fins décalés, appui gris immédiat */
+.item,.trow,.row,.jrow{border-color:var(--sep);border-bottom-width:.5px}
+.row{min-height:52px;font-size:16px;background:#fff;transition:background .25s}
+.row:active,.row.press:active{background:#e5e5ea;transform:none;opacity:1;transition:none}
+.row .chev{color:#c4c4c7;font-size:20px}
+.group-label{font-size:12px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin:26px 16px 7px}
+.card:has(> .row){overflow:hidden;padding:0}
+/* Compte : icônes colorées comme Réglages */
+.row .tile{width:30px;height:30px;border-radius:8px;border:0;box-shadow:none}
+.row .tile svg{width:17px;height:17px;stroke:#fff;stroke-width:1.9}
+#chgPass .tile{background:#636366}#fidBtn .tile{background:#34c759}#notifBtn .tile{background:#ff3b30}#rBtn .tile{background:#8e8e93}
+#prBtn .tile{background:#ff9500}#jBtn .tile{background:#007aff}#tBtn .tile{background:#af52de}#expCsv .tile{background:#30b0c7}
+.row .pill.flat{background:none;color:var(--muted);font-size:14px;font-weight:400;padding:0}
+.profile .avatar{background:linear-gradient(160deg,#3a3a40,#121216)}
+/* fenêtres : fond gris groupé, champs blancs sans bordure */
+.sheet{background:#f2f2f7;border-top:0;box-shadow:0 -10px 40px rgba(0,0,0,.12);-webkit-backdrop-filter:none;backdrop-filter:none}
+html.android .sheet{background:#f2f2f7}
+.grabber{background:rgba(60,60,67,.3);touch-action:none;cursor:grab}
+.sheet-head{touch-action:none}
+.sheet .field,.sheet .field.num{background:#fff;border:0;border-radius:12px}
+.field{border-color:transparent;background:#fff}
+.field:focus{border-color:transparent;box-shadow:0 0 0 2px rgba(18,18,22,.9)}
+.motifs button{background:#fff;border-radius:12px;text-transform:none;letter-spacing:0;font-size:14px;font-weight:500}
+.motifs button.on{background:var(--ink);color:#fff;font-weight:600}
+.field-label{font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.03em;margin:0 6px 8px}
+.sheet .card{background:#fff;box-shadow:none}
+.toast{border-radius:16px}
+/* bureau : barre latérale claire */
+@media (min-width:1024px){ nav{background:rgba(255,255,255,.8)} nav button:not(.on):hover{background:rgba(118,118,128,.08)} }
+@media (prefers-reduced-transparency: reduce){ nav{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none} }
 </style>
 </head>
 <body>
@@ -2012,6 +2079,36 @@ $('rCatSync').onclick = async () => {
   } catch (e) { console.error(e); rMsg('Pas de connexion'); }
   b.disabled = false; b.classList.remove('busy'); b.textContent = 'Actualiser';
 };
+// Toutes les fenêtres (iPhone) : tirer la poignée ou le haut vers le bas pour fermer — suit le doigt, garde l'élan, résiste vers le haut
+(() => {
+  let g = null;
+  const proj = v => v * 0.998 / (1 - 0.998) / 1000;
+  document.querySelectorAll('.sheet:not(#rsheet)').forEach(sh => {
+    const fermer = sh.querySelector('.sheet-head .cancel'); if (!fermer) return;
+    sh.querySelectorAll('.grabber, .sheet-head').forEach(el => {
+      el.addEventListener('pointerdown', e => {
+        if (innerWidth >= 700 || e.target.closest('button,input,a') || !sh.classList.contains('open')) return;
+        g = { el, sh, fermer, id: e.pointerId, y: e.clientY, hgt: sh.clientHeight, h: [{ t: e.timeStamp, v: 0 }] };
+        try { el.setPointerCapture(e.pointerId); } catch {}
+        sh.style.transition = 'none';
+      });
+      el.addEventListener('pointermove', e => {
+        if (!g || e.pointerId !== g.id) return;
+        let dy = e.clientY - g.y; if (dy < 0) dy = -Math.sqrt(-dy) * 2;
+        g.sh.style.transform = `translateY(${dy}px)`; g.h.push({ t: e.timeStamp, v: dy }); g.h = g.h.filter(p => e.timeStamp - p.t < 100);
+      });
+      const lache = e => {
+        if (!g || e.pointerId !== g.id) return;
+        const a = g.h[0], b = g.h[g.h.length - 1], v = g.h.length > 1 && b.t > a.t ? (b.v - a.v) / (b.t - a.t) * 1000 : 0, d = b.v;
+        const { sh: s2, fermer: f } = g; g = null;
+        s2.style.transition = '';
+        if (d > 0 && d + proj(v) > s2.clientHeight * 0.35) { haptic(); s2.style.transform = ''; f.click(); }
+        else s2.style.transform = '';
+      };
+      el.addEventListener('pointerup', lache); el.addEventListener('pointercancel', lache);
+    });
+  });
+})();
 // Gestes : glisser depuis le bord gauche = retour ; tirer la poignée vers le bas = fermer (suit le doigt, garde l'élan)
 (() => {
   const proj = v => v * 0.998 / (1 - 0.998) / 1000;   // distance où l'élan s'arrêterait (px), v en px/s
@@ -3311,7 +3408,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v77';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v78';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
