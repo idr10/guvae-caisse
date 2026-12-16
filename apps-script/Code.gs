@@ -206,7 +206,7 @@ function lireLignes_(sh, COL) {
       nom, tel, wa: neuf ? '212' + neuf : '',
       ville: String(cell(d, 'ville')).trim().replace(/^-$/, ''),
       adresse: String(cell(d, 'adresse')).trim(),
-      couleur: article_(modeleDe_(cell(d, 'modele')), cell(d, 'couleur')),
+      couleur: article_(modeleDe_(cell(d, 'modele')) || modeleCommande_(cell(d, 'couleur'), cell(v, 'prix')), cell(d, 'couleur')),
       prix: typeof prixBrut === 'number' ? prixBrut : (parseFloat(String(prixBrut).replace(',', '.').replace(/[^\d.]/g, '')) || 0),
       statut: String(cell(d, 'statut')).trim(),
       tentative: String(cell(d, 'tentative')).trim(),

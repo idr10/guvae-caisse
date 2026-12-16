@@ -952,6 +952,8 @@ html.dark #rsheet .rhero,html.dark #rsheet .srow,html.dark #rsheet .rline,html.d
 html.dark #rsheet .rline input.num,html.dark #rsheet .rmod input,html.dark #rsheet .rchips button:not(.on),html.dark #rsheet .pcols span,html.dark #rsheet .pcat .noimg,html.dark .sheet .tile{background:#3a3a3c}
 html.dark .sheet .motifs button.on{background:var(--ink)}
 html.dark #rsheet .srow:active,html.dark .sheet .row:active{background:#3a3a3c}
+.swatch.photo{background-color:#e5e5ea;border:0;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12)}
+.stk .nm .swatch.photo{width:36px;height:36px;border-radius:10px}
 html.theme-anim,html.theme-anim *{transition:background-color .4s ease,color .4s ease,border-color .4s ease!important}
 </style>
 </head>
@@ -2070,6 +2072,7 @@ function rRenderCat() {
 function appliquerCatalogue(d) {
   catMeta = d || null;
   try { catListe = d && d.liste ? JSON.parse(d.liste) : []; } catch { catListe = []; }
+  majPhotos();
   const vu = Number(localStorage.getItem('catVu') || 0);
   $('rBadge').classList.toggle('hidden', !(catMeta && catMeta.ajoutsTs > vu));
   if (rTmp) { rRenderRoot(); rRenderCat(); }
@@ -2798,6 +2801,16 @@ const prixPrincipal = () => cfg.prixDefaut || (orders.find(x => x.prix > 0 && !m
 const prixModele = m => { const x = cfg.modeles.find((y, i) => i > 0 && y.nom === m); return x && x.prix > 0 ? x.prix : 0; };
 const swatchOf = c => (cfg.couleurs[keyOf(c)] || {}).hex || (cfg.couleurs[keyOf(couleurOf(c))] || {}).hex || SWATCH[norm(couleurOf(c)).trim()] || '#cbbcad';
 const keyOf = c => norm(c).trim();
+/** Photo Shopify d'un article (photo de la couleur, sinon du produit), lue dans meta/catalogue. */
+let PHOTOS = {};
+const photoOf = n => PHOTOS[keyOf(n)] || '';
+function majPhotos() {
+  const m = {}, taille = u => u ? u + (u.includes('?') ? '&' : '?') + 'width=96' : '';
+  catListe.filter(x => x.statut !== 'ARCHIVED').forEach(x => (x.couleurs || []).forEach(c => { const k = keyOf(c.article || c.nom); if (!m[k]) m[k] = taille(c.image || x.image); }));
+  catListe.filter(x => x.statut === 'ARCHIVED').forEach(x => (x.couleurs || []).forEach(c => { const k = keyOf(c.article || c.nom); if (!m[k]) m[k] = taille(c.image || x.image); }));
+  const avant = JSON.stringify(PHOTOS); PHOTOS = m;
+  if (JSON.stringify(m) !== avant && typeof renderStock === 'function') try { renderStock(); } catch {}
+}
 let cmdTab = 'cmd';
 function setCmdTab(t) {
   cmdTab = t;
@@ -2908,7 +2921,7 @@ function renderStock(anim) {
   const carte = x => {
     const low = x.dispo <= STOCK_BAS;
     const pct = x.possede > 0 ? Math.max(0, Math.min(100, Math.round(x.dispo / x.possede * 100))) : 0;
-    return `<div class="card stk press" data-stk="${esc(x.nom)}" role="button" tabindex="0" aria-label="${esc(x.nom)} : ajouter ou corriger le stock"><div class="h"><div class="nm"><span class="swatch" style="background:${swatchOf(x.nom)}"></span>${esc(couleurOf(x.nom))}</div>
+    return `<div class="card stk press" data-stk="${esc(x.nom)}" role="button" tabindex="0" aria-label="${esc(x.nom)} : ajouter ou corriger le stock"><div class="h"><div class="nm"><span class="swatch${photoOf(x.nom) ? ' photo' : ''}" style="background:${photoOf(x.nom) ? `url('${esc(photoOf(x.nom))}') center/cover,` : ''}${swatchOf(x.nom)}"></span>${esc(couleurOf(x.nom))}</div>
       <span class="pill ${low ? 'low' : 'ok'}">${low ? (x.dispo <= 0 ? 'Rupture' : 'Stock bas') : 'En stock'}</span></div>
       <div class="big"><b class="num" style="color:${low ? 'var(--out)' : 'var(--ink)'}">${x.dispo}</b><span>disponibles</span></div>${x.enRetour ? `<div class="retx">↩ ${x.enRetour} en retour, pas encore revenu${x.enRetour > 1 ? 's' : ''}</div>` : ''}
       <div class="bar"><i data-w="${pct}" style="background:${low ? 'var(--out)' : 'var(--in)'}"></i></div>
@@ -3536,7 +3549,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v79';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v80';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();

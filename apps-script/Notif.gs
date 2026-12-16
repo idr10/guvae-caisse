@@ -300,6 +300,12 @@ function syncShopify_(stock) {
     const niv = (v.inventoryItem.inventoryLevels.nodes || []).find(n => n.location && n.location.isActive);
     if (!niv) return;
     const actuel = ((niv.quantities || []).find(q => q.name === 'available') || {}).quantity;
+    // du stock a été ajouté dans Shopify depuis le dernier envoi (les commandes ne font que baisser) → il entre dans l'app
+    const avantEnvoi = dernier && (art in dernier) ? Math.max(0, Number(dernier[art]) || 0) : null;
+    if (avantEnvoi !== null && actuel != null && actuel > avantEnvoi && actuel - avantEnvoi <= 500 && cfg_().shopifyImport !== false) {
+      const ajout = actuel - avantEnvoi;
+      try { commit_([mvStock_('shopify-recu-' + numId_(v.inventoryItem.id) + '-' + Date.now(), s.nom, ajout, 'ajout', 'Ajouté dans Shopify')]); s.dispo += ajout; journal.push(s.nom + ' : +' + ajout + ' ajouté dans Shopify'); } catch (e) { Logger.log(e); }
+    }
     const voulu = Math.max(0, s.dispo);
     if (actuel === voulu) return;
     quantites.push({ inventoryItemId: v.inventoryItem.id, locationId: niv.location.id, quantity: voulu, changeFromQuantity: actuel == null ? null : actuel });
@@ -333,31 +339,44 @@ function journaliser_(user, action, detail) {
   } catch (e) { Logger.log('Journal : ' + e); }
 }
 
-/* ---------------- Catalogue Shopify → application + feuille « Produits » ----------------
- * Toutes les 10 min (et sur demande depuis Réglages → Produits) :
- *  • la liste des produits Shopify est copiée dans meta/catalogue (lue par l'app) et dans l'onglet « Produits » de la feuille ;
- *  • un NOUVEAU produit (créé après la mise en route) devient un modèle de sac dans Réglages (nom, prix, mots du titre)
- *    et ses couleurs entrent dans le stock de l'app avec la quantité indiquée dans Shopify ;
- *  • une nouvelle couleur d'un produit déjà connu entre aussi dans le stock.
- * Au tout premier passage, rien n'est ajouté : les produits existants sont seulement mémorisés.
- * Réglages → « Ajouter automatiquement les nouveaux produits » (shopifyImport) permet de couper l'ajout. */
+/* ---------------- Synchronisation Shopify → application + feuille (toutes les 10 min) ----------------
+ * On ne travaille que dans Shopify ; le reste suit tout seul :
+ *  • produits : chaque produit Shopify = un modèle de sac (le plus ancien = modèle principal, appelé juste par la couleur) ;
+ *    nouveau produit → nouveau modèle ; nouvelle couleur → entre dans le stock avec la quantité Shopify ;
+ *    prix, nom, photos et couleurs (pastilles Shopify) suivent Shopify ; produit archivé ou supprimé → ses couleurs sont masquées.
+ *  • stock : du stock AJOUTÉ dans Shopify (réception, correction à la hausse) entre dans l'app ;
+ *    les commandes, elles, passent par la feuille (comme avant) et l'app renvoie le disponible à Shopify.
+ *  • feuille : onglet « Produits » tenu à jour, liste déroulante des couleurs de « Commandes » complétée,
+ *    et pour une commande sans modèle, le modèle est deviné par la couleur et le prix.
+ * Au tout premier passage, rien n'est ajouté au stock : les produits existants sont seulement mémorisés.
+ * Réglages → « Ajouter les nouveaux produits » (shopifyImport) coupe les ajouts automatiques. */
 const CAT_DELAI = 10 * 60e3;
 const numId_ = gid => String(gid || '').split('/').pop();
 function lireCatalogueShopify_() {
   const q = PropertiesService.getScriptProperties().getProperty('SHOPIFY_PRODUITS') || null;
-  const corps = img => `query Catalogue($q: String) { products(first: 100, query: $q, sortKey: CREATED_AT) { nodes {
-      id title status createdAt ${img ? 'featuredMedia { preview { image { url } } }' : ''}
-      variants(first: 50) { nodes { id price inventoryQuantity selectedOptions { name value } } } } } }`;
+  const corps = complet => `query Catalogue($q: String) { products(first: 100, query: $q, sortKey: CREATED_AT) { nodes {
+      id title status createdAt ${complet ? 'featuredMedia { preview { image { url } } } options { name optionValues { name swatch { color } } }' : ''}
+      variants(first: 50) { nodes { id price selectedOptions { name value } ${complet ? 'media(first: 1) { nodes { preview { image { url } } } }' : ''}
+        inventoryItem { tracked inventoryLevels(first: 5) { nodes { location { id isActive } quantities(names: ["available"]) { name quantity } } } } } } } } }`;
   let data;
-  try { data = shopifyGql_(corps(true), { q }); } catch (e) { data = shopifyGql_(corps(false), { q }); }   // sans l'image si le droit manque
-  return (data.products.nodes || []).map(p => ({
-    id: numId_(p.id), titre: String(p.title || '').trim(), statut: String(p.status || ''), cree: Date.parse(p.createdAt) || 0,
-    image: (p.featuredMedia && p.featuredMedia.preview && p.featuredMedia.preview.image && p.featuredMedia.preview.image.url) || '',
-    variantes: (p.variants.nodes || []).map(v => {
-      const opt = (v.selectedOptions || []).find(o => /couleur|color|colour|لون/i.test(o.name));
-      return { id: numId_(v.id), couleur: String(opt ? opt.value : 'Unique').trim().slice(0, 30), prix: Number(v.price) || 0, qte: Number(v.inventoryQuantity) || 0 };
-    })
-  }));
+  try { data = shopifyGql_(corps(true), { q }); } catch (e) { Logger.log('Catalogue (sans photos) : ' + e); data = shopifyGql_(corps(false), { q }); }
+  const estCouleur = n => /couleur|color|colour|لون/i.test(n);
+  const img = m => (m && m.preview && m.preview.image && m.preview.image.url) || '';
+  return (data.products.nodes || []).map(p => {
+    const pastilles = {};
+    (p.options || []).filter(o => estCouleur(o.name)).forEach(o => (o.optionValues || []).forEach(v => { if (v.swatch && v.swatch.color) pastilles[sansAccent_(v.name)] = v.swatch.color; }));
+    return {
+      id: numId_(p.id), titre: String(p.title || '').trim(), statut: String(p.status || ''), cree: Date.parse(p.createdAt) || 0, image: img(p.featuredMedia),
+      variantes: (p.variants.nodes || []).map(v => {
+        const opt = (v.selectedOptions || []).find(o => estCouleur(o.name));
+        const couleur = String(opt ? opt.value : 'Unique').trim().slice(0, 30);
+        const it = v.inventoryItem || {}, niv = ((it.inventoryLevels || {}).nodes || []).find(n => n.location && n.location.isActive);
+        const qte = niv ? Number(((niv.quantities || []).find(x => x.name === 'available') || {}).quantity) || 0 : 0;
+        return { id: numId_(v.id), couleur, prix: Number(v.price) || 0, qte, suivi: !!it.tracked && !!niv,
+          image: img(((v.media || {}).nodes || [])[0]), hex: pastilles[sansAccent_(couleur)] || '' };
+      })
+    };
+  });
 }
 /** Nom court d'un modèle tiré du titre Shopify (« Sac Tote Guvae » → « Tote »). */
 function nomModele_(titre, pris) {
@@ -368,23 +387,29 @@ function nomModele_(titre, pris) {
   while (pris.indexOf(sansAccent_(x)) >= 0) x = (n.slice(0, 15) + ' ' + i++).trim();
   return x;
 }
+const prixMin_ = prod => { const ps = prod.variantes.map(v => v.prix).filter(x => x > 0); return ps.length ? Math.min.apply(null, ps) : 0; };
+const DOC_ = chemin => 'projects/' + PROJECT + '/databases/(default)/documents/' + chemin;
+function mvStock_(id, couleur, qty, type, note) {
+  return { update: { name: DOC_('stockMoves/' + id), fields: versChamps_({ couleur, qty, type, note, ts: Date.now(), user: 'Shopify', uid: 'script' }) }, currentDocument: { exists: false } };
+}
 function catalogue_(forcer) {
   const p = PropertiesService.getScriptProperties();
   if (!p.getProperty('SHOPIFY_STORE') || !(p.getProperty('SHOPIFY_TOKEN') || p.getProperty('SHOPIFY_CLIENT_ID'))) return { ok: false, erreur: 'Shopify n’est pas connecté' };
   if (!forcer && Date.now() - Number(p.getProperty('catalogue_ts') || 0) < CAT_DELAI) return { ok: true, attente: true };
   p.setProperty('catalogue_ts', String(Date.now()));
-  const META = 'projects/' + PROJECT + '/databases/(default)/documents/meta/catalogue';
+  const META = DOC_('meta/catalogue');
   let produits;
   try { produits = lireCatalogueShopify_(); }
   catch (e) { commit_([{ update: { name: META, fields: versChamps_({ erreur: String(e).slice(0, 200), essai: Date.now() }) }, updateMask: { fieldPaths: ['erreur', 'essai'] } }]); return { ok: false, erreur: String(e).slice(0, 200) }; }
+  produits.sort((a, b) => a.cree - b.cree);
 
   const premier = !p.getProperty('catalogue_produits');
   let connusP = [], connusV = [];
   try { connusP = JSON.parse(p.getProperty('catalogue_produits') || '[]'); connusV = JSON.parse(p.getProperty('catalogue_variantes') || '[]'); } catch (e) {}
-  const cfg = cfg_(), auto = cfg.shopifyImport !== false && !premier;
+  const cfg = cfg_(), auto = cfg.shopifyImport !== false;
   let modeles = modeles_().map(m => Object.assign({}, m));
-  const modelesAvant = JSON.stringify(modeles);
-  // articles déjà dans le stock de l'app
+  let couleurs = {}; try { couleurs = JSON.parse(cfg.couleurs || '{}') || {}; } catch (e) {}
+  const avant = JSON.stringify([modeles, couleurs]);
   const dansStock = {};
   let page = '';
   do {
@@ -393,57 +418,103 @@ function catalogue_(forcer) {
     page = r.nextPageToken || '';
   } while (page);
 
-  const ajouts = [], writes = [], now = Date.now();
+  const ajouts = [], infos = [], writes = [], now = Date.now();
+  // 1) Modèle principal = le plus ancien produit Shopify (s'il n'a pas encore de nom ou d'identifiant)
+  const actifs = produits.filter(x => x.variantes.length);
+  if (actifs.length && auto) {
+    const pids = modeles.slice(1).map(m => String(m.pid || ''));
+    const libre = actifs.find(x => pids.indexOf(x.id) < 0 && !modeleDeListe_(x.titre, modeles));
+    if (!modeles.length) modeles = [{ nom: '', prix: 0, mots: '' }];
+    if (libre && !modeles[0].pid) {
+      if (!modeles[0].nom) { modeles[0].nom = nomModele_(libre.titre, modeles.slice(1).map(m => sansAccent_(m.nom))); infos.push('Modèle principal : « ' + modeles[0].nom + ' »'); }
+      modeles[0].pid = libre.id;
+    }
+  }
+  // 2) Chaque produit → son modèle ; nouveau produit → nouveau modèle
   produits.forEach(prod => {
     const nouveau = connusP.indexOf(prod.id) < 0;
-    // modèle du produit : d'abord par son identifiant Shopify, sinon par les mots du titre
-    let m = modeles.find((x, i) => i > 0 && String(x.pid || '') === prod.id);
-    let nomM = m ? m.nom : modeleDeListe_(prod.titre, modeles);
-    if (nouveau && auto && !m && !nomM && prod.variantes.length) {
-      // Nouveau produit qui ne correspond à aucun modèle → nouveau modèle de sac
-      if (!modeles.length || !modeles[0].nom) modeles = [{ nom: 'Classique', prix: 0, mots: '' }].concat(modeles.slice(1));
-      nomM = nomModele_(prod.titre, modeles.map(x => sansAccent_(x.nom)));
-      const ps = prod.variantes.map(v => v.prix).filter(x => x > 0);
-      modeles.push({ nom: nomM, prix: ps.length ? Math.min.apply(null, ps) : 0, mots: sansAccent_(prod.titre).slice(0, 120), pid: prod.id });
-      ajouts.push('Nouveau modèle « ' + nomM + ' » (' + prod.titre + ')');
-    } else if (m === undefined && nomM && nouveau) {
-      const x = modeles.find((y, i) => i > 0 && y.nom === nomM); if (x && !x.pid) x.pid = prod.id;
+    let i = modeles.findIndex(x => x.pid && String(x.pid) === prod.id);
+    if (i < 0) { const nm = modeleDeListe_(prod.titre, modeles); if (nm) i = modeles.findIndex(x => x.nom === nm); }
+    if (i < 0 && nouveau && auto && !premier && prod.variantes.length) {
+      const nom = nomModele_(prod.titre, modeles.map(x => sansAccent_(x.nom)));
+      modeles.push({ nom, prix: prixMin_(prod), mots: sansAccent_(prod.titre).slice(0, 120), pid: prod.id });
+      i = modeles.length - 1;
+      ajouts.push('Nouveau modèle « ' + nom + ' » (' + prod.titre + ')');
     }
-    prod.modele = nomM || '';
+    const m = i >= 0 ? modeles[i] : null;
+    if (m && i > 0 && !m.pid) m.pid = prod.id;
+    // prix et nom Shopify suivis (le nom court du modèle ne change pas, le titre complet sert à reconnaître les commandes)
+    if (m && auto) {
+      const px = prixMin_(prod);
+      if (px > 0 && Number(m.prix) !== px) { infos.push('Prix ' + (m.nom || 'principal') + ' : ' + (m.prix || '—') + ' → ' + px + ' DH'); m.prix = px; }
+      const t = sansAccent_(prod.titre);
+      if (i > 0 && String(m.mots || '').split(',').map(sansAccent_).indexOf(t) < 0) m.mots = [t].concat(String(m.mots || '').split(',').map(x => x.trim()).filter(Boolean)).join(', ').slice(0, 120);
+    }
+    prod.modele = i > 0 ? m.nom : '';
+    prod.connu = !!m || i === 0;
+    const archive = prod.statut === 'ARCHIVED';
     prod.variantes.forEach(v => {
       v.article = article_(prod.modele, v.couleur);
       const k = sansAccent_(v.article);
       v.dansApp = !!dansStock[k];
-      if (auto && !dansStock[k] && connusV.indexOf(v.id) < 0) {
-        // Nouvelle couleur : entre dans le stock avec la quantité Shopify
+      if (auto && !premier && !dansStock[k] && connusV.indexOf(v.id) < 0 && !archive) {
         dansStock[k] = true; v.dansApp = true;
-        writes.push({ update: { name: 'projects/' + PROJECT + '/databases/(default)/documents/stockMoves/shopify-' + v.id,
-          fields: versChamps_({ couleur: v.article, qty: Math.max(0, v.qte), type: 'initial', note: 'Ajouté depuis Shopify', ts: now + writes.length, user: 'Shopify', uid: 'script' }) },
-          currentDocument: { exists: false } });
+        writes.push(mvStock_('shopify-' + v.id, v.article, Math.max(0, v.qte), 'initial', 'Ajouté depuis Shopify'));
         ajouts.push(v.article + ' : ' + Math.max(0, v.qte) + ' sac' + (Math.max(0, v.qte) > 1 ? 's' : ''));
+      }
+      // pastille de couleur Shopify (sauf si changée à la main dans Réglages : hex ≠ dernier hex Shopify) ; produit archivé → couleur masquée
+      if (auto) {
+        const c = couleurs[k] || {};
+        if (v.hex && (!c.hex || c.hex === c.shopHex) && c.hex !== v.hex) couleurs[k] = Object.assign({}, c, { nom: v.article, hex: v.hex, shopHex: v.hex });
+        const c2 = couleurs[k] || {};
+        if (archive && !c2.cachee) couleurs[k] = Object.assign({}, c2, { nom: v.article, cachee: true, shopCache: 1 });
+        if (!archive && c2.cachee && c2.shopCache) { const x = Object.assign({}, c2); delete x.cachee; delete x.shopCache; couleurs[k] = x; }
       }
     });
   });
-  if (JSON.stringify(modeles) !== modelesAvant) {
-    writes.push({ update: { name: 'projects/' + PROJECT + '/databases/(default)/documents/config/app', fields: versChamps_({ modeles: JSON.stringify(modeles), ts: now, user: 'Shopify', uid: 'script' }) },
-      updateMask: { fieldPaths: ['modeles', 'ts', 'user', 'uid'] } });
+  // produit supprimé de Shopify → ses couleurs sont masquées (elles réapparaissent si le produit revient)
+  if (auto && !premier) {
+    const vus = {}; produits.forEach(x => x.variantes.forEach(v => vus[sansAccent_(v.article)] = 1));
+    let anciens = []; try { anciens = JSON.parse(p.getProperty('catalogue_articles') || '[]'); } catch (e) {}
+    anciens.filter(n => !vus[sansAccent_(n)]).forEach(n => { const k = sansAccent_(n), c = couleurs[k] || {}; if (!c.cachee) { couleurs[k] = Object.assign({}, c, { nom: c.nom || n, cachee: true, shopCache: 1 }); infos.push('Retiré de Shopify : ' + (c.nom || n)); } });
+  }
+  // 3) Stock AJOUTÉ dans Shopify → entre dans l'app (dernier = ce que l'app a envoyé à Shopify)
+  let dernier = null; try { dernier = JSON.parse(p.getProperty('shopify_dernier') || 'null'); } catch (e) {}
+  if (auto && dernier && cfg.shopifySync !== false) {
+    produits.forEach(prod => prod.variantes.forEach(v => {
+      const k = sansAccent_(v.article);
+      if (!v.suivi || !(k in dernier) || connusV.indexOf(v.id) < 0) return;
+      const ajout = v.qte - Math.max(0, Number(dernier[k]) || 0);
+      if (ajout <= 0 || ajout > 500) return;
+      writes.push(mvStock_('shopify-recu-' + v.id + '-' + now, v.article, ajout, 'ajout', 'Ajouté dans Shopify'));
+      dernier[k] = (Number(dernier[k]) || 0) + ajout;
+      ajouts.push(v.article + ' : +' + ajout + ' (ajouté dans Shopify)');
+    }));
+    p.setProperty('shopify_dernier', JSON.stringify(dernier));
+  }
+  if (JSON.stringify([modeles, couleurs]) !== avant) {
+    const mods = modeles.filter((m, i) => i === 0 || m.nom);
+    writes.push({ update: { name: DOC_('config/app'), fields: versChamps_({ modeles: JSON.stringify(mods).slice(0, 4000), couleurs: JSON.stringify(couleurs).slice(0, 5000), ts: now, user: 'Shopify', uid: 'script' }) },
+      updateMask: { fieldPaths: ['modeles', 'couleurs', 'ts', 'user', 'uid'] } });
     CFG_ = null;
   }
-  // mémoire : tous les produits et variantes vus
   p.setProperty('catalogue_produits', JSON.stringify(produits.map(x => x.id)));
   p.setProperty('catalogue_variantes', JSON.stringify([].concat.apply([], produits.map(x => x.variantes.map(v => v.id)))));
+  p.setProperty('catalogue_articles', JSON.stringify([].concat.apply([], produits.map(x => x.variantes.map(v => v.article)))));
+  // pour deviner le modèle d'une commande de la feuille (couleur + prix)
+  p.setProperty('catalogue_modeles', JSON.stringify(produits.filter(x => x.statut !== 'ARCHIVED').map(x => ({ m: x.modele, c: x.variantes.map(v => sansAccent_(v.couleur)), p: x.variantes.map(v => v.prix) }))));
   const liste = produits.map(x => ({ id: x.id, titre: x.titre.slice(0, 80), modele: x.modele, statut: x.statut, cree: x.cree, image: x.image.slice(0, 300),
-    couleurs: x.variantes.map(v => ({ nom: v.couleur, article: v.article, prix: v.prix, qte: v.qte, app: v.dansApp })) }));
-  writes.push({ update: { name: META, fields: versChamps_({ liste: JSON.stringify(liste).slice(0, 900000), ts: now, erreur: '', ajouts: ajouts.join(' | ').slice(0, 500), ajoutsTs: ajouts.length ? now : Number(p.getProperty('catalogue_ajouts_ts') || 0) }) } });
+    couleurs: x.variantes.map(v => ({ nom: v.couleur, article: v.article, prix: v.prix, qte: v.qte, app: v.dansApp, image: v.image.slice(0, 300), hex: v.hex })) }));
+  const journalTxt = ajouts.concat(infos);
+  writes.push({ update: { name: META, fields: versChamps_({ liste: JSON.stringify(liste).slice(0, 900000), ts: now, erreur: '', ajouts: journalTxt.join(' | ').slice(0, 500), ajoutsTs: ajouts.length ? now : Number(p.getProperty('catalogue_ajouts_ts') || 0) }) } });
   if (ajouts.length) p.setProperty('catalogue_ajouts_ts', String(now));
-  // les écritures une par une pour qu'un stock déjà créé (exists:false) ne bloque pas le reste
   writes.forEach(w => { try { commit_([w]); } catch (e) { Logger.log('Catalogue : ' + e); } });
   try { feuilleProduits_(liste); } catch (e) { Logger.log('Feuille Produits : ' + e); }
-  if (ajouts.length) {
-    journaliser_('Shopify', 'Produits Shopify ajoutés', ajouts.join(' | '));
-    if (cfg.notifStock !== false) envoyerNotif_('🆕 Nouveau dans Shopify', ajouts.slice(0, 3).join(' · ') + (ajouts.length > 3 ? '…' : '') + ' — ajouté à l’app');
-  }
-  return { ok: true, produits: liste.length, ajouts };
+  try { listeCouleursFeuille_(liste); } catch (e) { Logger.log('Liste des couleurs : ' + e); }
+  if (journalTxt.length) journaliser_('Shopify', ajouts.length ? 'Produits Shopify ajoutés' : 'Shopify synchronisé', journalTxt.join(' | '));
+  if (ajouts.length && cfg.notifStock !== false) envoyerNotif_('🆕 Shopify → app', ajouts.slice(0, 3).join(' · ') + (ajouts.length > 3 ? '…' : ''));
+  if (ajouts.some(a => a.indexOf('ajouté dans Shopify') >= 0)) { try { verifierStockBas_(); } catch (e) {} }
+  return { ok: true, produits: liste.length, ajouts: journalTxt };
 }
 /** Comme modeleDe_ mais sur une liste donnée, en prenant le mot le plus long qui correspond. */
 function modeleDeListe_(texte, l) {
@@ -454,6 +525,16 @@ function modeleDeListe_(texte, l) {
       .forEach(m => { if (t.indexOf(m) >= 0 && m.length > taille) { best = l[i].nom; taille = m.length; } });
   }
   return best;
+}
+/** Commande de la feuille sans modèle : on le devine — la couleur n'existe que dans un produit, sinon le prix départage. */
+let CAT_MODELES_ = null;
+function modeleCommande_(couleur, prix) {
+  if (CAT_MODELES_ === null) { try { CAT_MODELES_ = JSON.parse(PropertiesService.getScriptProperties().getProperty('catalogue_modeles') || '[]'); } catch (e) { CAT_MODELES_ = []; } }
+  const c = sansAccent_(couleur); if (!c || CAT_MODELES_.length < 2) return '';
+  const l = CAT_MODELES_.filter(x => x.c.indexOf(c) >= 0);
+  if (l.length === 1) return l[0].m;
+  const parPrix = l.filter(x => x.p.indexOf(Number(prix)) >= 0);
+  return parPrix.length === 1 ? parPrix[0].m : '';
 }
 /** Onglet « Produits » de la feuille : la liste Shopify, réécrite seulement quand elle change. */
 function feuilleProduits_(liste) {
@@ -472,6 +553,19 @@ function feuilleProduits_(liste) {
   sh.setFrozenRows(1);
   sh.getRange(1, 1).setNote('Rempli automatiquement depuis Shopify par l’application Guvae. Les changements faits ici sont remplacés.');
   p.setProperty('produits_hash', empreinte);
+}
+/** Colonne « Couleur » de « Commandes » : si elle a une liste déroulante, on y ajoute les couleurs Shopify (sans rien retirer). */
+function listeCouleursFeuille_(liste) {
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEET); if (!sh) return;
+  const col = colonnes_(sh).couleur; if (!col || sh.getMaxRows() < 2) return;
+  const plage = sh.getRange(2, col, sh.getMaxRows() - 1, 1), regle = plage.getCell(1, 1).getDataValidation();
+  if (!regle || regle.getCriteriaType() !== SpreadsheetApp.DataValidationCriteria.VALUE_IN_LIST) return;
+  const deja = regle.getCriteriaValues()[0] || [], cles = deja.map(sansAccent_);
+  const nouv = [];
+  liste.filter(x => x.statut !== 'ARCHIVED').forEach(x => x.couleurs.forEach(c => { const k = sansAccent_(c.nom); if (cles.indexOf(k) < 0) { cles.push(k); nouv.push(c.nom); } }));
+  if (!nouv.length) return;
+  plage.setDataValidation(regle.copy().requireValueInList(deja.concat(nouv), regle.getCriteriaValues()[1] !== false).build());
+  journaliser_('Shopify', 'Feuille : couleurs ajoutées', nouv.join(', '));
 }
 /** Test manuel : lit le catalogue Shopify maintenant. */
 function testCatalogue() { Logger.log(JSON.stringify(catalogue_(true))); }
