@@ -19,6 +19,20 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
 <script>if (/Android/i.test(navigator.userAgent)) document.documentElement.classList.add('android');</script>
+<script>
+// Apparence : « auto » (suit l'iPhone), « light » ou « dark » — réglée sur ce téléphone seulement
+(function () {
+  const mq = matchMedia('(prefers-color-scheme: dark)');
+  window.appliquerTheme = function () {
+    let t = 'auto'; try { t = localStorage.getItem('theme') || 'auto'; } catch (e) {}
+    const sombre = t === 'dark' || (t === 'auto' && mq.matches);
+    document.documentElement.classList.toggle('dark', sombre);
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = sombre ? '#000000' : '#f2f2f7';
+  };
+  appliquerTheme();
+  (mq.addEventListener ? mq.addEventListener('change', appliquerTheme) : mq.addListener(appliquerTheme));
+})();
+</script>
 <style>
 /* =========================================================
    Style « dashboard » — palette Guvae, grille de 4 px
@@ -847,6 +861,98 @@ html.android .sheet{background:#f2f2f7}
 /* bureau : barre latérale claire */
 @media (min-width:1024px){ nav{background:rgba(255,255,255,.8)} nav button:not(.on):hover{background:rgba(118,118,128,.08)} }
 @media (prefers-reduced-transparency: reduce){ nav{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none} }
+
+/* =========================================================
+   Mode sombre (v79) — couleurs « système » de l'iPhone
+   html.dark : posé par le petit script de <head> (Auto / Clair / Sombre)
+   ========================================================= */
+html.dark{color-scheme:dark;
+  --page:#000;--card:#1c1c1e;--ink:#f5f5f7;--body:#d1d1d6;--muted:#98989f;--line:rgba(84,84,88,.55);--sep:rgba(84,84,88,.6);--tile:#2c2c2e;--input:#3a3a3c;
+  --in:#30d158;--in-2:#1f8a4c;--in-bg:rgba(48,209,88,.16);--out:#ff453a;--out-2:#a83a32;--out-bg:rgba(255,69,58,.16);--danger:#ff453a;--danger-bg:rgba(255,69,58,.16);
+  --accent:#e0915f}
+html.dark,html.dark body{background:#000;color:var(--ink)}
+/* surfaces */
+html.dark .glass,html.dark .card,html.dark .seg,html.dark .user,html.dark .row,html.dark .rhero,html.dark .srow,html.dark .rline,html.dark .rchips,html.dark .radd,html.dark .rmod,html.dark .pcat,
+html.dark .btn.light,html.dark .motifs button,html.dark .field,html.dark .sheet .field,html.dark .sheet .card,html.dark .rsync button,html.dark .pcols span.pas,html.dark .dates input,html.dark .recu,html.dark .colors button.on,html.dark .st-chips button{background-color:#1c1c1e}
+html.dark .dots-bg{background-image:radial-gradient(rgba(255,255,255,.06) 1.2px,transparent 1.3px)}
+html.dark .tile,html.dark .rline input.num,html.dark .rmod input,html.dark .rchips button,html.dark .pcols span,html.dark .pcat img,html.dark .pcat .noimg,html.dark .subs,html.dark .bar{background:#2c2c2e}
+html.dark .sheet,html.dark #rsheet.rset,html.dark .rpage,html.dark html.android .sheet{background:#000}
+html.dark .sheet{box-shadow:0 -10px 40px rgba(0,0,0,.6)}
+html.dark header::after{background:linear-gradient(rgba(0,0,0,.9) 55%,rgba(0,0,0,0))}
+html.dark nav{background:rgba(30,30,32,.78);border-color:rgba(255,255,255,.08);box-shadow:0 8px 28px rgba(0,0,0,.5)}
+html.dark nav button::before{background:rgba(255,255,255,.12)}
+html.dark .scrim{background:rgba(0,0,0,.55)}
+html.dark #loading:not(.hidden),html.dark #lock{background:#000}
+html.dark .grabber{background:rgba(235,235,245,.3)}
+/* appui sur une ligne */
+html.dark .row:active,html.dark .srow:active{background:#2c2c2e}
+/* séparateurs */
+html.dark .srow+.srow::before,html.dark .rline+.rline::before,html.dark .rchips+.rline::before,html.dark .rmod+.rmod::before,html.dark .cline+.cline::before{border-color:var(--sep)}
+html.dark .item,html.dark .trow,html.dark .row,html.dark .jrow{border-color:var(--sep)}
+/* contrôles segmentés : segment gris clair sur piste sombre */
+html.dark .seg,html.dark .type-seg,html.dark .chip-select{background:rgba(118,118,128,.24)}
+html.dark .seg button.on,html.dark .type-seg button.on,html.dark .chip-select button.on{background:#636366;color:#fff;box-shadow:0 3px 8px rgba(0,0,0,.3)}
+/* éléments « encre » (fond clair en sombre) → texte noir */
+html.dark .btn.dark,html.dark .motifs button.on,html.dark .chips button.on,html.dark .st-chips button.on,html.dark .tn-row button.on,html.dark .jrow .rest,html.dark .ev-row .on,
+html.dark .snd-grid .snd-net,html.dark .rchips button.on,html.dark .radd button,html.dark .rsaved,html.dark .avatar,html.dark .acts .edit,html.dark .fbtn.on,html.dark .toast{color:#000}
+html.dark .acts .edit svg,html.dark .fbtn.on svg{stroke:#000}
+html.dark .rsaved.err{color:#fff}
+html.dark .toast{background:rgba(242,242,247,.94)}
+html.dark .profile .avatar{background:linear-gradient(160deg,#f5f5f7,#c7c7cc)}
+/* carte principale : reste une carte sombre, un cran au-dessus du fond */
+html.dark .hero{background:linear-gradient(140deg,#2c2c2e,#1c1c1e);border-color:rgba(255,255,255,.08);box-shadow:none;color:#fff}
+html.dark .hero .tile{background:#3a3a3c}
+html.dark .hero .tile svg{stroke:#fff}
+html.dark .side-user{background:#1c1c1e;color:#fff}
+html.dark .side-user .avatar{background:#f5f5f7;color:#000}
+/* boutons de couleur : texte blanc conservé */
+html.dark .btn.green,html.dark .btn.red,html.dark .btn.copper{color:#fff}
+/* interrupteurs */
+html.dark .sw span{background:rgba(120,120,128,.32)}
+html.dark .sw input:checked+span{background:#30d158}
+/* pastilles de statut : teintes translucides */
+html.dark .cpill.attente,html.dark .s-rappeler,html.dark .ebadge.today{background:rgba(255,214,10,.16);color:#ffd60a}
+html.dark .s-pas{background:rgba(255,159,10,.16);color:#ff9f0a}
+html.dark .s-confirme{background:rgba(10,132,255,.18);color:#64a8ff}
+html.dark .sbadge.liv{background:rgba(48,209,88,.16);color:#30d158}
+html.dark .sbadge.ret,html.dark .ebadge.late{background:rgba(255,69,58,.16);color:#ff6961}
+html.dark .ebadge{background:rgba(94,92,230,.2);color:#a5a3ff}
+html.dark .rmod .hd .shop{background:rgba(48,209,88,.16);color:#30d158}
+html.dark .rline input.num.bad{background:rgba(255,69,58,.14)}
+html.dark .ocard.liv{background:#0e2416!important;box-shadow:inset 0 0 0 1.5px rgba(48,209,88,.35)!important}
+html.dark .ocard.liv .nm{color:#30d158}
+/* champs */
+html.dark .field{border-color:transparent}
+html.dark .field:focus{box-shadow:0 0 0 2px rgba(245,245,247,.85)}
+html.dark input::placeholder{color:rgba(235,235,245,.3)}
+html.dark .amount input{color:var(--ink)}
+html.dark input[type=color]::-webkit-color-swatch{border-color:rgba(255,255,255,.2)}
+html.dark .chart .gl{border-color:rgba(255,255,255,.1)}
+html.dark .newc{border-color:rgba(255,255,255,.2)}
+html.dark .logo,html.dark .auth .logo{filter:invert(1)}
+html.dark .rhero img{box-shadow:0 0 0 .5px rgba(255,255,255,.15)}
+/* Apparence (Réglages) */
+.apx{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:18px 16px 16px!important}
+.apx button{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:14px;font-weight:500}
+.apx .mock{width:76px;height:150px;border-radius:16px;border:3px solid transparent;box-shadow:0 0 0 1px rgba(60,60,67,.2);padding:14px 8px;display:grid;align-content:start;gap:6px;transition:border-color .2s}
+.apx .mock i{display:block;height:10px;border-radius:4px}
+.apx .mock.light{background:#f2f2f7}.apx .mock.light i{background:#fff}.apx .mock.light i:first-child{background:#121216;height:22px}
+.apx .mock.dark{background:#000}.apx .mock.dark i{background:#2c2c2e}.apx .mock.dark i:first-child{background:#3a3a3c;height:22px}
+.apx .radio{width:22px;height:22px;border-radius:50%;border:1.5px solid #c7c7cc;display:grid;place-items:center}
+.apx button.on .radio{background:#0a84ff;border-color:#0a84ff}
+.apx button.on .radio::after{content:"";width:9px;height:5px;border:2px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+.apx button.on .mock{border-color:#0a84ff}
+.apx.auto button{opacity:.55}
+html.dark .st-chips button{border-color:transparent}
+html.dark .st-chips button.on{background:var(--ink);border-color:var(--ink)}
+/* fenêtres sombres « surélevées » : fond #1c1c1e, contenus #2c2c2e (comme iOS) */
+html.dark .sheet,html.dark #rsheet.rset,html.dark .rpage{background:#1c1c1e}
+html.dark .sheet .field,html.dark .sheet .card,html.dark .sheet .motifs button,html.dark .sheet .row,html.dark .sheet .btn.light,
+html.dark #rsheet .rhero,html.dark #rsheet .srow,html.dark #rsheet .rline,html.dark #rsheet .rchips,html.dark #rsheet .radd,html.dark #rsheet .rmod,html.dark #rsheet .pcat,html.dark #rsheet .rsync button,html.dark #rsheet .card{background-color:#2c2c2e}
+html.dark #rsheet .rline input.num,html.dark #rsheet .rmod input,html.dark #rsheet .rchips button:not(.on),html.dark #rsheet .pcols span,html.dark #rsheet .pcat .noimg,html.dark .sheet .tile{background:#3a3a3c}
+html.dark .sheet .motifs button.on{background:var(--ink)}
+html.dark #rsheet .srow:active,html.dark .sheet .row:active{background:#3a3a3c}
+html.theme-anim,html.theme-anim *{transition:background-color .4s ease,color .4s ease,border-color .4s ease!important}
 </style>
 </head>
 <body>
@@ -1221,7 +1327,7 @@ html.android .sheet{background:#f2f2f7}
       <h4 class="rgl">Ventes</h4>
       <div class="card sgroup"><button class="srow" data-rgo="stock"><span class="sico" style="background:#007aff"><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/></svg></span><span class="sl">Commandes et stock</span><span class="sv" id="rvStock"></span><span class="chev">›</span></button><button class="srow" data-rgo="virement"><span class="sico" style="background:#5856d6"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span><span class="sl">Virement SENDIT</span><span class="sv" id="rvVirement"></span><span class="chev">›</span></button><button class="srow" data-rgo="caisse"><span class="sico" style="background:#30b0c7"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg></span><span class="sl">Motifs de la caisse</span><span class="sv" id="rvCaisse"></span><span class="chev">›</span></button></div>
       <h4 class="rgl">Application</h4>
-      <div class="card sgroup"><button class="srow" data-rgo="notif"><span class="sico" style="background:#ff3b30"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><span class="sl">Notifications</span><span class="sv" id="rvNotif"></span><span class="chev">›</span></button><button class="srow" data-rgo="secu"><span class="sico" style="background:#8e8e93"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg></span><span class="sl">Face ID</span><span class="sv" id="rvSecu"></span><span class="chev">›</span></button></div>
+      <div class="card sgroup"><button class="srow" data-rgo="apparence"><span class="sico" style="background:#5e5ce6"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></span><span class="sl">Apparence</span><span class="sv" id="rvApparence"></span><span class="chev">›</span></button><button class="srow" data-rgo="notif"><span class="sico" style="background:#ff3b30"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><span class="sl">Notifications</span><span class="sv" id="rvNotif"></span><span class="chev">›</span></button><button class="srow" data-rgo="secu"><span class="sico" style="background:#8e8e93"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg></span><span class="sl">Face ID</span><span class="sv" id="rvSecu"></span><span class="chev">›</span></button></div>
       <p class="rfoot">Chaque changement est enregistré tout de suite et noté dans le journal.</p>
     </div>
     <div class="rpage" data-page="produits" data-title="Produits Shopify">
@@ -1258,6 +1364,13 @@ html.android .sheet{background:#f2f2f7}
       <div class="card"><div class="rchips" id="rMotIn"></div><div class="radd"><input class="field" id="rMotInNew" placeholder="Nouveau motif" maxlength="30"><button data-addmot="in">Ajouter</button></div></div>
       <h4 class="rgl">Sorties</h4>
       <div class="card"><div class="rchips" id="rMotOut"></div><div class="radd"><input class="field" id="rMotOutNew" placeholder="Nouveau motif" maxlength="30"><button data-addmot="out">Ajouter</button></div></div>
+    </div>
+    <div class="rpage" data-page="apparence" data-title="Apparence">
+      <h4 class="rgl">Ce téléphone</h4>
+      <div class="card apx" id="rApx"><button data-theme="light"><span class="mock light"><i></i><i></i><i></i><i></i></span>Clair<i class="radio"></i></button>
+        <button data-theme="dark"><span class="mock dark"><i></i><i></i><i></i><i></i></span>Sombre<i class="radio"></i></button></div>
+      <div class="card" style="margin-top:12px"><div class="rline"><div class="t">Automatique<small>Clair le jour, sombre la nuit — comme le réglage de l’iPhone</small></div><label class="sw"><input type="checkbox" id="rAuto"><span></span></label></div></div>
+      <p class="rnote" style="margin-top:12px">Ce choix ne change que ce téléphone.</p>
     </div>
     <div class="rpage" data-page="notif" data-title="Notifications">
       <p class="rnote">Pour les deux téléphones. Pour activer les notifications sur ce téléphone : Compte → Notifications.</p>
@@ -1885,6 +1998,13 @@ const R_SW = { rImport: 'shopifyImport', rShop: 'shopifySync', rPay: 'payActif',
 const R_NOMS = { prixDefaut: 'prix par défaut', stockBas: 'stock bas', shopifySync: 'stock Shopify', shopifyImport: 'nouveaux produits Shopify', payActif: 'virement SENDIT', payJours: 'jours du virement', payHeure: 'heure du virement', payRedemande: 'redemander', faceIdMin: 'Face ID',
   notifOps: 'notif. opérations', notifStock: 'notif. stock', notifColis: 'notif. colis', notifEnvoi: 'notif. envois', notifRappel: 'notif. rappels', couleurs: 'couleurs', modeles: 'modèles', motifsIn: 'motifs entrées', motifsOut: 'motifs sorties' };
 const catNouveau = x => x.cree && Date.now() - x.cree < 7 * 864e5;
+// Apparence : enregistrée sur ce téléphone (pas partagée), changement en fondu
+function choisirTheme(t) {
+  try { localStorage.setItem('theme', t); } catch {}
+  const r = document.documentElement;
+  if (!reduceMotion) { r.classList.add('theme-anim'); setTimeout(() => r.classList.remove('theme-anim'), 450); }
+  window.appliquerTheme(); rRenderRoot();
+}
 function rMsg(t, err = true) {
   const el = $('rSaved'); el.textContent = t; el.className = 'rsaved on' + (err ? ' err' : '');
   clearTimeout(rMsg.t); rMsg.t = setTimeout(() => el.classList.remove('on'), err ? 3400 : 1300);
@@ -1922,6 +2042,11 @@ function rRenderRoot(nbCouleurs) {
   v('rvVirement', rTmp.payActif ? [1, 2, 3, 4, 5, 6, 0].filter(j => jours.includes(j)).map(j => JOURS[j]).join(', ') || '—' : 'Non');
   const nm = rTmp.motifsIn.length + rTmp.motifsOut.length; v('rvCaisse', nm ? `${nm} ajouté${nm > 1 ? 's' : ''}` : '');
   const nn = ['notifOps', 'notifStock', 'notifColis', 'notifEnvoi', 'notifRappel'].filter(k => rTmp[k]).length; v('rvNotif', nn === 5 ? 'Toutes' : nn ? `${nn} sur 5` : 'Aucune');
+  const th = (() => { try { return localStorage.getItem('theme') || 'auto'; } catch { return 'auto'; } })();
+  v('rvApparence', th === 'auto' ? 'Automatique' : th === 'dark' ? 'Sombre' : 'Clair');
+  $('rAuto').checked = th === 'auto'; $('rApx').classList.toggle('auto', th === 'auto');
+  const actuel = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+  $('rApx').querySelectorAll('[data-theme]').forEach(b => b.classList.toggle('on', b.dataset.theme === actuel));
   v('rvSecu', Number(rTmp.faceIdMin) === 0 ? 'À chaque fois' : `${esc(rTmp.faceIdMin)} min`);
   const sh = shopifyMeta, sd = senditMeta, ct = catMeta;
   const ligne = (etat, nom, txt) => `<div class="cline"><i class="${etat}"></i><b>${nom}</b><span>${esc(txt)}</span></div>`;
@@ -2035,11 +2160,14 @@ $('rsheet').addEventListener('input', e => {
 });
 $('rsheet').addEventListener('change', e => {
   const t = e.target; if (!rTmp) return;
+  if (t.id === 'rAuto') { haptic(); choisirTheme(t.checked ? 'auto' : (document.documentElement.classList.contains('dark') ? 'dark' : 'light')); return; }
   if (t.dataset.vis) { const k = t.dataset.vis; rTmp.couleurs[k] = { ...(rTmp.couleurs[k] || {}), nom: t.dataset.nom, cachee: !t.checked }; haptic(); rRender(); rChange(); }
   if (R_SW[t.id]) { rTmp[R_SW[t.id]] = t.checked; haptic(); if (t.id === 'rPay') rRender(); rChange(); }
 });
 $('rsheet').addEventListener('click', e => {
   if (!rTmp) return;
+  const tb = e.target.closest('[data-theme]');
+  if (tb) { haptic(); choisirTheme(tb.dataset.theme); return; }
   const go = e.target.closest('[data-rgo]');
   if (go) { haptic(); rGo(go.dataset.rgo); return; }
   const j = e.target.closest('[data-jour]');
@@ -3408,7 +3536,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v78';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v79';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
