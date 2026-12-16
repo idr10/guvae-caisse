@@ -162,6 +162,7 @@ function synchroniserSendit() {
   }
   // Statuts changés : on les écrit tout de suite dans la feuille
   if (majCommandes) { FORCER_APP = true; try { synchroniser(); } finally { FORCER_APP = false; } }
+  try { catalogue_(false); } catch (e) { Logger.log('Catalogue : ' + e); }   // produits Shopify (toutes les 10 min)
 }
 
 /**

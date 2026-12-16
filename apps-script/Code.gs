@@ -86,7 +86,8 @@ function doPost(e) {
     if (action === 'programmer') return json_(programmerEnvoi_(corps)); // date d'envoi programmée
     if (action === 'supprimer') return json_(supprimerCommande_(corps, u)); // app + feuille + colis SENDIT (copie dans la corbeille)
     if (action === 'restaurer') return json_(restaurerCommande_(corps));   // corbeille → feuille + app
-    if (action === 'retirerColis') return json_(retirerColis_(corps, u));  // Annulé / Pas de réponse / Livré → colis en attente retiré de SENDIT
+    if (action === 'retirerColis') return json_(retirerColis_(corps, u));
+    if (action === 'catalogue') return json_(catalogue_(true));            // Réglages → Produits → « Actualiser »  // Annulé / Pas de réponse / Livré → colis en attente retiré de SENDIT
     FORCER_APP = true;
     synchroniser();
     return json_({ ok: true });
@@ -261,14 +262,12 @@ const SEP_MODELE = ' · ';
 function modeles_() { try { const l = JSON.parse(cfg_().modeles || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
 const sansAccent_ = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
 /** Nom du modèle reconnu dans un texte (colonne « Modèle », titre du produit Shopify) ; '' = modèle principal. */
-function modeleDe_(texte) {
-  const t = sansAccent_(texte); if (!t) return '';
-  const l = modeles_();
-  for (let i = 1; i < l.length; i++) {
-    const mots = [l[i].nom].concat(String(l[i].mots || '').split(',')).map(sansAccent_).filter(Boolean);
-    if (mots.some(m => t.indexOf(m) >= 0)) return l[i].nom;
-  }
-  return '';
+function modeleDe_(texte) { return modeleDeListe_(texte, modeles_()); }   // le mot le plus long gagne (« Tote mini » avant « Tote »)
+/** Modèle d'un produit Shopify : par son identifiant (modèles ajoutés automatiquement), sinon par son titre. */
+function modeleProduit_(prod) {
+  const id = String(prod.id || '').split('/').pop(), l = modeles_();
+  const m = l.find((x, i) => i > 0 && x.pid && String(x.pid) === id);
+  return m ? m.nom : modeleDe_(prod.title);
 }
 /** « Tote » + « Beige » → « Tote · Beige » ; modèle principal → « Beige ». */
 function article_(modele, couleur) {

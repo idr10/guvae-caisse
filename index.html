@@ -536,6 +536,7 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
     transition:transform .35s var(--ease),opacity .25s,visibility .25s;box-shadow:inset 0 1px 0 #fff,0 30px 80px rgba(18,18,22,.25)}
   .sheet.open{transform:translate(-50%,-50%);opacity:1;visibility:visible}
   .sheet .grabber{display:none}
+  .sheet.rset{height:min(760px,calc(100vh - 48px));max-height:min(760px,calc(100vh - 48px));padding:14px 0 0;overflow:hidden}
 }
 @media (min-width:1024px){
   :root{--gutter:28px;--gap:16px;--side:248px}
@@ -684,32 +685,100 @@ html,body,button,a,input,select,textarea,label,.press{touch-action:manipulation}
 .jrow .del{align-self:center;flex:none;width:30px;height:30px;border-radius:50%;color:var(--muted);font-size:16px}
 #pfsheet .type-seg{margin:10px auto 0;width:max-content}
 /* Réglages */
-#rsheet .rsec{margin-top:18px}
-#rsheet .rsec>h4{font-size:12px;font-weight:600;color:var(--muted);margin:0 6px 8px;text-transform:uppercase;letter-spacing:.04em}
-#rsheet .card{padding:4px 0}
-.rline{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 16px;border-bottom:1px solid rgba(18,18,22,.06)}
-.rline:last-child{border-bottom:0}
-.rline .t{flex:1;min-width:0;font-size:14px}.rline .t small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
-.rline input.num{width:86px;height:38px;border-radius:12px;background:var(--tile);border:0;text-align:center;font:inherit;font-size:15px;font-weight:600}
-.rline input[type=color]{width:38px;height:38px;border:0;padding:0;border-radius:50%;background:none;overflow:hidden}
-.rline input[type=color]::-webkit-color-swatch-wrapper{padding:0}.rline input[type=color]::-webkit-color-swatch{border:1px solid rgba(18,18,22,.12);border-radius:50%}
-.sw{position:relative;width:48px;height:30px;flex:none}
-.sw input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.sw span{position:absolute;inset:0;border-radius:30px;background:#d9d9de;transition:background .2s}
-.sw span::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s}
-.sw input:checked+span{background:var(--in)}.sw input:checked+span::after{transform:translateX(18px)}
-.rchips{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px}
-.rchips button{height:34px;padding:0 12px;border-radius:40px;background:var(--tile);font-size:13px;font-weight:600}
+/* ---- Réglages façon iPhone ---- */
+#rsheet.rset{background:#f2f2f7}
+.sheet.rset{height:92vh;max-height:92vh;overflow:hidden;display:flex;flex-direction:column;padding:8px 0 0;background:#f2f2f7}
+.rset .grabber{flex:none;touch-action:none;cursor:grab}
+.rhead{flex:none;padding:0 14px 6px;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;touch-action:none}
+.rhead h3{font-size:16px;font-weight:600;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rback{justify-self:start;display:flex;align-items:center;gap:1px;font-size:15px;color:var(--ink);padding:8px 2px;opacity:0;pointer-events:none;transform:translateX(8px);transition:opacity .25s,transform .35s var(--ease);max-width:100%}
+.rback span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rback i{font-style:normal;font-size:28px;line-height:1;margin-top:-4px}
+.rset.sub .rback{opacity:1;pointer-events:auto;transform:none}
+.rback:active,#rCancel:active{opacity:.45}
+#rCancel{justify-self:end;color:var(--ink);font-weight:600;font-size:15px}
+.rsaved{position:absolute;left:50%;top:54px;z-index:3;transform:translate(-50%,-6px);opacity:0;pointer-events:none;background:var(--ink);color:#fff;font-size:12px;font-weight:600;padding:6px 12px;border-radius:30px;transition:opacity .2s,transform .3s var(--ease);max-width:86%;text-align:center}
+.rsaved::before{content:"✓ "}
+.rsaved.err{background:var(--danger)}.rsaved.err::before{content:""}
+.rsaved.on{opacity:1;transform:translate(-50%,0)}
+.rpages{position:relative;flex:1;overflow:hidden}
+.rpage{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:6px 16px calc(28px + env(safe-area-inset-bottom));background:#f2f2f7;
+  transform:translateX(102%);transition:transform .5s cubic-bezier(.2,.9,.25,1),filter .5s cubic-bezier(.2,.9,.25,1);visibility:hidden}
+.rpage.cur,.rpage.left{visibility:inherit}
+.rpage.cur{transform:none}
+.rpage.left{transform:translateX(-28%);filter:brightness(.97)}
+.rpage.drag{transition:none}
+.rpage:not(.cur):not(.left){transition:transform .5s cubic-bezier(.2,.9,.25,1),visibility 0s .5s}
+.rset .card{box-shadow:none;border-radius:14px;padding:0;overflow:hidden}
+.rgl{font-size:12px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin:24px 16px 7px}
+.rnote{font-size:13px;color:var(--muted);margin:6px 16px 12px;line-height:1.4}
+.rfoot{font-size:12px;color:var(--muted);text-align:center;margin:22px 20px 0}
+.rhero{display:flex;align-items:center;gap:14px;background:#fff;border-radius:14px;padding:14px 16px;margin-top:4px}
+.rhero img{width:56px;height:56px;border-radius:13px;flex:none;box-shadow:0 0 0 .5px rgba(0,0,0,.08)}
+.rhero b{display:block;font-size:19px;font-weight:600;letter-spacing:-.01em}
+.rhero span{display:block;font-size:12px;color:var(--muted);margin-top:2px;line-height:1.35}
+.rconn{margin-top:10px}
+.cline{display:flex;align-items:center;gap:10px;min-height:42px;padding:0 16px;font-size:14px;position:relative}
+.cline+.cline::before{content:"";position:absolute;top:0;left:34px;right:0;border-top:.5px solid rgba(60,60,67,.2)}
+.cline i{width:8px;height:8px;border-radius:50%;background:#c7c7cc;flex:none}
+.cline i.ok{background:#34c759;box-shadow:0 0 0 3px rgba(52,199,89,.15)}.cline i.ko{background:#ff3b30;box-shadow:0 0 0 3px rgba(255,59,48,.15)}
+.cline b{font-weight:500;width:96px;flex:none}
+.cline span{flex:1;min-width:0;color:var(--muted);font-size:13px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:0 14px;text-align:left;position:relative;background:#fff;transition:background .25s}
+.srow:active{background:#e5e5ea;transition:none}
+.srow+.srow::before{content:"";position:absolute;top:0;left:56px;right:0;border-top:.5px solid rgba(60,60,67,.2)}
+.sico{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex:none}
+.sico svg{width:18px;height:18px;stroke:#fff;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.sl{flex:1;font-size:15px}
+.sv{color:var(--muted);font-size:14px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.srow .chev{color:#c4c4c7;font-size:20px;margin-left:-2px}
+.sbadge{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#ff3b30;color:#fff;font-size:12px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+.row .sbadge{margin-right:4px}
+.rline{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 16px;position:relative;background:#fff}
+.rline+.rline::before,.rchips+.rline::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid rgba(60,60,67,.2)}
+.rline .t{flex:1;min-width:0;font-size:15px}.rline .t small{display:block;color:var(--muted);font-size:12px;margin-top:2px;line-height:1.35}
+.rline input.num{width:84px;height:36px;border-radius:10px;background:#f2f2f7;border:1px solid transparent;text-align:center;font:inherit;font-size:15px;font-weight:600;transition:border-color .2s,background .2s}
+.rline input.num.bad{border-color:var(--danger);background:#fff1f0}
+.rline input[type=color]{width:34px;height:34px;border:0;padding:0;border-radius:50%;background:none;overflow:hidden;flex:none}
+.rline input[type=color]::-webkit-color-swatch-wrapper{padding:0}.rline input[type=color]::-webkit-color-swatch{border:.5px solid rgba(18,18,22,.15);border-radius:50%}
+.sw{position:relative;width:51px;height:31px;flex:none}
+.sw input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;z-index:1}
+.sw span{position:absolute;inset:0;border-radius:31px;background:#e9e9ea;transition:background .25s}
+.sw span::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.06);transition:transform .35s cubic-bezier(.3,1.3,.5,1)}
+.sw input:checked+span{background:#34c759}.sw input:checked+span::after{transform:translateX(20px)}
+.sw input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2px}
+.rchips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;background:#fff}
+.rchips.off{opacity:.4;pointer-events:none}
+.rchips button{height:34px;padding:0 13px;border-radius:40px;background:#f2f2f7;font-size:13px;font-weight:600;transition:background .2s,color .2s,transform .1s}
+.rchips button:active{transform:scale(.95)}
 .rchips button.on{background:var(--ink);color:#fff}
 .rchips .x{display:inline-flex;align-items:center;gap:6px}.rchips .x i{font-style:normal;color:var(--muted);font-weight:400}
-.radd{display:flex;gap:8px;padding:0 16px 12px}.radd input{flex:1;height:38px}.radd button{height:38px;padding:0 14px;border-radius:12px;background:var(--ink);color:#fff;font-size:13px;font-weight:600}
-.rmod{display:grid;grid-template-columns:1fr 90px;gap:8px;padding:10px 16px;border-bottom:1px solid rgba(18,18,22,.06)}
-.rmod:last-child{border-bottom:0}
-.rmod .hd{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.radd{display:flex;gap:8px;padding:0 16px 12px;background:#fff}.radd input{flex:1;height:38px}.radd button{height:38px;padding:0 14px;border-radius:10px;background:var(--ink);color:#fff;font-size:13px;font-weight:600}
+.rmod{display:grid;grid-template-columns:1fr 92px;gap:8px;padding:12px 16px;position:relative;background:#fff}
+.rmod+.rmod::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid rgba(60,60,67,.2)}
+.rmod .hd{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600}
 .rmod .hd small{font-weight:400;color:var(--muted);font-size:12px}
-.rmod .hd button{margin-left:auto;color:var(--muted);font-size:13px}
-.rmod input{height:38px;border-radius:12px;background:var(--tile);border:0;padding:0 12px;font:inherit;font-size:14px;min-width:0}
+.rmod .hd button{margin-left:auto;color:var(--danger);font-size:13px}
+.rmod .hd .shop{font-style:normal;font-size:10px;font-weight:600;color:#248a3d;background:#e3f7e8;border-radius:6px;padding:2px 6px}
+.rmod input{height:38px;border-radius:10px;background:#f2f2f7;border:0;padding:0 12px;font:inherit;font-size:14px;min-width:0}
 .rmod .full{grid-column:1/-1}
+.rsync{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 16px 10px;font-size:13px;color:var(--muted)}
+.rsync .ko{color:var(--danger)}
+.rsync button{height:32px;padding:0 14px;border-radius:30px;background:#fff;color:var(--ink);font-size:13px;font-weight:600;flex:none}
+.rsync button.busy{opacity:.6}
+.pcat{margin-bottom:10px;padding:12px 14px!important;background:#fff}
+.pcat.arch{opacity:.55}
+.pcat .ph{display:flex;align-items:center;gap:12px}
+.pcat img,.pcat .noimg{width:52px;height:52px;border-radius:12px;object-fit:cover;flex:none;background:#f2f2f7}
+.pcat .pt{flex:1;min-width:0}.pcat .pt b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcat .pt span{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.pcat em{font-style:normal;font-size:11px;font-weight:600;color:#fff;background:#34c759;border-radius:8px;padding:3px 8px;flex:none}
+.pcols{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pcols span{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px 0 6px;border-radius:20px;background:#f2f2f7;font-size:12px;font-weight:500}
+.pcols span.pas{background:#fff;box-shadow:inset 0 0 0 1px rgba(60,60,67,.18);color:var(--muted)}
+.pcols i{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.15)}
+.pcols small{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion: reduce){.rpage,.rpage:not(.cur):not(.left){transition:opacity .2s}.rpage.left{transform:translateX(-102%)}.sw span::after{transition:transform .15s}}
 #sMods{margin-top:10px}
 </style>
 </head>
@@ -925,7 +994,7 @@ html,body,button,a,input,select,textarea,label,.press{touch-action:manipulation}
         <span class="t">Notifications<br><small id="notifSub" style="color:var(--muted);font-size:12px">Stock bas et opérations de l'autre utilisateur</small></span><span class="pill flat" id="notifPill">Désactivées</span></button></div>
       <div class="group-label rv">Application</div>
       <div class="card rv"><button class="row" id="rBtn"><span class="tile"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></span>
-        <span class="t">Réglages<br><small style="color:var(--muted);font-size:12px">Couleurs, motifs, prix, alertes, notifications…</small></span><span class="chev">›</span></button></div>
+        <span class="t">Réglages<br><small style="color:var(--muted);font-size:12px">Produits Shopify, modèles, stock, notifications…</small></span><b class="sbadge hidden" id="rBadge">Nouveau</b><span class="chev">›</span></button></div>
       <div class="group-label rv">Prêts du projet</div>
       <div class="card rv"><button class="row" id="prBtn"><span class="tile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M12 6.5v3M10.8 7.2h1.8a.8.8 0 0 1 0 1.6h-1.2a.8.8 0 0 0 0 1.6h1.8"/><path d="M3 18l3-3h4l3 1h3a1.5 1.5 0 0 1 0 3h-4M3 21h11l6-4"/></svg></span>
         <span class="t">Prêts<br><small id="prSub" style="color:var(--muted);font-size:12px">Argent pris du projet, à rembourser</small></span><span class="pill flat" id="prPill">0 DH</span></button></div>
@@ -1071,26 +1140,66 @@ html,body,button,a,input,select,textarea,label,.press{touch-action:manipulation}
   <div id="jList"></div>
 </div>
 
-<!-- ===== Réglages (sans toucher au code) ===== -->
-<div class="sheet ksheet" id="rsheet" role="dialog" aria-modal="true" aria-label="Réglages">
-  <div class="grabber"></div>
-  <div class="sheet-head"><button class="cancel" id="rCancel">Annuler</button><h3 style="font-size:15px;font-weight:600;text-align:center">Réglages</h3><button class="cancel" id="rSave2" style="text-align:right;color:var(--ink);font-weight:600">OK</button></div>
-  <p style="text-align:center;color:var(--muted);font-size:13px;margin:6px 0 0">Partagés entre Oussama et Othman. Chaque changement est noté dans le journal.</p>
-  <div class="rsec"><h4>Modèles de sacs</h4><div class="card" id="rModeles"></div>
-    <div class="card" style="margin-top:8px"><div class="rmod"><div class="hd">Nouveau modèle</div>
-      <input id="rModNom" placeholder="Nom (ex : Tote)" maxlength="18"><input id="rModPrix" inputmode="numeric" placeholder="Prix DH">
-      <input class="full" id="rModMots" placeholder="Mots du titre Shopify (ex : tote, cabas)" maxlength="120">
-      <button class="btn dark press full" id="rModAdd" style="height:40px">Ajouter le modèle</button></div></div></div>
-  <div class="rsec"><h4>Couleurs des sacs</h4><div class="card" id="rCouleurs"></div></div>
-  <div class="rsec"><h4>Motifs des entrées</h4><div class="card"><div class="rchips" id="rMotIn"></div><div class="radd"><input class="field" id="rMotInNew" placeholder="Nouveau motif" maxlength="30"><button data-addmot="in">Ajouter</button></div></div></div>
-  <div class="rsec"><h4>Motifs des sorties</h4><div class="card"><div class="rchips" id="rMotOut"></div><div class="radd"><input class="field" id="rMotOutNew" placeholder="Nouveau motif" maxlength="30"><button data-addmot="out">Ajouter</button></div></div></div>
-  <div class="rsec"><h4>Commandes et stock</h4><div class="card"><div class="rline"><div class="t">Prix d’un sac par défaut<small>Proposé pour une nouvelle commande (DH)</small></div><input class="num" id="rPrix" type="text" inputmode="numeric" data-min="1" data-max="100000"></div><div class="rline"><div class="t">Alerte stock bas<small>Prévenir quand il reste ce nombre de sacs ou moins</small></div><input class="num" id="rBas" type="text" inputmode="numeric" data-min="0" data-max="100"></div><div class="rline"><div class="t">Synchroniser le stock avec Shopify<small>Le disponible de l’app est envoyé à Shopify</small></div><label class="sw"><input type="checkbox" id="rShop"><span></span></label></div></div></div>
-  <div class="rsec"><h4>Virement SENDIT</h4><div class="card"><div class="rline"><div class="t">Demander si l’argent est arrivé</div><label class="sw"><input type="checkbox" id="rPay"><span></span></label></div>
-    <div class="rchips" id="rPayJours"></div><div class="rline"><div class="t">À partir de<small>Heure (0 à 23)</small></div><input class="num" id="rPayH" type="text" inputmode="numeric" data-min="0" data-max="23"></div><div class="rline"><div class="t">Redemander après<small>Minutes, si vous répondez « Non »</small></div><input class="num" id="rPayR" type="text" inputmode="numeric" data-min="15" data-max="720"></div></div></div>
-  <div class="rsec"><h4>Sécurité</h4><div class="card"><div class="rline"><div class="t">Face ID après<small>Minutes hors de l’application (0 = à chaque fois)</small></div><input class="num" id="rFid" type="text" inputmode="numeric" data-min="0" data-max="120"></div></div></div>
-  <div class="rsec"><h4>Notifications</h4><div class="card"><div class="rline"><div class="t">Opérations de l’autre<small>Entrées et sorties de caisse</small></div><label class="sw"><input type="checkbox" id="rNOps"><span></span></label></div><div class="rline"><div class="t">Stock bas</div><label class="sw"><input type="checkbox" id="rNStock"><span></span></label></div><div class="rline"><div class="t">Colis SENDIT<small>Livrés, annulés, refusés</small></div><label class="sw"><input type="checkbox" id="rNColis"><span></span></label></div><div class="rline"><div class="t">Commandes à envoyer<small>Le matin, envois programmés du jour</small></div><label class="sw"><input type="checkbox" id="rNEnvoi"><span></span></label></div><div class="rline"><div class="t">Clients à rappeler</div><label class="sw"><input type="checkbox" id="rNRappel"><span></span></label></div></div></div>
-  <div class="err" id="rErr"></div>
-  <button class="btn dark block press" id="rSave" style="margin-top:16px">Enregistrer</button>
+<!-- ===== Réglages (style iPhone : pages, enregistrement automatique) ===== -->
+<div class="sheet ksheet rset" id="rsheet" role="dialog" aria-modal="true" aria-labelledby="rTitle">
+  <div class="grabber" id="rGrab"></div>
+  <div class="sheet-head rhead"><button class="rback" id="rBack" aria-label="Retour"><i>‹</i><span>Réglages</span></button><h3 id="rTitle">Réglages</h3><button class="cancel" id="rCancel">OK</button></div>
+  <div class="rsaved" id="rSaved" aria-live="polite"></div>
+  <div class="rpages" id="rPages">
+    <div class="rpage cur" data-page="root" data-title="Réglages">
+      <div class="rhero"><img src="icon-192.png" alt=""><div><b>Guvae</b><span>Oussama · Othman — réglages partagés, enregistrés tout de suite</span></div></div>
+      <div class="card rconn" id="rConn"></div>
+      <h4 class="rgl">Boutique</h4>
+      <div class="card sgroup"><button class="srow" data-rgo="produits"><span class="sico" style="background:#34c759"><svg viewBox="0 0 24 24"><path d="M6 8h12l-1 12H7z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></span><span class="sl">Produits Shopify</span><span class="sv" id="rvProduits"></span><span class="chev">›</span></button><button class="srow" data-rgo="modeles"><span class="sico" style="background:#ff9500"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M8 8V5h8v3"/></svg></span><span class="sl">Modèles de sacs</span><span class="sv" id="rvModeles"></span><span class="chev">›</span></button><button class="srow" data-rgo="couleurs"><span class="sico" style="background:#ff2d55"><svg viewBox="0 0 24 24"><circle cx="9" cy="10" r="4"/><circle cx="15" cy="10" r="4"/><circle cx="12" cy="15" r="4"/></svg></span><span class="sl">Couleurs</span><span class="sv" id="rvCouleurs"></span><span class="chev">›</span></button></div>
+      <h4 class="rgl">Ventes</h4>
+      <div class="card sgroup"><button class="srow" data-rgo="stock"><span class="sico" style="background:#007aff"><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/></svg></span><span class="sl">Commandes et stock</span><span class="sv" id="rvStock"></span><span class="chev">›</span></button><button class="srow" data-rgo="virement"><span class="sico" style="background:#5856d6"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span><span class="sl">Virement SENDIT</span><span class="sv" id="rvVirement"></span><span class="chev">›</span></button><button class="srow" data-rgo="caisse"><span class="sico" style="background:#30b0c7"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg></span><span class="sl">Motifs de la caisse</span><span class="sv" id="rvCaisse"></span><span class="chev">›</span></button></div>
+      <h4 class="rgl">Application</h4>
+      <div class="card sgroup"><button class="srow" data-rgo="notif"><span class="sico" style="background:#ff3b30"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><span class="sl">Notifications</span><span class="sv" id="rvNotif"></span><span class="chev">›</span></button><button class="srow" data-rgo="secu"><span class="sico" style="background:#8e8e93"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg></span><span class="sl">Face ID</span><span class="sv" id="rvSecu"></span><span class="chev">›</span></button></div>
+      <p class="rfoot">Chaque changement est enregistré tout de suite et noté dans le journal.</p>
+    </div>
+    <div class="rpage" data-page="produits" data-title="Produits Shopify">
+      <div class="card"><div class="rline"><div class="t">Ajouter les nouveaux produits<small>Un produit créé dans Shopify arrive tout seul dans l’app (modèle, couleurs, stock) et dans la feuille « Produits »</small></div><label class="sw"><input type="checkbox" id="rImport"><span></span></label></div>
+        <div class="rline"><div class="t">Synchroniser le stock<small>Le disponible de l’app est envoyé à Shopify</small></div><label class="sw"><input type="checkbox" id="rShop"><span></span></label></div></div>
+      <div class="rsync"><span id="rCatInfo"></span><button class="press" id="rCatSync">Actualiser</button></div>
+      <div id="rCatList"></div>
+    </div>
+    <div class="rpage" data-page="modeles" data-title="Modèles de sacs">
+      <p class="rnote">Les nouveaux produits Shopify sont ajoutés ici automatiquement. Le prix est proposé pour une nouvelle commande.</p>
+      <div class="card" id="rModeles"></div>
+      <h4 class="rgl">Ajouter à la main</h4>
+      <div class="card"><div class="rmod">
+        <input id="rModNom" placeholder="Nom (ex : Tote)" maxlength="18"><input id="rModPrix" inputmode="numeric" placeholder="Prix DH">
+        <input class="full" id="rModMots" placeholder="Mots du titre Shopify (ex : tote, cabas)" maxlength="120">
+        <button class="btn dark press full" id="rModAdd" style="height:42px">Ajouter le modèle</button></div></div>
+    </div>
+    <div class="rpage" data-page="couleurs" data-title="Couleurs">
+      <p class="rnote">Touchez le rond pour changer la couleur affichée. Une couleur masquée disparaît quand elle n’a plus de sacs.</p>
+      <div class="card" id="rCouleurs"></div>
+    </div>
+    <div class="rpage" data-page="stock" data-title="Commandes et stock">
+      <div class="card"><div class="rline"><div class="t">Prix d’un sac par défaut<small>Proposé pour une nouvelle commande (DH)</small></div><input class="num" id="rPrix" type="text" inputmode="numeric" data-min="1" data-max="100000" data-vide="1" data-err="Prix : entre 1 et 100 000 DH (ou vide)"></div>
+        <div class="rline"><div class="t">Alerte stock bas<small>Prévenir quand il reste ce nombre de sacs ou moins</small></div><input class="num" id="rBas" type="text" inputmode="numeric" data-min="0" data-max="100" data-err="Alerte : entre 0 et 100 sacs"></div></div>
+    </div>
+    <div class="rpage" data-page="virement" data-title="Virement SENDIT">
+      <div class="card"><div class="rline"><div class="t">Demander si l’argent est arrivé<small>Les jours de virement, après l’heure choisie</small></div><label class="sw"><input type="checkbox" id="rPay"><span></span></label></div>
+        <div class="rchips" id="rPayJours"></div>
+        <div class="rline"><div class="t">À partir de<small>Heure (0 à 23)</small></div><input class="num" id="rPayH" type="text" inputmode="numeric" data-min="0" data-max="23" data-err="Heure : entre 0 et 23"></div>
+        <div class="rline"><div class="t">Redemander après<small>Minutes, si vous répondez « Pas encore »</small></div><input class="num" id="rPayR" type="text" inputmode="numeric" data-min="15" data-max="720" data-err="Redemander : entre 15 et 720 minutes"></div></div>
+    </div>
+    <div class="rpage" data-page="caisse" data-title="Motifs de la caisse">
+      <h4 class="rgl">Entrées</h4>
+      <div class="card"><div class="rchips" id="rMotIn"></div><div class="radd"><input class="field" id="rMotInNew" placeholder="Nouveau motif" maxlength="30"><button data-addmot="in">Ajouter</button></div></div>
+      <h4 class="rgl">Sorties</h4>
+      <div class="card"><div class="rchips" id="rMotOut"></div><div class="radd"><input class="field" id="rMotOutNew" placeholder="Nouveau motif" maxlength="30"><button data-addmot="out">Ajouter</button></div></div>
+    </div>
+    <div class="rpage" data-page="notif" data-title="Notifications">
+      <p class="rnote">Pour les deux téléphones. Pour activer les notifications sur ce téléphone : Compte → Notifications.</p>
+      <div class="card"><div class="rline"><div class="t">Opérations de l’autre<small>Entrées et sorties de caisse</small></div><label class="sw"><input type="checkbox" id="rNOps"><span></span></label></div><div class="rline"><div class="t">Stock bas et nouveaux produits</div><label class="sw"><input type="checkbox" id="rNStock"><span></span></label></div><div class="rline"><div class="t">Colis SENDIT<small>Livrés, annulés, refusés</small></div><label class="sw"><input type="checkbox" id="rNColis"><span></span></label></div><div class="rline"><div class="t">Commandes à envoyer<small>Le matin, envois programmés du jour</small></div><label class="sw"><input type="checkbox" id="rNEnvoi"><span></span></label></div><div class="rline"><div class="t">Clients à rappeler</div><label class="sw"><input type="checkbox" id="rNRappel"><span></span></label></div></div>
+    </div>
+    <div class="rpage" data-page="secu" data-title="Face ID">
+      <div class="card"><div class="rline"><div class="t">Redemander Face ID après<small>Minutes hors de l’application (0 = à chaque fois)</small></div><input class="num" id="rFid" type="text" inputmode="numeric" data-min="0" data-max="120" data-err="Face ID : entre 0 et 120 minutes"></div></div>
+    </div>
+  </div>
 </div>
 
 <!-- ===== Prêts du projet (séparés de la caisse) ===== -->
@@ -1279,6 +1388,7 @@ A.onAuthStateChanged(auth, user => {
   unsubX.push(F.onSnapshot(F.query(F.collection(fs, 'stockMoves'), F.orderBy('ts', 'desc')), snap => { moves = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderStock(); }, err => console.error('stock', err)));
   unsubX.push(F.onSnapshot(F.doc(fs, 'meta', 'sendit'), d => { senditMeta = d.exists() ? d.data() : null; renderStock(); }, () => {}));
   unsubX.push(F.onSnapshot(F.doc(fs, 'meta', 'shopify'), d => { shopifyMeta = d.exists() ? d.data() : null; renderStock(); }, () => {}));
+  unsubX.push(F.onSnapshot(F.doc(fs, 'meta', 'catalogue'), d => appliquerCatalogue(d.exists() ? d.data() : null), () => {}));
   unsubX.push(F.onSnapshot(F.collection(fs, 'couts'), snap => { couts = {}; snap.docs.forEach(x => { const v = x.data(); couts[x.id] = +v.prix; }); renderStock(); }, () => {}));
   unsubX.push(F.onSnapshot(F.doc(fs, 'meta', 'villes'), d => { try { villes = d.exists() ? JSON.parse(d.data().liste || '[]') : []; } catch { villes = []; } }, () => {}));
 });
@@ -1685,7 +1795,7 @@ async function openJournal() {
 const closeJournal = () => { $('jsheet').classList.remove('open'); $('scrim').classList.remove('open'); };
 
 // ---------- Réglages : stockés dans config/app, partagés entre les deux comptes ----------
-const CFG_DEF = { prixDefaut: 0, stockBas: 5, shopifySync: true, payActif: true, payJours: '2,5', payHeure: 13, payRedemande: 90, faceIdMin: 5,
+const CFG_DEF = { prixDefaut: 0, stockBas: 5, shopifySync: true, shopifyImport: true, payActif: true, payJours: '2,5', payHeure: 13, payRedemande: 90, faceIdMin: 5,
   notifOps: true, notifStock: true, notifColis: true, notifEnvoi: true, notifRappel: true, couleurs: '{}', motifsIn: '[]', motifsOut: '[]', modeles: '[]' };
 const jsonOu = (t, def) => { try { const v = JSON.parse(t); return v && typeof v === 'object' ? v : def; } catch { return def; } };
 let cfg = { ...CFG_DEF, couleurs: {}, motifsIn: [], motifsOut: [], modeles: [] }, cfgBrut = {};
@@ -1700,109 +1810,253 @@ function appliquerCfg(x) {
   renderStock(); renderOrders();
 }
 const JOURS = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
-let rTmp = null;   // copie en cours de modification
+// Réglages façon iPhone : une page d'accueil, des pages qui glissent, chaque changement enregistré tout de suite
+let rTmp = null, rAvant = null, rSauve = '', rTimer = 0, rStack = ['root'], catMeta = null, catListe = [];
+const depuis = ts => { const m = Math.round((Date.now() - ts) / 60e3); return m < 1 ? 'à l’instant' : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
+const R_NUM = { rPrix: 'prixDefaut', rBas: 'stockBas', rPayH: 'payHeure', rPayR: 'payRedemande', rFid: 'faceIdMin' };
+const R_SW = { rImport: 'shopifyImport', rShop: 'shopifySync', rPay: 'payActif', rNOps: 'notifOps', rNStock: 'notifStock', rNColis: 'notifColis', rNEnvoi: 'notifEnvoi', rNRappel: 'notifRappel' };
+const R_NOMS = { prixDefaut: 'prix par défaut', stockBas: 'stock bas', shopifySync: 'stock Shopify', shopifyImport: 'nouveaux produits Shopify', payActif: 'virement SENDIT', payJours: 'jours du virement', payHeure: 'heure du virement', payRedemande: 'redemander', faceIdMin: 'Face ID',
+  notifOps: 'notif. opérations', notifStock: 'notif. stock', notifColis: 'notif. colis', notifEnvoi: 'notif. envois', notifRappel: 'notif. rappels', couleurs: 'couleurs', modeles: 'modèles', motifsIn: 'motifs entrées', motifsOut: 'motifs sorties' };
+const catNouveau = x => x.cree && Date.now() - x.cree < 7 * 864e5;
+function rMsg(t, err = true) {
+  const el = $('rSaved'); el.textContent = t; el.className = 'rsaved on' + (err ? ' err' : '');
+  clearTimeout(rMsg.t); rMsg.t = setTimeout(() => el.classList.remove('on'), err ? 3400 : 1300);
+  if (err) haptic();
+}
 function rRender() {
   const noms = [...new Set(stockData().map(x => x.nom).concat(Object.keys(rTmp.couleurs).map(k => rTmp.couleurs[k].nom).filter(Boolean)))];
   $('rCouleurs').innerHTML = noms.length ? noms.map(n => { const k = keyOf(n), c = rTmp.couleurs[k] || {};
-    return `<div class="rline"><input type="color" data-hex="${esc(k)}" data-nom="${esc(n)}" value="${esc(c.hex || swatchOf(n))}" aria-label="Couleur ${esc(n)}"><div class="t">${esc(n)}<small>${c.cachee ? 'Masquée (n’apparaît plus quand elle est vide)' : 'Visible'}</small></div><label class="sw"><input type="checkbox" data-vis="${esc(k)}" data-nom="${esc(n)}" ${c.cachee ? '' : 'checked'}><span></span></label></div>`; }).join('')
-    : '<div class="rline"><div class="t"><small>Ajoutez une couleur depuis Commandes → Stock → « Nouvelle couleur ».</small></div></div>';
+    return `<div class="rline"><input type="color" data-hex="${esc(k)}" data-nom="${esc(n)}" value="${esc(c.hex || swatchOf(n))}" aria-label="Couleur ${esc(n)}"><div class="t">${esc(n)}<small>${c.cachee ? 'Masquée quand elle est vide' : 'Visible'}</small></div><label class="sw"><input type="checkbox" data-vis="${esc(k)}" data-nom="${esc(n)}" ${c.cachee ? '' : 'checked'} aria-label="Afficher ${esc(n)}"><span></span></label></div>`; }).join('')
+    : '<div class="rline"><div class="t"><small>Les couleurs arrivent avec le stock (Commandes → Stock) ou avec les produits Shopify.</small></div></div>';
   const nbArt = nom => stockData().filter(x => modeleOf(x.nom) === nom).length;
   const main = rTmp.modeles[0] || { nom: '' };
-  $('rModeles').innerHTML = `<div class="rmod"><div class="hd">Modèle principal <small>vos sacs actuels (appelés juste par la couleur)</small></div>
-      <input class="full" data-mnom="0" value="${esc(main.nom)}" placeholder="Nom du modèle actuel (ex : Classique)" maxlength="18"></div>`
+  $('rModeles').innerHTML = `<div class="rmod"><div class="hd">Modèle principal <small>vos sacs appelés juste par la couleur</small></div>
+      <input class="full" data-mnom="0" value="${esc(main.nom)}" placeholder="Nom du modèle actuel (ex : Classique)" maxlength="18" aria-label="Nom du modèle principal"></div>`
     + rTmp.modeles.slice(1).map((m, j) => { const i = j + 1, n = nbArt(m.nom);
-      return `<div class="rmod"><div class="hd">${esc(m.nom)} <small>${n ? n + ' couleur' + (n > 1 ? 's' : '') + ' en stock' : 'pas encore de stock'}</small>${n ? '' : `<button data-mdel="${i}">Supprimer</button>`}</div>
-      <input data-mprix="${i}" inputmode="numeric" placeholder="Prix DH" value="${m.prix ? esc(m.prix) : ''}" aria-label="Prix ${esc(m.nom)}" style="grid-column:2;grid-row:2">
-      <input data-mmots="${i}" placeholder="Mots du titre Shopify" value="${esc(m.mots || '')}" aria-label="Mots Shopify ${esc(m.nom)}" style="grid-column:1;grid-row:2"></div>`; }).join('');
-  const chips = (l, t) => l.map((m, i) => `<button class="x" data-delmot="${t}" data-i="${i}">${esc(m)} <i>×</i></button>`).join('') || '<span style="color:var(--muted);font-size:13px">Aucun motif ajouté</span>';
+      return `<div class="rmod"><div class="hd">${esc(m.nom)}${m.pid ? '<em class="shop">Shopify</em>' : ''} <small>${n ? n + ' couleur' + (n > 1 ? 's' : '') : 'pas encore de stock'}</small>${n ? '' : `<button data-mdel="${i}">Supprimer</button>`}</div>
+      <input data-mmots="${i}" placeholder="Mots du titre Shopify" value="${esc(m.mots || '')}" aria-label="Mots Shopify ${esc(m.nom)}">
+      <input data-mprix="${i}" inputmode="numeric" placeholder="Prix DH" value="${m.prix ? esc(m.prix) : ''}" aria-label="Prix ${esc(m.nom)}"></div>`; }).join('');
+  const chips = (l, t) => l.map((m, i) => `<button class="x" data-delmot="${t}" data-i="${i}" aria-label="Retirer ${esc(m)}">${esc(m)} <i>×</i></button>`).join('');
   $('rMotIn').innerHTML = '<button class="on">SENDIT</button>' + chips(rTmp.motifsIn, 'in') + '<button class="on">Autre</button>';
   $('rMotOut').innerHTML = '<button class="on">ADS</button><button class="on">Marchandise</button>' + chips(rTmp.motifsOut, 'out') + '<button class="on">Autre</button>';
   const jours = String(rTmp.payJours).split(',').filter(Boolean).map(Number);
-  $('rPayJours').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(j => `<button data-jour="${j}" class="${jours.includes(j) ? 'on' : ''}">${JOURS[j]}</button>`).join('');
+  $('rPayJours').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(j => `<button data-jour="${j}" class="${jours.includes(j) ? 'on' : ''}" aria-pressed="${jours.includes(j)}">${JOURS[j]}</button>`).join('');
+  $('rPayJours').classList.toggle('off', !rTmp.payActif);
+  rRenderRoot(noms.length); rRenderCat();
+}
+function rRenderRoot(nbCouleurs) {
+  const v = (id, t) => { $(id).innerHTML = t; };
+  const nouveaux = catListe.filter(catNouveau).length;
+  v('rvProduits', (nouveaux ? `<b class="sbadge">${nouveaux}</b>` : '') + (catListe.length ? catListe.length : ''));
+  v('rvModeles', String(Math.max(rTmp.modeles.length, 1)));
+  v('rvCouleurs', String(nbCouleurs ?? ''));
+  v('rvStock', `Alerte à ${esc(rTmp.stockBas)}`);
+  const jours = String(rTmp.payJours).split(',').filter(Boolean).map(Number);
+  v('rvVirement', rTmp.payActif ? [1, 2, 3, 4, 5, 6, 0].filter(j => jours.includes(j)).map(j => JOURS[j]).join(', ') || '—' : 'Non');
+  const nm = rTmp.motifsIn.length + rTmp.motifsOut.length; v('rvCaisse', nm ? `${nm} ajouté${nm > 1 ? 's' : ''}` : '');
+  const nn = ['notifOps', 'notifStock', 'notifColis', 'notifEnvoi', 'notifRappel'].filter(k => rTmp[k]).length; v('rvNotif', nn === 5 ? 'Toutes' : nn ? `${nn} sur 5` : 'Aucune');
+  v('rvSecu', Number(rTmp.faceIdMin) === 0 ? 'À chaque fois' : `${esc(rTmp.faceIdMin)} min`);
+  const sh = shopifyMeta, sd = senditMeta, ct = catMeta;
+  const ligne = (etat, nom, txt) => `<div class="cline"><i class="${etat}"></i><b>${nom}</b><span>${esc(txt)}</span></div>`;
+  $('rConn').innerHTML =
+    ligne(sh && sh.erreur || ct && ct.erreur ? 'ko' : sh || ct ? 'ok' : 'off', 'Shopify', sh && sh.erreur ? sh.erreur : ct && ct.erreur ? ct.erreur : ct && ct.ts ? `${catListe.length} produits · ${depuis(ct.ts)}` : sh && sh.derniereSynchro ? `Stock synchronisé ${depuis(sh.derniereSynchro)}` : 'Pas connecté')
+    + ligne(sd && sd.derniereSynchro ? 'ok' : 'off', 'SENDIT', sd && sd.derniereSynchro ? `${sd.colis || 0} colis · ${depuis(sd.derniereSynchro)}` : 'Pas connecté')
+    + ligne(SYNC_URL ? 'ok' : 'off', 'Google Sheet', SYNC_URL ? 'Commandes et Produits' : 'Pas connecté');
+}
+function rRenderCat() {
+  if (!$('rCatList')) return;
+  $('rCatInfo').textContent = catMeta && catMeta.erreur ? 'Erreur : ' + catMeta.erreur : catMeta && catMeta.ts ? `Mis à jour ${depuis(catMeta.ts)}` : 'Première lecture dans quelques minutes';
+  $('rCatInfo').classList.toggle('ko', !!(catMeta && catMeta.erreur));
+  const st = { DRAFT: 'Brouillon', ARCHIVED: 'Archivé' };
+  $('rCatList').innerHTML = catListe.length ? catListe.slice().sort((a, b) => (b.cree || 0) - (a.cree || 0)).map(x => {
+    const prix = [...new Set(x.couleurs.map(c => c.prix).filter(Boolean))].sort((a, b) => a - b);
+    return `<div class="card pcat${x.statut === 'ARCHIVED' ? ' arch' : ''}"><div class="ph">${x.image ? `<img src="${esc(x.image + (x.image.includes('?') ? '&' : '?') + 'width=120')}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'noimg'}))">` : '<span class="noimg"></span>'}
+      <div class="pt"><b>${esc(x.titre)}</b><span>${esc(nomModele(x.modele))}${prix.length ? ' · ' + prix.map(fmt).join('–') + ' DH' : ''}${st[x.statut] ? ' · ' + st[x.statut] : ''}</span></div>${catNouveau(x) ? '<em>Nouveau</em>' : ''}</div>
+      <div class="pcols">${x.couleurs.map(c => `<span class="${c.app ? '' : 'pas'}" title="${c.app ? 'Dans l’app' : 'Pas encore dans l’app'}"><i style="background:${swatchOf(c.article)}"></i>${esc(c.nom)}<small>${c.qte}</small></span>`).join('')}</div></div>`; }).join('')
+    : EMPTY('Aucun produit pour l’instant', catMeta ? 'Les produits Shopify apparaîtront ici.' : 'Touchez « Actualiser » pour lire Shopify maintenant.');
+}
+function appliquerCatalogue(d) {
+  catMeta = d || null;
+  try { catListe = d && d.liste ? JSON.parse(d.liste) : []; } catch { catListe = []; }
+  const vu = Number(localStorage.getItem('catVu') || 0);
+  $('rBadge').classList.toggle('hidden', !(catMeta && catMeta.ajoutsTs > vu));
+  if (rTmp) { rRenderRoot(); rRenderCat(); }
+}
+const rPage = n => document.querySelector(`.rpage[data-page="${n}"]`);
+function rHead() {
+  const cur = rPage(rStack[rStack.length - 1]), prev = rStack.length > 1 ? rPage(rStack[rStack.length - 2]) : null;
+  $('rTitle').textContent = cur.dataset.title;
+  $('rBack').querySelector('span').textContent = prev ? (prev.dataset.page === 'root' ? 'Réglages' : prev.dataset.title) : '';
+  $('rsheet').classList.toggle('sub', !!prev);
+}
+function rGo(n) {
+  const cur = rPage(rStack[rStack.length - 1]), nxt = rPage(n); if (!nxt || cur === nxt) return;
+  rStack.push(n); nxt.scrollTop = 0;
+  nxt.classList.remove('left'); nxt.classList.add('cur'); cur.classList.remove('cur'); cur.classList.add('left');
+  rHead();
+  if (n === 'produits') { localStorage.setItem('catVu', String(Date.now())); $('rBadge').classList.add('hidden'); }
+}
+function rRetour() {
+  if (rStack.length < 2) return;
+  const cur = rPage(rStack.pop()), prev = rPage(rStack[rStack.length - 1]);
+  cur.classList.remove('cur', 'left'); prev.classList.remove('left'); prev.classList.add('cur');
+  document.activeElement && document.activeElement.blur && document.activeElement.blur();
+  rHead(); rRenderRoot(); 
 }
 function openReglages() {
   const c = { ...CFG_DEF, ...cfgBrut };
   rTmp = { ...c, couleurs: jsonOu(c.couleurs, {}), motifsIn: jsonOu(c.motifsIn, []), motifsOut: jsonOu(c.motifsOut, []), modeles: jsonOu(c.modeles, []).map(m => ({ ...m })) };
+  rAvant = rDoc(); rSauve = JSON.stringify(rAvant);
   $('rPrix').value = c.prixDefaut ? String(c.prixDefaut) : ''; $('rPrix').placeholder = String((orders.find(x => x.prix > 0) || {}).prix || 299);
-  $('rBas').value = c.stockBas; $('rPayH').value = c.payHeure; $('rPayR').value = c.payRedemande; $('rFid').value = c.faceIdMin;
-  $('rShop').checked = !!c.shopifySync; $('rPay').checked = !!c.payActif;
-  [['rNOps', 'notifOps'], ['rNStock', 'notifStock'], ['rNColis', 'notifColis'], ['rNEnvoi', 'notifEnvoi'], ['rNRappel', 'notifRappel']].forEach(([id, k]) => $(id).checked = !!c[k]);
-  $('rErr').textContent = ''; rRender();
-  $('scrim').classList.add('open'); $('rsheet').classList.add('open'); $('rsheet').scrollTop = 0;
+  Object.keys(R_NUM).forEach(id => { if (id !== 'rPrix') $(id).value = c[R_NUM[id]]; $(id).classList.remove('bad'); });
+  Object.keys(R_SW).forEach(id => $(id).checked = !!c[R_SW[id]]);
+  // toujours repartir de la page d'accueil
+  rStack = ['root']; document.querySelectorAll('.rpage').forEach(p => p.classList.remove('cur', 'left')); rPage('root').classList.add('cur'); rHead();
+  $('rSaved').className = 'rsaved'; rRender();
+  $('rsheet').style.transform = ''; $('scrim').classList.add('open'); $('rsheet').classList.add('open'); rPage('root').scrollTop = 0;
 }
-const closeReglages = () => { $('rsheet').classList.remove('open'); $('scrim').classList.remove('open'); };
+// document enregistré (mêmes champs que les règles Firestore)
+function rDoc() {
+  const t = rTmp;
+  return { prixDefaut: Number(t.prixDefaut) || 0, stockBas: Number(t.stockBas), shopifySync: !!t.shopifySync, shopifyImport: t.shopifyImport !== false, payActif: !!t.payActif, payJours: String(t.payJours), payHeure: Number(t.payHeure), payRedemande: Number(t.payRedemande), faceIdMin: Number(t.faceIdMin),
+    notifOps: !!t.notifOps, notifStock: !!t.notifStock, notifColis: !!t.notifColis, notifEnvoi: !!t.notifEnvoi, notifRappel: !!t.notifRappel,
+    couleurs: JSON.stringify(t.couleurs), motifsIn: JSON.stringify(t.motifsIn), motifsOut: JSON.stringify(t.motifsOut),
+    modeles: JSON.stringify(t.modeles.map(m => { const x = { nom: String(m.nom || '').trim(), prix: Number(m.prix) || 0, mots: String(m.mots || '').trim() }; if (m.pid) x.pid = String(m.pid); return x; }).filter((m, i, l) => !(l.length === 1 && !m.nom))) };
+}
+// vérifie les champs ; renvoie le message d'erreur (ou '')
+function rVerifier() {
+  for (const id of Object.keys(R_NUM)) {
+    const el = $(id), v = el.value === '' ? NaN : Number(el.value), ok = (el.dataset.vide && el.value === '') || (v >= +el.dataset.min && v <= +el.dataset.max);
+    el.classList.toggle('bad', !ok);
+    if (!ok) return el.dataset.err;
+  }
+  if (rTmp.payActif && !rTmp.payJours) return 'Choisissez au moins un jour de virement';
+  if (rTmp.modeles.length > 1 && !(rTmp.modeles[0] && String(rTmp.modeles[0].nom).trim())) return 'Écrivez le nom du modèle principal';
+  return '';
+}
+function rChange() { clearTimeout(rTimer); rTimer = setTimeout(rEnregistrer, 650); rRenderRoot(); }
+async function rEnregistrer() {
+  clearTimeout(rTimer);
+  if (!rTmp) return;
+  const err = rVerifier(); if (err) { rMsg(err); return false; }
+  const x = rDoc(), j = JSON.stringify(x);
+  if (j === rSauve) return true;
+  try {
+    await F.setDoc(F.doc(fs, 'config', 'app'), { ...x, ts: Date.now(), user: nameOf(me), uid: me.uid });
+    rSauve = j; rMsg('Enregistré', false); return true;
+  } catch (e) { console.error(e); rMsg(e.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Pas enregistré — vérifiez la connexion'); return false; }
+}
+async function closeReglages() {
+  if (!rTmp) return;
+  const ok = await rEnregistrer();
+  if (ok === false && !confirm('Un réglage n’est pas valide et ne sera pas enregistré. Fermer quand même ?')) return;
+  const apres = JSON.parse(rSauve), chg = Object.keys(R_NOMS).filter(k => String(rAvant[k]) !== String(apres[k])).map(k => R_NOMS[k]);
+  if (chg.length) journal('Réglages modifiés', chg.join(', ').slice(0, 300));
+  rTmp = null;
+  $('rsheet').style.transform = ''; $('rsheet').classList.remove('open', 'sub'); $('scrim').classList.remove('open');
+}
 $('rBtn').onclick = () => { haptic(); openReglages(); };
-$('rCancel').onclick = closeReglages;
+$('rCancel').onclick = () => closeReglages();
+$('rBack').onclick = () => { haptic(); rRetour(); };
 $('rsheet').addEventListener('input', e => {
-  const t = e.target;
-  if (t.dataset.hex) { const k = t.dataset.hex; rTmp.couleurs[k] = { ...(rTmp.couleurs[k] || {}), nom: t.dataset.nom, hex: t.value }; }
-  if (t.classList.contains('num')) t.value = t.value.replace(/[^\d]/g, '').slice(0, 6);
-  if (t.dataset.mnom === '0') { const v = t.value.replace(/·/g, '').slice(0, 18); if (rTmp.modeles[0]) rTmp.modeles[0].nom = v; else rTmp.modeles = [{ nom: v }]; }
-  if (t.dataset.mprix) { t.value = t.value.replace(/[^\d]/g, '').slice(0, 6); rTmp.modeles[+t.dataset.mprix].prix = t.value ? Number(t.value) : 0; }
-  if (t.dataset.mmots) rTmp.modeles[+t.dataset.mmots].mots = t.value.slice(0, 120);
+  const t = e.target; if (!rTmp) return;
+  if (t.dataset.hex) { const k = t.dataset.hex; rTmp.couleurs[k] = { ...(rTmp.couleurs[k] || {}), nom: t.dataset.nom, hex: t.value }; rChange(); }
+  if (R_NUM[t.id]) { t.value = t.value.replace(/[^\d]/g, '').slice(0, 6); rTmp[R_NUM[t.id]] = t.value === '' ? (t.id === 'rPrix' ? 0 : '') : Number(t.value); rChange(); }
+  if (t.dataset.mnom === '0') { const v = t.value.replace(/·/g, '').slice(0, 18); if (rTmp.modeles[0]) rTmp.modeles[0].nom = v; else rTmp.modeles = [{ nom: v }]; rChange(); }
+  if (t.dataset.mprix) { t.value = t.value.replace(/[^\d]/g, '').slice(0, 6); rTmp.modeles[+t.dataset.mprix].prix = t.value ? Number(t.value) : 0; rChange(); }
+  if (t.dataset.mmots) { rTmp.modeles[+t.dataset.mmots].mots = t.value.slice(0, 120); rChange(); }
 });
 $('rsheet').addEventListener('change', e => {
-  const t = e.target;
-  if (t.dataset.vis) { const k = t.dataset.vis; rTmp.couleurs[k] = { ...(rTmp.couleurs[k] || {}), nom: t.dataset.nom, cachee: !t.checked }; haptic(); rRender(); }
+  const t = e.target; if (!rTmp) return;
+  if (t.dataset.vis) { const k = t.dataset.vis; rTmp.couleurs[k] = { ...(rTmp.couleurs[k] || {}), nom: t.dataset.nom, cachee: !t.checked }; haptic(); rRender(); rChange(); }
+  if (R_SW[t.id]) { rTmp[R_SW[t.id]] = t.checked; haptic(); if (t.id === 'rPay') rRender(); rChange(); }
 });
 $('rsheet').addEventListener('click', e => {
+  if (!rTmp) return;
+  const go = e.target.closest('[data-rgo]');
+  if (go) { haptic(); rGo(go.dataset.rgo); return; }
   const j = e.target.closest('[data-jour]');
   if (j) { haptic(); const l = String(rTmp.payJours).split(',').filter(Boolean).map(Number), n = +j.dataset.jour;
-    rTmp.payJours = (l.includes(n) ? l.filter(x => x !== n) : l.concat(n)).sort().join(','); rRender(); return; }
+    rTmp.payJours = (l.includes(n) ? l.filter(x => x !== n) : l.concat(n)).sort().join(','); rRender(); rChange(); return; }
   const md = e.target.closest('[data-mdel]');
-  if (md) { haptic(); rTmp.modeles = rTmp.modeles.filter((_, i) => i !== +md.dataset.mdel); rRender(); return; }
+  if (md) { haptic(); rTmp.modeles = rTmp.modeles.filter((_, i) => i !== +md.dataset.mdel); rRender(); rChange(); return; }
   if (e.target.closest('#rModAdd')) {
     const nom = cap($('rModNom').value.replace(/·/g, '').trim().replace(/\s+/g, ' ').slice(0, 18)), prix = Number($('rModPrix').value.replace(/[^\d]/g, '')) || 0;
-    if (!nom) { $('rErr').textContent = 'Écrivez le nom du nouveau modèle.'; return $('rModNom').focus(); }
-    if (!(rTmp.modeles[0] && rTmp.modeles[0].nom)) { $('rErr').textContent = 'Écrivez d’abord le nom du modèle principal (vos sacs actuels).'; return; }
-    if (rTmp.modeles.some(m => keyOf(m.nom) === keyOf(nom))) { $('rErr').textContent = 'Ce modèle existe déjà.'; return; }
-    if (rTmp.modeles.length >= 12) { $('rErr').textContent = '12 modèles au maximum.'; return; }
+    if (!nom) { rMsg('Écrivez le nom du nouveau modèle'); return $('rModNom').focus(); }
+    if (!(rTmp.modeles[0] && rTmp.modeles[0].nom)) { rMsg('Écrivez d’abord le nom du modèle principal'); return; }
+    if (rTmp.modeles.some(m => keyOf(m.nom) === keyOf(nom))) { rMsg('Ce modèle existe déjà'); return; }
+    if (rTmp.modeles.length >= 12) { rMsg('12 modèles au maximum'); return; }
     haptic(); rTmp.modeles = rTmp.modeles.concat({ nom, prix, mots: $('rModMots').value.trim().slice(0, 120) });
-    $('rModNom').value = ''; $('rModPrix').value = ''; $('rModMots').value = ''; $('rErr').textContent = ''; rRender(); return;
+    $('rModNom').value = ''; $('rModPrix').value = ''; $('rModMots').value = ''; document.activeElement.blur(); rRender(); rChange(); return;
   }
   const dm = e.target.closest('[data-delmot]');
-  if (dm) { haptic(); const k = dm.dataset.delmot === 'in' ? 'motifsIn' : 'motifsOut'; rTmp[k] = rTmp[k].filter((_, i) => i !== +dm.dataset.i); rRender(); return; }
+  if (dm) { haptic(); const k = dm.dataset.delmot === 'in' ? 'motifsIn' : 'motifsOut'; rTmp[k] = rTmp[k].filter((_, i) => i !== +dm.dataset.i); rRender(); rChange(); return; }
   const am = e.target.closest('[data-addmot]');
   if (am) {
     const inp = $(am.dataset.addmot === 'in' ? 'rMotInNew' : 'rMotOutNew'), k = am.dataset.addmot === 'in' ? 'motifsIn' : 'motifsOut';
     const v = inp.value.trim().replace(/\s+/g, ' ').slice(0, 30), deja = ['sendit', 'autre', 'ads', 'marchandise'].concat(rTmp[k].map(x => x.toLowerCase()));
     if (!v) return inp.focus();
-    if (deja.includes(v.toLowerCase())) { $('rErr').textContent = 'Ce motif existe déjà.'; return; }
-    if (rTmp[k].length >= 8) { $('rErr').textContent = '8 motifs ajoutés au maximum.'; return; }
-    haptic(); rTmp[k] = rTmp[k].concat(v); inp.value = ''; $('rErr').textContent = ''; rRender();
+    if (deja.includes(v.toLowerCase())) { rMsg('Ce motif existe déjà'); return; }
+    if (rTmp[k].length >= 8) { rMsg('8 motifs ajoutés au maximum'); return; }
+    haptic(); rTmp[k] = rTmp[k].concat(v); inp.value = ''; rRender(); rChange();
   }
 });
-async function saveReglages() {
-  const fail = m => { haptic(); shake($('rSave')); $('rErr').textContent = m; };
-  const lire = id => { const el = $(id), v = el.value === '' ? NaN : Number(el.value), mn = +el.dataset.min, mx = +el.dataset.max; return v >= mn && v <= mx ? v : null; };
-  const prix = $('rPrix').value === '' ? 0 : lire('rPrix');
-  if (prix === null) return fail('Prix par défaut : entre 1 et 100 000 DH (ou vide).');
-  const bas = lire('rBas'); if (bas === null) return fail('Alerte stock bas : entre 0 et 100 sacs.');
-  const h = lire('rPayH'); if (h === null) return fail('Heure du virement : entre 0 et 23.');
-  const rr = lire('rPayR'); if (rr === null) return fail('Redemander après : entre 15 et 720 minutes.');
-  const fid = lire('rFid'); if (fid === null) return fail('Face ID : entre 0 et 120 minutes.');
-  if ($('rPay').checked && !rTmp.payJours) return fail('Choisissez au moins un jour pour le virement SENDIT.');
-  rTmp.modeles = rTmp.modeles.map(m => ({ nom: String(m.nom || '').trim(), prix: Number(m.prix) || 0, mots: String(m.mots || '').trim() }));
-  if (rTmp.modeles.length === 1 && !rTmp.modeles[0].nom) rTmp.modeles = [];
-  if (rTmp.modeles.length > 1 && !rTmp.modeles[0].nom) return fail('Écrivez le nom du modèle principal.');
-  if (anti2($('rSave'))) return;
-  const x = { prixDefaut: prix, stockBas: bas, shopifySync: $('rShop').checked, payActif: $('rPay').checked, payJours: String(rTmp.payJours), payHeure: h, payRedemande: rr, faceIdMin: fid,
-    notifOps: $('rNOps').checked, notifStock: $('rNStock').checked, notifColis: $('rNColis').checked, notifEnvoi: $('rNEnvoi').checked, notifRappel: $('rNRappel').checked,
-    couleurs: JSON.stringify(rTmp.couleurs), motifsIn: JSON.stringify(rTmp.motifsIn), motifsOut: JSON.stringify(rTmp.motifsOut), modeles: JSON.stringify(rTmp.modeles),
-    ts: Date.now(), user: nameOf(me), uid: me.uid };
-  // journal : ce qui a changé
-  const avant = { ...CFG_DEF, ...cfgBrut }, noms = { prixDefaut: 'prix par défaut', stockBas: 'stock bas', shopifySync: 'Shopify', payActif: 'virement SENDIT', payJours: 'jours du virement', payHeure: 'heure du virement', payRedemande: 'redemander', faceIdMin: 'Face ID',
-    notifOps: 'notif. opérations', notifStock: 'notif. stock', notifColis: 'notif. colis', notifEnvoi: 'notif. envois', notifRappel: 'notif. rappels', couleurs: 'couleurs', modeles: 'modèles', motifsIn: 'motifs entrées', motifsOut: 'motifs sorties' };
-  const chg = Object.keys(noms).filter(k => String(avant[k]) !== String(x[k])).map(k => noms[k]);
-  if (!chg.length) { closeReglages(); return; }
-  const rb = ringBtn($('rSave'));
+$('rCatSync').onclick = async () => {
+  const b = $('rCatSync'); if (b.disabled) return;
+  haptic(); b.disabled = true; b.classList.add('busy'); b.textContent = 'Lecture…';
   try {
-    await F.setDoc(F.doc(fs, 'config', 'app'), x);
-    await rb.ok(); journal('Réglages modifiés', chg.join(', ').slice(0, 300)); toast('Réglages enregistrés'); closeReglages();
-  } catch (err) { console.error(err); rb.fail(); fail(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur d’enregistrement'); }
-}
-$('rSave').onclick = saveReglages;
-$('rSave2').onclick = saveReglages;
+    const r = await callScriptJson({ action: 'catalogue' });
+    if (!r || !r.ok) rMsg(r && r.erreur ? String(r.erreur).slice(0, 90) : 'Shopify ne répond pas');
+    else if (r.ajouts && r.ajouts.length) { rMsg(`${r.ajouts.length} ajout${r.ajouts.length > 1 ? 's' : ''} depuis Shopify`, false); sonConfirme(); }
+    else rMsg('Tout est à jour', false);
+  } catch (e) { console.error(e); rMsg('Pas de connexion'); }
+  b.disabled = false; b.classList.remove('busy'); b.textContent = 'Actualiser';
+};
+// Gestes : glisser depuis le bord gauche = retour ; tirer la poignée vers le bas = fermer (suit le doigt, garde l'élan)
+(() => {
+  const proj = v => v * 0.998 / (1 - 0.998) / 1000;   // distance où l'élan s'arrêterait (px), v en px/s
+  const vitesse = h => { const a = h[0], b = h[h.length - 1]; return h.length > 1 && b.t > a.t ? (b.v - a.v) / (b.t - a.t) * 1000 : 0; };
+  let g = null;
+  const pages = $('rPages'), sheet = $('rsheet');
+  pages.addEventListener('pointerdown', e => {
+    if (rStack.length < 2 || e.pointerType === 'mouse') return;
+    const x0 = sheet.getBoundingClientRect().left; if (e.clientX - x0 > 26) return;
+    const cur = rPage(rStack[rStack.length - 1]), prev = rPage(rStack[rStack.length - 2]);
+    g = { type: 'back', id: e.pointerId, x: e.clientX, w: pages.clientWidth, cur, prev, h: [{ t: e.timeStamp, v: 0 }] };
+    pages.setPointerCapture(e.pointerId); cur.classList.add('drag'); prev.classList.add('drag');
+  });
+  const tete = e => {
+    if (innerWidth >= 700 || e.target.closest('button')) return;
+    g = { type: 'down', id: e.pointerId, y: e.clientY, hgt: sheet.clientHeight, h: [{ t: e.timeStamp, v: 0 }] };
+    e.currentTarget.setPointerCapture(e.pointerId); sheet.style.transition = 'none';
+  };
+  $('rGrab').addEventListener('pointerdown', tete); sheet.querySelector('.rhead').addEventListener('pointerdown', tete);
+  const bouge = e => {
+    if (!g || e.pointerId !== g.id) return;
+    if (g.type === 'back') {
+      const dx = Math.max(0, e.clientX - g.x);
+      g.cur.style.transform = `translateX(${dx}px)`; g.prev.style.transform = `translateX(${-28 + dx / g.w * 28}%)`;
+      g.h.push({ t: e.timeStamp, v: dx });
+    } else {
+      let dy = e.clientY - g.y; if (dy < 0) dy = -Math.sqrt(-dy) * 2;   // vers le haut : résiste (élastique)
+      sheet.style.transform = `translateY(${dy}px)`; g.h.push({ t: e.timeStamp, v: dy });
+    }
+    g.h = g.h.filter(p => e.timeStamp - p.t < 100);
+  };
+  const lache = e => {
+    if (!g || e.pointerId !== g.id) return;
+    const v = vitesse(g.h), d = g.h.length ? g.h[g.h.length - 1].v : 0, fin = d + proj(v);
+    if (g.type === 'back') {
+      g.cur.classList.remove('drag'); g.prev.classList.remove('drag'); g.cur.style.transform = ''; g.prev.style.transform = '';
+      if (fin > g.w / 2) { haptic(); rRetour(); }
+    } else {
+      sheet.style.transition = '';
+      if (fin > g.hgt * 0.35 && d > 0) { haptic(); closeReglages(); } else sheet.style.transform = '';
+    }
+    g = null;
+  };
+  [pages, $('rGrab'), sheet.querySelector('.rhead')].forEach(el => { el.addEventListener('pointermove', bouge); el.addEventListener('pointerup', lache); el.addEventListener('pointercancel', lache); });
+})();
 
 // ---------- prêts du projet : séparés de la caisse (le solde ne bouge pas) ----------
 const PERS = ['Oussama', 'Othman'];
@@ -2765,7 +3019,7 @@ document.addEventListener('keydown', e => {
   const top = ['psheet', 'rsheet', 'pfsheet', 'prsheet', 'tsheet', 'csheet', 'ksheet', 'esheet', 'jsheet', 'ssheet', 'sheet', 'osheet'].find(id => $(id).classList.contains('open'));
   if (top) { e.preventDefault(); $(top).querySelector('.sheet-head .cancel')?.click(); }
 });
-$('scrim').onclick = () => { if ($('psheet').classList.contains('open')) { snoozePay(); return; } closeSheet(); closeOrder(); $('ssheet').classList.remove('open'); $('csheet').classList.remove('open'); $('ksheet').classList.remove('open'); $('esheet').classList.remove('open'); $('jsheet').classList.remove('open'); $('tsheet').classList.remove('open'); $('prsheet').classList.remove('open'); $('pfsheet').classList.remove('open'); $('rsheet').classList.remove('open'); }; $('cancel').onclick = closeSheet;
+$('scrim').onclick = () => { if ($('psheet').classList.contains('open')) { snoozePay(); return; } closeSheet(); closeOrder(); $('ssheet').classList.remove('open'); $('csheet').classList.remove('open'); $('ksheet').classList.remove('open'); $('esheet').classList.remove('open'); $('jsheet').classList.remove('open'); $('tsheet').classList.remove('open'); $('prsheet').classList.remove('open'); $('pfsheet').classList.remove('open'); if ($('rsheet').classList.contains('open')) closeReglages(); }; $('cancel').onclick = closeSheet;
 
 function pickMotif(m, focus = true) {
   motifSel = m;
@@ -3057,7 +3311,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v76';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v77';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();

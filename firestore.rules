@@ -90,7 +90,7 @@ service cloud.firestore {
     match /config/{id} {
       allow read: if autorise();
       allow create, update: if autorise() && id == 'app'
-        && request.resource.data.keys().hasOnly(['prixDefaut', 'stockBas', 'shopifySync', 'payActif', 'payJours', 'payHeure', 'payRedemande', 'faceIdMin',
+        && request.resource.data.keys().hasOnly(['prixDefaut', 'stockBas', 'shopifySync', 'shopifyImport', 'payActif', 'payJours', 'payHeure', 'payRedemande', 'faceIdMin',
              'notifOps', 'notifStock', 'notifColis', 'notifEnvoi', 'notifRappel', 'couleurs', 'motifsIn', 'motifsOut', 'modeles', 'ts', 'user', 'uid'])
         && request.resource.data.prixDefaut is number && request.resource.data.prixDefaut >= 0 && request.resource.data.prixDefaut <= 100000
         && request.resource.data.stockBas is int && request.resource.data.stockBas >= 0 && request.resource.data.stockBas <= 100
@@ -100,7 +100,8 @@ service cloud.firestore {
         && request.resource.data.couleurs is string && request.resource.data.couleurs.size() <= 5000
         && request.resource.data.motifsIn is string && request.resource.data.motifsIn.size() <= 400
         && request.resource.data.motifsOut is string && request.resource.data.motifsOut.size() <= 400
-        && (!('modeles' in request.resource.data) || (request.resource.data.modeles is string && request.resource.data.modeles.size() <= 3000))
+        && (!('modeles' in request.resource.data) || (request.resource.data.modeles is string && request.resource.data.modeles.size() <= 4000))
+        && (!('shopifyImport' in request.resource.data) || request.resource.data.shopifyImport is bool)
         && request.resource.data.uid == request.auth.uid;
     }
     // Prix d'achat moyen d'un sac, par couleur
