@@ -354,10 +354,10 @@ const CAT_DELAI = 10 * 60e3;
 const numId_ = gid => String(gid || '').split('/').pop();
 function lireCatalogueShopify_() {
   const q = PropertiesService.getScriptProperties().getProperty('SHOPIFY_PRODUITS') || null;
-  const corps = complet => `query Catalogue($q: String) { products(first: 100, query: $q, sortKey: CREATED_AT) { nodes {
+  const corps = complet => `query Catalogue($q: String) { products(first: 50, query: $q, sortKey: CREATED_AT) { nodes {
       id title status createdAt ${complet ? 'featuredMedia { preview { image { url } } } options { name optionValues { name swatch { color } } }' : ''}
-      variants(first: 50) { nodes { id price selectedOptions { name value } ${complet ? 'media(first: 1) { nodes { preview { image { url } } } }' : ''}
-        inventoryItem { tracked inventoryLevels(first: 5) { nodes { location { id isActive } quantities(names: ["available"]) { name quantity } } } } } } } } }`;
+      variants(first: 30) { nodes { id price selectedOptions { name value } ${complet ? 'media(first: 1) { nodes { preview { image { url } } } }' : ''}
+        inventoryItem { tracked inventoryLevels(first: 3) { nodes { location { id isActive } quantities(names: ["available"]) { name quantity } } } } } } } } }`;
   let data;
   try { data = shopifyGql_(corps(true), { q }); } catch (e) { Logger.log('Catalogue (sans photos) : ' + e); data = shopifyGql_(corps(false), { q }); }
   const estCouleur = n => /couleur|color|colour|لون/i.test(n);
