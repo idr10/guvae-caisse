@@ -1011,7 +1011,7 @@ html.theme-anim,html.theme-anim *{transition:background-color .4s ease,color .4s
           <div class="big"><b class="num" id="balance">0</b><small>DH</small></div>
         </div>
 
-        <div class="actions a-act rv">
+        <div class="actions a-act">
           <button class="btn dark press" data-add="in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Entrée</button>
           <button class="btn light press" data-add="out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>Sortie</button>
         </div>
@@ -3554,7 +3554,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v81';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v82';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
