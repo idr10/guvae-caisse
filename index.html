@@ -954,6 +954,9 @@ html.dark .sheet .motifs button.on{background:var(--ink)}
 html.dark #rsheet .srow:active,html.dark .sheet .row:active{background:#3a3a3c}
 .swatch.photo{background-color:#e5e5ea;border:0;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12)}
 .stk .nm .swatch.photo{width:36px;height:36px;border-radius:10px}
+/* bouton clair sur fond gris : contour fin pour qu'il ne se fonde pas dans la page */
+.btn.light{box-shadow:inset 0 0 0 1px rgba(60,60,67,.16),0 1px 2px rgba(0,0,0,.04)}
+html.dark .btn.light{box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
 html.theme-anim,html.theme-anim *{transition:background-color .4s ease,color .4s ease,border-color .4s ease!important}
 </style>
 </head>
@@ -1820,9 +1823,10 @@ function renderPay() {
   const main = avant13 ? t : suivant;                  // le compteur passe au suivant à 13 h
   const P = payoutOf(main);
   const court = iso => cap(new Date(iso + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', ''));
-  $('payAmt').textContent = fmt(P.net);
+  $('payAmt').textContent = (P.net < 0 ? '−' : '') + fmt(Math.abs(P.net));
+  $('payAmt').style.color = P.net < 0 ? 'var(--out)' : 'var(--in)';   // négatif = frais plus grands que l'encaissé : rien à recevoir
   $('payWhen').textContent = (main === t ? "Aujourd'hui" : court(main)) + ' ' + PAY_HOUR + 'h';
-  $('paySub').textContent = P.n ? `${P.n} colis · ${fmt(P.fee)} frais` : 'Aucun colis livré';
+  $('paySub').textContent = P.n ? `${P.n} colis · ${fmt(P.fee)} frais${P.net < 0 ? ' · à déduire' : ''}` : 'Aucun colis livré';
   // Le jour du paiement : montant du jour (pour comparer) et le suivant
   if (payday) {
     const T = payoutOf(t), N = payoutOf(suivant);
@@ -1831,8 +1835,8 @@ function renderPay() {
     const cmp = !recu ? '' : Math.abs(ec) < 1 ? ' <span style="color:var(--in)">✓</span>'
       : ` <span style="color:${ec < 0 ? 'var(--out)' : 'var(--accent)'}">(${ec < 0 ? 'manque ' : '+'}${fmt(Math.abs(ec))})</span>`;
     $('payOther').innerHTML = avant13
-      ? `Reçu : ${recu ? fmt(recu) : '—'}${cmp}<br>Ensuite ${court(suivant)} : ${fmt(N.net)}`
-      : `Aujourd'hui : <b>${fmt(T.net)}</b>${recu ? '' : ''}<br>Reçu : ${recu ? fmt(recu) : '—'}${cmp}`;
+      ? `Reçu : ${recu ? fmt(recu) : '—'}${cmp}<br>Ensuite ${court(suivant)} : ${(N.net < 0 ? "−" : "") + fmt(Math.abs(N.net))}`
+      : `Aujourd'hui : <b>${(T.net < 0 ? "−" : "") + fmt(Math.abs(T.net))}</b>${recu ? '' : ''}<br>Reçu : ${recu ? fmt(recu) : '—'}${cmp}`;
     $('payOther').classList.remove('hidden');
   } else $('payOther').classList.add('hidden');
 }
@@ -1927,6 +1931,7 @@ function renderTotals(fresh) {
   if (key === lastTotKey) return; lastTotKey = key;
   const row = (k, total, sign, extra = '') => {
     const [v, n] = t[k], pct = total ? Math.round(v / total * 100) : 0;
+    if (!n && !v) return '';   // motif vide : on ne l'affiche pas
     return `<div class="trow"><div class="top"><span class="lab"><i style="background:${CAT[k].color}"></i>${CAT[k].label}</span><span class="val num" style="color:${sign === '+' ? 'var(--in)' : 'var(--out)'}">${sign}${fmt(v)} DH</span></div>
       <div class="meta"><span>${nb(n)}</span><span>${pct} %</span></div>
       <div class="bar"><i data-w="${pct}" style="background:${CAT[k].color}"></i></div>${extra}</div>`;
@@ -3549,7 +3554,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v80';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v81';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
