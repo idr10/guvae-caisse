@@ -66,6 +66,14 @@ const AUTORISES = ['oussama@guvae.app', 'othman@guvae.app'];
 function doPost(e) {
   try {
     const corps = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    // Formulaire COD guvae.com : il écrit la ligne avec SpreadsheetApp, ce qui ne déclenche pas onChange.
+    // Il appelle donc cette adresse juste après, avec la clé créée par creerCleFormulaire().
+    if (corps.action === 'formulaire') {
+      const cle = PropertiesService.getScriptProperties().getProperty('cleFormulaire');
+      if (!cle || corps.cle !== cle) return json_({ ok: false });
+      synchroniser();
+      return json_({ ok: true });
+    }
     if (!corps.token) return json_({ ok: false });
     const res = UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + API_KEY, {
       method: 'post', contentType: 'application/json', payload: JSON.stringify({ idToken: corps.token }), muteHttpExceptions: true
@@ -94,6 +102,13 @@ function doPost(e) {
   } catch (err) {
     return json_({ ok: false, erreur: String(err) });
   }
+}
+/** À lancer une fois : crée la clé du formulaire (Journal d'exécution) — la donner à l'équipe du formulaire. */
+function creerCleFormulaire() {
+  const p = PropertiesService.getScriptProperties();
+  const cle = p.getProperty('cleFormulaire') || Utilities.getUuid();
+  p.setProperty('cleFormulaire', cle);
+  Logger.log('Clé du formulaire : ' + cle);
 }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
