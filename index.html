@@ -27,7 +27,7 @@
     let t = 'auto'; try { t = localStorage.getItem('theme') || 'auto'; } catch (e) {}
     const sombre = t === 'dark' || (t === 'auto' && mq.matches);
     document.documentElement.classList.toggle('dark', sombre);
-    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = sombre ? '#000000' : '#ffffff';
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = sombre ? '#000000' : '#f2f2f7';
   };
   appliquerTheme();
   (mq.addEventListener ? mq.addEventListener('change', appliquerTheme) : mq.addListener(appliquerTheme));
@@ -965,98 +965,6 @@ html.dark .btn.light{box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
 html.dark .hero{box-shadow:none}
 html.dark .btn.dark{box-shadow:none}
 html.theme-anim,html.theme-anim *{transition:background-color .4s ease,color .4s ease,border-color .4s ease!important}
-
-/* =========================================================
-   Style du site guvae.com (v88) — même langage que la boutique :
-   fond blanc, noir #121216, gris #6b6b6b, filets fins #dee2e6 / #d9d9d9,
-   cartes, boutons, champs, fenêtres et contrôles CARRÉS, sans ombre ;
-   seules les étiquettes (statuts, badges) restent en pastille, comme « Économisez 80 dh ».
-   Les couleurs passent par des variables : le mode sombre garde ses teintes.
-   ========================================================= */
-:root{--page:#ffffff;--card:#ffffff;--ink:#121216;--body:#2f3336;--muted:#6b6b6b;--tile:#f7f7f7;--line:#dee2e6;--sep:#dee2e6;--input:#d9d9d9;
-  --hair:#dee2e6;--soft:#f7f7f7;--r-card:0px;--r-tile:0px;--shadow:none;--accent:#121216}
-html.dark{--hair:rgba(84,84,88,.6);--soft:#1c1c1e}
-html:not(.dark),html:not(.dark) body{background:#fff}
-html:not(.dark) header::after{background:linear-gradient(#fff 55%,rgba(255,255,255,0))}
-/* surfaces : carré, filet fin, pas d'ombre ni de reflet */
-.glass,.card,.seg,.user,.hero,.tile,.sheet,.toast,.rset .card,.rhero,.rhero img,.newc,.ocard,.ocard.liv,.stk .valeur,.subs,.snd-grid>div,.osheet .od,.dates input,.vlist,.ville-sel,
-#lock .fid,.side-user,.rmod input,.rline input.num,.radd button,.pcat img,.pcat .noimg,.stk .nm .swatch.photo,.row .tile,.item .tile,.sico{border-radius:0!important}
-.glass,.card,.user,.ocard{box-shadow:none!important;border:1px solid var(--hair)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-.card::before,.seg::before,nav::before,.hero::before{display:none!important}
-html:not(.dark) .glass,html:not(.dark) .card,html:not(.dark) .user{background:#fff}
-.card:has(> .row){border:1px solid var(--hair)!important}
-.tile{background:var(--soft)!important;box-shadow:none!important}
-.hero{box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none}
-html:not(.dark) .hero{background:#121216}
-html:not(.dark) .hero .tile{background:rgba(255,255,255,.12)!important}html:not(.dark) .hero .tile svg{stroke:#fff}
-.dots-bg{background-image:none!important}
-.hero::after{display:none}
-html:not(.dark) .ocard.liv{background:#f3faf5!important;border-color:rgba(31,138,76,.35)!important}
-/* titres comme la boutique (Futura 500, sans resserrage) */
-.page-head h1{font-weight:500;letter-spacing:0;font-size:30px}
-.ch h2{font-weight:500;letter-spacing:0}
-.sheet h3,#eTitle,#rTitle{text-transform:uppercase;letter-spacing:.08em;font-size:15px!important;font-weight:500!important}
-/* boutons : noir plein, carré, texte normal (« Acheter maintenant ») */
-.btn,.search .oadd,.acts button,.oact a,.oact button,.jrow .rest,.recu,.rsync button,.motifs button,.st-grid button,.tn-row button,.qty button,.colors button,.ev-row button,.ev-row label,.rchips button{border-radius:0!important;box-shadow:none!important}
-.btn{height:54px;font-size:16px;font-weight:500;letter-spacing:0;text-transform:none}
-html:not(.dark) .btn.dark,html:not(.dark) .search .oadd{background:#000;color:#fff}
-.btn.light{background:transparent!important;border:1px solid var(--ink)!important;color:var(--ink);-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-.motifs button,.colors button,.rchips button{border:1px solid var(--input)!important;background:transparent!important}
-.motifs button.on,.colors button.on,.rchips button.on{border-color:var(--ink)!important}
-html:not(.dark) .motifs button.on{background:#000!important;color:#fff}
-.colors button.on{box-shadow:inset 0 0 0 1px var(--ink)!important}
-.colors .swatch,.swatch{border-radius:0}
-/* champs : blancs, carrés, filet gris, noir au focus (formulaire du site) */
-.field,.sheet .field,.sheet .field.num,.search label,.dates input,.rmod input,.rline input.num{border-radius:0!important;border:1px solid var(--input)!important;box-shadow:none!important}
-html:not(.dark) .field,html:not(.dark) .sheet .field,html:not(.dark) .search label{background:#fff!important}
-.field:focus,.sheet .field:focus{border-color:var(--ink)!important;box-shadow:none!important}
-.search label{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-.fbtn{border-radius:0!important;border:1px solid var(--input);box-shadow:none!important}
-.field-label,.group-label{text-transform:none;letter-spacing:0;font-size:14px;font-weight:400;color:var(--ink)}
-/* contrôles segmentés et filtres : carrés, filet fin, choix en noir */
-.seg,.type-seg,.chip-select{border-radius:0!important;padding:0!important;background:transparent!important;border:1px solid var(--input)!important;box-shadow:none!important;gap:0}
-.seg button,.type-seg button,.chip-select button{border-radius:0!important;box-shadow:none!important;font-weight:500;color:var(--muted)}
-.seg button.on,.type-seg button.on,.chip-select button.on{background:var(--ink)!important;color:var(--page)!important;box-shadow:none!important}
-.chips button,.st-chips button{border-radius:0!important;background:transparent!important;border:1px solid var(--input)!important;font-weight:500}
-.chips button.on,.st-chips button.on{background:var(--ink)!important;color:var(--page)!important;border-color:var(--ink)!important}
-/* étiquettes : pastilles comme « Économisez 80 dh » */
-.pill,.spill,.cpill,.sbadge,.ebadge,.badge,.navbadge,.st-chips button b,.side-brand small{border-radius:999px!important}
-/* barre d'onglets : blanche, carrée, filet en haut, libellés en capitales espacées (menu du site) */
-@media (max-width:1023px){
-  nav{left:0;right:0;bottom:0;max-width:none;border-radius:0!important;padding:4px 6px calc(4px + env(safe-area-inset-bottom));height:calc(var(--nav-h) + env(safe-area-inset-bottom));
-    border:0!important;border-top:1px solid var(--hair)!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-  html:not(.dark) nav{background:#fff!important}
-  nav button,nav button::before{border-radius:0!important}
-}
-nav button{text-transform:uppercase;letter-spacing:.1em;font-size:9.5px;font-weight:500}
-nav button::before{background:transparent!important;box-shadow:none!important}
-nav button.on{color:var(--ink)!important;font-weight:600}
-nav button.on::after{content:"";position:absolute;left:30%;right:30%;bottom:4px;height:2px;background:var(--ink)}
-@media (min-width:1024px){
-  nav{border-radius:0!important;border:0!important;border-right:1px solid var(--hair)!important;box-shadow:none!important}
-  html:not(.dark) nav{background:#fff!important}
-  nav button{font-size:13px;letter-spacing:.1em}
-  nav button.on::after{left:0;right:auto;top:12px;bottom:12px;width:2px;height:auto}
-  nav button:not(.on):hover{background:var(--soft)!important}
-  .side-user{background:#121216}
-}
-/* fenêtres : comme « Commandez maintenant » — blanches et carrées */
-.sheet,#rsheet.rset{border-radius:0!important;box-shadow:0 -1px 0 var(--hair)!important}
-html:not(.dark) .sheet,html:not(.dark) #rsheet.rset,html:not(.dark) .rpage{background:#fff!important}
-html:not(.dark) .sheet .card,html:not(.dark) .rset .card,html:not(.dark) .srow,html:not(.dark) .rhero{background:#fff}
-.srow:active,.row:active{background:var(--soft)!important}
-.srow+.srow::before{border-top-color:var(--hair)!important}
-.grabber{border-radius:0}
-/* notifications : bandeau noir comme la barre d'annonce */
-.toast{background:#121216!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-html.dark .toast{background:#f5f5f7!important}
-/* listes : filets du site */
-.item,.trow,.row,.jrow{border-color:var(--hair)!important}
-.bar,.bar i{border-radius:0}
-/* icônes de listes (Compte, Réglages) : noires et sans pastille de couleur, comme les icônes du site */
-.row .tile,.sico{background:transparent!important;border:0!important}
-.row .tile svg,.sico svg{stroke:var(--ink)!important}
-html.dark nav{background:#000!important}
 </style>
 </head>
 <body>
@@ -3682,7 +3590,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v88';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v87';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
