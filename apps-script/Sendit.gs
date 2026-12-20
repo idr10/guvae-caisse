@@ -260,7 +260,8 @@ function champsCommande_(c) {
   const f = {
     nom: String(c.nom || '').trim().slice(0, 100), tel, ville: String(c.ville || '').trim().slice(0, 80),
     adresse: String(c.adresse || '').trim().slice(0, 250), couleur: String(c.couleur || '').trim().slice(0, 40),
-    prix: isFinite(prix) && prix >= 0 ? prix : 0
+    prix: isFinite(prix) && prix >= 0 ? prix : 0,
+    qte: Math.min(20, Math.max(1, parseInt(c.qte, 10) || 1))
   };
   if (!f.nom) return { erreur: 'Écrivez le nom du client.' };
   if (tel.length !== 9) return { erreur: 'Téléphone invalide.' };
@@ -274,6 +275,7 @@ function ecrireLigne_(sh, COL, ligne, f) {
   if (COL.tel) sh.getRange(ligne, COL.tel).setNumberFormat('@').setValue('0' + f.tel);
   if (f.ville) ajouterVille_(f.ville);
   set('ville', f.ville); set('adresse', f.adresse); set('prix', f.prix);
+  if (COL.qte) set('qte', f.qte > 1 ? f.qte : '');
   // « Tote · Beige » : modèle et couleur dans leurs colonnes (si la colonne « Modèle » existe)
   const i = f.couleur.indexOf(SEP_MODELE);
   if (COL.modele && i > 0) { set('modele', f.couleur.slice(0, i)); set('couleur', f.couleur.slice(i + SEP_MODELE.length)); }
@@ -322,7 +324,7 @@ function modifierCommande_(corps) {
       district_id: districtId, name: f.nom, amount: f.prix, address: f.adresse || cur.address || '',
       phone: '0' + f.tel, comment: String(cur.comment || '').slice(0, 250), reference: cur.reference || 'GUVAE',
       allow_try: Number(cur.allow_try) ? 1 : 0, allow_open: Number(cur.allow_open) ? 1 : 0,
-      products: f.couleur ? 'Sac ' + f.couleur : String(cur.products || '')
+      products: f.couleur ? (f.qte > 1 ? f.qte + ' × ' : '') + f.couleur : String(cur.products || '')
     };
     const res = UrlFetchApp.fetch(SENDIT + '/deliveries/' + encodeURIComponent(o.senditCode), {
       method: 'put', contentType: 'application/json', muteHttpExceptions: true,
@@ -619,7 +621,7 @@ function creerColis_(corps, u) {
     allow_open: 1,
     allow_try: corps.allow_try === false ? 0 : 1,
     products_from_stock: 0,
-    products: String(corps.products || ((Number(o.qte) > 1 ? o.qte + ' sacs ' : 'Sac ') + (o.couleur || ''))).trim().slice(0, 120),
+    products: String(corps.products || ((String(o.couleur || '').indexOf(SEP_MODELE) > 0 ? (Number(o.qte) > 1 ? o.qte + ' × ' : '') : (Number(o.qte) > 1 ? o.qte + ' sacs ' : 'Sac ')) + (o.couleur || ''))).trim().slice(0, 120),
     option_exchange: 0
   };
   const r = UrlFetchApp.fetch(SENDIT + '/deliveries', {

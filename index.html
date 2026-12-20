@@ -1310,8 +1310,10 @@ html.theme-anim,html.theme-anim *{transition:background-color .4s ease,color .4s
   <div class="vlist hidden" id="eVilles"></div>
   <label class="field-label" for="eAdr" style="margin-top:10px">Adresse</label>
   <input class="field" id="eAdr" autocomplete="off">
-  <div class="field-label" id="lbECouleur" style="margin-top:14px">Couleur du sac</div>
+  <div class="field-label" id="lbECouleur" style="margin-top:14px">Article (couleur)</div>
   <div class="colors" id="eColors" role="group" aria-labelledby="lbECouleur"></div>
+  <div class="field-label" id="lbEQte" style="margin-top:14px">Quantité</div>
+  <div class="chips" id="eQte" role="group" aria-labelledby="lbEQte"></div>
   <div class="err" id="eErr"></div>
   <button class="btn dark block press" id="eSave">Ajouter la commande</button>
   <button class="btn green block press" id="eConf" style="margin-top:10px">Ajouter et confirmer (colis SENDIT)</button>
@@ -1961,7 +1963,7 @@ let oFilter = 'all', oQuery = '', oCur = null, oPick = { statut: '', tentative: 
 const telLocal = t => { const d = String(t || '').replace(/\D/g, ''); return d.length >= 9 ? '0' + d.slice(-9) : String(t || ''); };
 const waLink = (o, txt) => `https://wa.me/${o.wa}?text=${encodeURIComponent(txt)}`;
 const qteTxt = o => Number(o.qte) > 1 ? o.qte + ' × ' : '';   // plusieurs sacs sur une commande
-const msgLivraison = o => `السلام لالة ${o.nom} 🌸 معاك سلمى من Guvae.\nالليفرور غادي يتصل بك اليوم إن شاء الله باش يوصّل ليك الطلبية ديالك 👜🤍\n\nمعلومات الطلب:\n• العنوان: ${o.adresse}\n• اللون: ${o.couleur}${Number(o.qte) > 1 ? ` (${o.qte} صيكان)` : ''}\n• المجموع: ${o.prix} DH (التوصيل بالمجان)\n\nشكراً على ثقتك فينا 🙏`;
+const msgLivraison = o => `السلام لالة ${o.nom} 🌸 معاك سلمى من Guvae.\nالليفرور غادي يتصل بك اليوم إن شاء الله باش يوصّل ليك الطلبية ديالك 👜🤍\n\nمعلومات الطلب:\n• العنوان: ${o.adresse}\n• اللون: ${o.couleur}${Number(o.qte) > 1 ? ` × ${o.qte}` : ''}\n• المجموع: ${o.prix} DH (التوصيل بالمجان)\n\nشكراً على ثقتك فينا 🙏`;
 const msgFeedback = o => `السلام لالة ${o.nom} 🌸
 نتمناو يكون عجبك الصاك ديالك جديد. 👜
 عافاك عطينا رأيك فيه، وإلا قدرتي صيفطي لينا تصويرة 📸
@@ -2460,7 +2462,7 @@ function openOrder(o) {
   oCur = o; oPick = { statut: stLabel(o.statut), tentative: String(o.tentative || ''), envoi: o.livrerLe || '' };
   $('oKolis').classList.toggle('hidden', !(stLabel(o.statut) === 'Confirmé' && !o.senditCode && o.livraison !== 'main'));
   $('oName').textContent = o.nom || 'Commande';
-  $('oDetails').innerHTML = [['Téléphone', telLocal(o.tel)], ['Ville', o.senditVille || o.ville], ['Adresse', o.adresse], ['Couleur', o.couleur], ['Quantité', Number(o.qte) > 1 ? o.qte + ' sacs' : ''], ['Prix', o.prix ? fmt(o.prix) + ' DH' : ''], ['Date', o.date], ['Colis SENDIT', o.senditCode ? o.senditCode + ((c => c ? ' · ' + (c.libelle || c.statut) : '')(colis.find(x => x.code === o.senditCode))) : ''], ['Livraison', o.livraison === 'main' ? 'Par vous (sans SENDIT)' : '']]
+  $('oDetails').innerHTML = [['Téléphone', telLocal(o.tel)], ['Ville', o.senditVille || o.ville], ['Adresse', o.adresse], ['Article', o.couleur], ['Quantité', Number(o.qte) > 1 ? String(o.qte) : ''], ['Prix', o.prix ? fmt(o.prix) + ' DH' : ''], ['Date', o.date], ['Colis SENDIT', o.senditCode ? o.senditCode + ((c => c ? ' · ' + (c.libelle || c.statut) : '')(colis.find(x => x.code === o.senditCode))) : ''], ['Livraison', o.livraison === 'main' ? 'Par vous (sans SENDIT)' : '']]
     .filter(([, v]) => v).map(([k, v]) => `<div><span>${k}</span><span>${esc(v)}</span></div>`).join('');
   drawOrderPick();
   $('oErr').textContent = '';
@@ -2569,11 +2571,20 @@ $('eVilles').onclick = e => {
   if (eVille) $('eVilleQ').value = eVille[1];
   haptic(); drawEVilles();
 };
-$('eColors').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { haptic(); eColor = b.dataset.c; colorChips($('eColors'), eColor, false);
-  const px = modeleOf(eColor) ? prixModele(modeleOf(eColor)) : prixPrincipal(); if (px) $('ePrix').value = String(px); } };
+let eQte = 1;
+function drawEQte() {
+  const off = eColor ? offresDe(eColor) : [], max = Math.max(3, eQte, ...off.map(x => x.q));
+  $('eQte').innerHTML = Array.from({ length: max }, (_, i) => i + 1).map(q => {
+    const o = off.find(x => x.q === q);
+    return `<button data-q="${q}" class="${q === eQte ? 'on' : ''}">${q}${o ? ` · ${fmt(o.p)} DH` : ''}</button>`; }).join('');
+}
+const prixAuto = () => { if (!eColor) return; const px = prixPour(eColor, eQte); if (px) $('ePrix').value = String(px); };
+$('eColors').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { haptic(); eColor = b.dataset.c; colorChips($('eColors'), eColor, false); drawEQte(); prixAuto(); } };
+$('eQte').onclick = e => { const b = e.target.closest('[data-q]'); if (b) { haptic(); eQte = Number(b.dataset.q) || 1; drawEQte(); prixAuto(); } };
 function openEdit(o) {
   eCur = o || null;
   eColor = o ? (o.couleur || '') : '';
+  eQte = o ? Math.max(1, Number(o.qte) || 1) : 1;
   $('eTitle').textContent = o ? 'Modifier la commande' : 'Nouvelle commande';
   $('eHelp').textContent = !o ? 'Instagram, WhatsApp… Elle va dans Google Sheets comme les commandes Shopify.'
     : o.senditCode ? `Le colis ${o.senditCode} sera aussi modifié chez SENDIT.` : 'Les changements vont aussi dans Google Sheets.';
@@ -2583,7 +2594,7 @@ function openEdit(o) {
   $('eAdr').value = o ? (o.adresse || '') : '';
   const v = o ? (o.senditVille || o.ville || '') : '';
   $('eVilleQ').value = v; eVille = villeMatch(v);
-  drawEVilles(); colorChips($('eColors'), eColor, false);
+  drawEVilles(); colorChips($('eColors'), eColor, false); drawEQte();
   $('eConf').classList.toggle('hidden', !!o);
   $('eErr').textContent = '';
   $('eSave').disabled = $('eConf').disabled = false;
@@ -2600,13 +2611,13 @@ async function saveEdit(confirmer) {
   const fail = m => { haptic(); shake(btn); $('eErr').textContent = m; };
   const tel = $('eTel').value.replace(/\D/g, '').slice(-9);
   const prix = parseFloat($('ePrix').value.replace(',', '.'));
-  const data = { nom: $('eNom').value.trim(), tel, ville: eVille ? eVille[1] : $('eVilleQ').value.trim(), adresse: $('eAdr').value.trim(), couleur: eColor, prix };
+  const data = { nom: $('eNom').value.trim(), tel, ville: eVille ? eVille[1] : $('eVilleQ').value.trim(), adresse: $('eAdr').value.trim(), couleur: eColor, prix, qte: eQte };
   if (!data.nom) return fail('Écrivez le nom du client.');
   if (tel.length !== 9) return fail('Téléphone invalide (10 chiffres, ex : 06…).');
   if ($('ePrix').value.trim() === '' || !(prix >= 0)) return fail('Écrivez le prix (0 si déjà payée par carte).');
   if (!data.ville) return fail('Écrivez la ville.');
   if (eCur && eCur.senditCode && !eVille) return fail('Choisissez la ville dans la liste (colis SENDIT).');
-  if (!data.couleur) return fail('Choisissez la couleur du sac.');
+  if (!data.couleur) return fail('Choisissez l’article (couleur).');
   if (!SYNC_URL) return fail('Serveur non configuré.');
   $('eSave').disabled = $('eConf').disabled = true; $('eErr').textContent = '';
   const rb = ringBtn(btn);
@@ -2618,7 +2629,7 @@ async function saveEdit(confirmer) {
     if (!res || !res.ok) { rb.fail(); $('eSave').disabled = $('eConf').disabled = false; return fail(res && res.erreur ? res.erreur : 'Enregistrement impossible.'); }
     haptic(); await rb.ok(); rb.restore(); closeEdit();
     toast(o ? (res.sendit ? 'Modifiée (feuille + SENDIT)' : 'Commande modifiée') : 'Commande ajoutée');
-    journal(o ? 'Commande modifiée' : 'Commande ajoutée', `${data.nom} · ${data.ville} · ${data.couleur} · ${fmt(prix)} DH${o && res.sendit ? ' (colis SENDIT modifié)' : ''}`);
+    journal(o ? 'Commande modifiée' : 'Commande ajoutée', `${data.nom} · ${data.ville} · ${eQte > 1 ? eQte + ' × ' : ''}${data.couleur} · ${fmt(prix)} DH${o && res.sendit ? ' (colis SENDIT modifié)' : ''}`);
     if (confirmer && res.id) openKolis({ id: res.id, ...data, tel: '0' + tel }, { statut: 'Confirmé', tentative: '' });
   } catch (e) {
     console.error(e); rb.fail(); $('eSave').disabled = $('eConf').disabled = false;
@@ -2655,7 +2666,7 @@ function openKolis(o, pick) {
   kOrder = o; kPick = pick;
   $('kName').textContent = o.nom || 'Commande';
   $('kAdr').value = o.adresse || ''; $('kTel').value = telLocal(o.tel); $('kMt').value = o.prix != null ? String(o.prix) : '';
-  $('kNote').value = o.couleur ? (Number(o.qte) > 1 ? o.qte + ' sacs ' : 'Sac ') + o.couleur : ''; $('kTry').checked = true;
+  $('kNote').value = o.couleur ? (modeleOf(o.couleur) ? (Number(o.qte) > 1 ? o.qte + ' × ' : '') : (Number(o.qte) > 1 ? o.qte + ' sacs ' : 'Sac ')) + o.couleur : ''; $('kTry').checked = true;
   $('kVilleQ').value = ''; $('kErr').textContent = '';
   setVille(villeMatch(o.ville)); drawVilles();
   $('kSave').disabled = false; $('kSave').innerHTML = KSAVE;
@@ -2810,7 +2821,14 @@ const couleurOf = a => { const i = String(a || '').indexOf(SEP_MODELE); return i
 const article = (modele, couleur) => modele ? (modele + SEP_MODELE + couleur).slice(0, 40) : couleur;
 const multiModeles = () => cfg.modeles.length > 1 || stockData().some(x => modeleOf(x.nom));
 const nomModele = m => m || (cfg.modeles[0] && cfg.modeles[0].nom) || 'Modèle principal';
-const prixPrincipal = () => cfg.prixDefaut || (orders.find(x => x.prix > 0 && !modeleOf(x.couleur)) || {}).prix || 299;
+// Prix et offres Shopify (meta/catalogue) : prix de la variante, offres du site (« 2 = 149 DH »)
+const catArticle = a => { const k = keyOf(a); for (const x of catListe) { if (x.statut === 'ARCHIVED') continue; const c = (x.couleurs || []).find(y => keyOf(y.article || y.nom) === k); if (c) return { prod: x, c }; } return null; };
+const prixCatPrincipal = () => { const x = catListe.find(y => y.statut !== 'ARCHIVED' && !y.modele); const c = x && (x.couleurs || []).find(y => y.prix > 0); return c ? c.prix : 0; };
+const prixPrincipal = () => cfg.prixDefaut || prixCatPrincipal() || (orders.find(x => x.prix > 0 && !modeleOf(x.couleur)) || {}).prix || 299;
+const prixUnitaire = a => { const t = catArticle(a); return (t && t.c.prix) || (modeleOf(a) ? prixModele(modeleOf(a)) : prixPrincipal()); };
+const offresDe = a => { const t = catArticle(a); return (t && t.prod.offres) || []; };
+/** Prix pour q pièces : l'offre du site si elle existe, sinon q × prix. */
+const prixPour = (a, q) => { const o = offresDe(a).find(x => x.q === q); return o ? o.p : (prixUnitaire(a) || 0) * q; };
 const prixModele = m => { const x = cfg.modeles.find((y, i) => i > 0 && y.nom === m); return x && x.prix > 0 ? x.prix : 0; };
 const swatchOf = c => (cfg.couleurs[keyOf(c)] || {}).hex || (cfg.couleurs[keyOf(couleurOf(c))] || {}).hex || SWATCH[norm(couleurOf(c)).trim()] || '#cbbcad';
 const keyOf = c => norm(c).trim();
@@ -3572,7 +3590,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v86';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v87';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();

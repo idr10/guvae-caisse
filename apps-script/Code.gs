@@ -232,7 +232,7 @@ function lireLignes_(sh, COL) {
       nom, tel, wa: neuf ? '212' + neuf : '',
       ville: String(cell(d, 'ville')).trim().replace(/^-$/, ''),
       adresse: String(cell(d, 'adresse')).trim(),
-      couleur: article_(modeleDe_(cell(d, 'modele')) || modeleCommande_(cell(d, 'couleur'), cell(v, 'prix')), cell(d, 'couleur')),
+      couleur: article_(modeleDe_(cell(d, 'modele')) || modeleCommande_(couleurFeuille_(cell(d, 'couleur')), cell(v, 'prix')), couleurFeuille_(cell(d, 'couleur'))),
       prix: typeof prixBrut === 'number' ? prixBrut : (parseFloat(String(prixBrut).replace(',', '.').replace(/[^\d.]/g, '')) || 0),
       statut: String(cell(d, 'statut')).trim(),
       tentative: String(cell(d, 'tentative')).trim(),
@@ -297,6 +297,8 @@ function modeleProduit_(prod) {
   const m = l.find((x, i) => i > 0 && x.pid && String(x.pid) === id);
   return m ? m.nom : modeleDe_(prod.title);
 }
+/** Produit Shopify sans couleur : le formulaire écrit « Default Title » → « Unique » (comme dans le catalogue). */
+const couleurFeuille_ = c => /^\s*(default title|titre par d[ée]faut)\s*$/i.test(String(c || '')) ? 'Unique' : String(c || '').trim();
 /** « Tote » + « Beige » → « Tote · Beige » ; modèle principal → « Beige ». */
 function article_(modele, couleur) {
   const c = String(couleur || '').trim();

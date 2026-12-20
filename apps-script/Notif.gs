@@ -365,7 +365,7 @@ const numId_ = gid => String(gid || '').split('/').pop();
 function lireCatalogueShopify_() {
   const q = PropertiesService.getScriptProperties().getProperty('SHOPIFY_PRODUITS') || null;
   const corps = complet => `query Catalogue($q: String) { products(first: 50, query: $q, sortKey: CREATED_AT) { nodes {
-      id title status createdAt ${complet ? 'featuredMedia { preview { image { url } } } options { name optionValues { name swatch { color } } }' : ''}
+      id title handle onlineStoreUrl status createdAt ${complet ? 'featuredMedia { preview { image { url } } } options { name optionValues { name swatch { color } } }' : ''}
       variants(first: 30) { nodes { id price selectedOptions { name value } ${complet ? 'media(first: 1) { nodes { preview { image { url } } } }' : ''}
         inventoryItem { tracked inventoryLevels(first: 3) { nodes { location { id isActive } quantities(names: ["available"]) { name quantity } } } } } } } } }`;
   let data;
@@ -376,7 +376,7 @@ function lireCatalogueShopify_() {
     const pastilles = {};
     (p.options || []).filter(o => estCouleur(o.name)).forEach(o => (o.optionValues || []).forEach(v => { if (v.swatch && v.swatch.color) pastilles[sansAccent_(v.name)] = v.swatch.color; }));
     return {
-      id: numId_(p.id), titre: String(p.title || '').trim(), statut: String(p.status || ''), cree: Date.parse(p.createdAt) || 0, image: img(p.featuredMedia),
+      id: numId_(p.id), titre: String(p.title || '').trim(), url: String(p.onlineStoreUrl || ''), statut: String(p.status || ''), cree: Date.parse(p.createdAt) || 0, image: img(p.featuredMedia),
       variantes: (p.variants.nodes || []).map(v => {
         const opt = (v.selectedOptions || []).find(o => estCouleur(o.name));
         const couleur = String(opt ? opt.value : 'Unique').trim().slice(0, 30);
@@ -387,6 +387,23 @@ function lireCatalogueShopify_() {
       })
     };
   });
+}
+/** Offres du site (bloc « Choisissez votre offre » du thème) : [{ q: 2, p: 149 }, …], lues sur la page publique du produit. */
+function offresProduit_(url) {
+  if (!url) return [];
+  try {
+    const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
+    if (res.getResponseCode() !== 200) return null;
+    const html = res.getContentText(), vu = {}, out = [];
+    const re = /<[^>]*data-qty="(\d+)"[^>]*>/g; let m;
+    while ((m = re.exec(html))) {
+      const q = Number(m[1]), sm = m[0].match(/data-summary="([^"]*)"/);
+      const px = sm ? sm[1].replace(/&nbsp;|\u00a0/g, ' ').match(/([\d][\d\s.,]*)\s*(?:dh|mad|درهم)/i) : null;
+      const p = px ? Number(px[1].replace(/[\s.]/g, '').replace(',', '.')) : 0;
+      if (q >= 1 && q <= 20 && p > 0 && !vu[q]) { vu[q] = 1; out.push({ q, p }); }
+    }
+    return out.sort((a, b) => a.q - b.q);
+  } catch (e) { Logger.log('Offres ' + url + ' : ' + e); return null; }   // null = page illisible : on garde les dernières offres
 }
 /** Nom court d'un modèle tiré du titre Shopify (« Sac Tote Guvae » → « Tote »). */
 function nomModele_(titre, pris) {
@@ -513,7 +530,10 @@ function catalogue_(forcer) {
   p.setProperty('catalogue_articles', JSON.stringify([].concat.apply([], produits.map(x => x.variantes.map(v => v.article)))));
   // pour deviner le modèle d'une commande de la feuille (couleur + prix)
   p.setProperty('catalogue_modeles', JSON.stringify(produits.filter(x => x.statut !== 'ARCHIVED').map(x => ({ m: x.modele, c: x.variantes.map(v => sansAccent_(v.couleur)), p: x.variantes.map(v => v.prix) }))));
-  const liste = produits.map(x => ({ id: x.id, titre: x.titre.slice(0, 80), modele: x.modele, statut: x.statut, cree: x.cree, image: x.image.slice(0, 300),
+  let offresAvant = {}; try { offresAvant = JSON.parse(p.getProperty('catalogue_offres') || '{}'); } catch (e) {}
+  produits.forEach(x => { const o = x.statut === 'ACTIVE' ? offresProduit_(x.url) : []; x.offres = o === null ? (offresAvant[x.id] || []) : o.filter(y => y.q > 1); });
+  p.setProperty('catalogue_offres', JSON.stringify(produits.reduce((a, x) => (a[x.id] = x.offres, a), {})));
+  const liste = produits.map(x => ({ id: x.id, titre: x.titre.slice(0, 80), modele: x.modele, statut: x.statut, cree: x.cree, image: x.image.slice(0, 300), offres: x.offres,
     couleurs: x.variantes.map(v => ({ nom: v.couleur, article: v.article, prix: v.prix, qte: v.qte, app: v.dansApp, image: v.image.slice(0, 300), hex: v.hex })) }));
   const journalTxt = ajouts.concat(infos);
   writes.push({ update: { name: META, fields: versChamps_({ liste: JSON.stringify(liste).slice(0, 900000), ts: now, erreur: '', ajouts: journalTxt.join(' | ').slice(0, 500), ajoutsTs: ajouts.length ? now : Number(p.getProperty('catalogue_ajouts_ts') || 0) }) } });
@@ -548,9 +568,10 @@ function modeleCommande_(couleur, prix) {
 }
 /** Onglet « Produits » de la feuille : la liste Shopify, réécrite seulement quand elle change. */
 function feuilleProduits_(liste) {
-  const lignes = [['Produit Shopify', 'Modèle', 'Couleur', 'Nom dans l’app', 'Prix (DH)', 'Stock Shopify', 'Statut', 'Dans l’app']];
+  const lignes = [['Produit Shopify', 'Modèle', 'Couleur', 'Nom dans l’app', 'Prix (DH)', 'Stock Shopify', 'Statut', 'Dans l’app', 'Offres (site)']];
+  const offres = x => (x.offres || []).map(o => o.q + ' = ' + o.p + ' DH').join(' · ');
   liste.forEach(x => x.couleurs.forEach(c => lignes.push([x.titre, x.modele || 'Principal', c.nom, c.article, c.prix, c.qte,
-    ({ ACTIVE: 'Actif', DRAFT: 'Brouillon', ARCHIVED: 'Archivé' })[x.statut] || x.statut, c.app ? 'Oui' : 'Non'])));
+    ({ ACTIVE: 'Actif', DRAFT: 'Brouillon', ARCHIVED: 'Archivé' })[x.statut] || x.statut, c.app ? 'Oui' : 'Non', offres(x)])));
   const empreinte = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(lignes)));
   const p = PropertiesService.getScriptProperties();
   const ss = SpreadsheetApp.getActive();
