@@ -965,6 +965,43 @@ html.dark .btn.light{box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
 html.dark .hero{box-shadow:none}
 html.dark .btn.dark{box-shadow:none}
 html.theme-anim,html.theme-anim *{transition:background-color .4s ease,color .4s ease,border-color .4s ease!important}
+
+/* =========================================================
+   Animations inspirées de React Bits (reactbits.dev) — v92
+   Copyright (c) 2026 David Haz — MIT + Commons Clause (usage dans une application)
+   Blur Text · Animated List · Click Spark · Glare Hover · Spotlight Card · Shiny Text · Count Up
+   ========================================================= */
+/* Blur Text : titres de page mot par mot */
+.bt-w{display:inline-block;white-space:pre;opacity:0;filter:blur(10px);transform:translateY(-10px);animation:btIn .7s cubic-bezier(.22,1,.36,1) forwards;animation-delay:calc(var(--w) * 90ms)}
+@keyframes btIn{60%{opacity:.9;filter:blur(1.5px);transform:translateY(1px)}to{opacity:1;filter:blur(0);transform:none}}
+/* Animated List : cartes de commandes qui arrivent une à une */
+.al-in{opacity:0;transform:scale(.92) translateY(10px);animation:alIn .45s cubic-bezier(.22,1,.36,1) forwards;animation-delay:calc(min(var(--k),10) * 45ms)}
+@keyframes alIn{to{opacity:1;transform:none}}
+/* Click Spark : étincelles au toucher des boutons */
+#sparks{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999}
+/* Glare Hover : reflet qui traverse la carte du solde */
+.hero .glare{position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;overflow:hidden}
+.hero .glare::before{content:"";position:absolute;top:-50%;left:-60%;width:40%;height:200%;transform:rotate(-30deg) translateX(-150%);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent)}
+.hero .glare.go::before{animation:glare .9s cubic-bezier(.4,0,.2,1)}
+@keyframes glare{to{transform:rotate(-30deg) translateX(560%)}}
+/* Spotlight Card : lumière qui suit la souris (ordinateur) */
+@media (hover:hover) and (pointer:fine){
+  .stat,.ocard{position:relative;overflow:hidden}
+  .stat::before,.ocard::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .35s;z-index:0;
+    background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(18,18,22,.06),transparent 60%)}
+  html.dark .stat::before,html.dark .ocard::before{background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.08),transparent 60%)}
+  .stat:hover::before,.ocard:hover::before{opacity:1}
+}
+/* Shiny Text : reflet sur l'étiquette « Nouveau » */
+.spill.s-nouveau{background-image:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.75) 50%,transparent 65%);background-size:250% 100%;background-repeat:no-repeat;animation:shiny 3s linear infinite}
+html.dark .spill.s-nouveau{background-image:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.18) 50%,transparent 65%)}
+@keyframes shiny{from{background-position:150% 0}to{background-position:-50% 0}}
+@media (prefers-reduced-motion: reduce){
+  .bt-w,.al-in{animation:none!important;opacity:1!important;filter:none!important;transform:none!important}
+  .spill.s-nouveau{animation:none!important;background-image:none}
+  .hero .glare{display:none}
+}
 </style>
 </head>
 <body>
@@ -1010,7 +1047,7 @@ html.theme-anim,html.theme-anim *{transition:background-color .4s ease,color .4s
       <div class="page-head rv"><div><h1 id="hello">Tableau de bord</h1><p id="today"></p></div></div>
 
       <div class="stack home-grid">
-        <div class="hero a-hero rv">
+        <div class="hero a-hero rv"><span class="glare" aria-hidden="true"></span>
           <div class="top">
             <span class="tile"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/></svg></span>
           </div>
@@ -1493,10 +1530,10 @@ const haptic = () => { try { navigator.vibrate && navigator.vibrate(10); } catch
 function countTo(el, value, render) {
   const from = el._v ?? 0; el._v = value;
   if (reduceMotion || from === value) { el.textContent = render(value); return; }
-  const t0 = performance.now(), dur = 700;
+  const t0 = performance.now(), dur = 1000;
   cancelAnimationFrame(el._raf);
   const step = now => {
-    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    const k = Math.min(1, (now - t0) / dur), e = k >= 1 ? 1 : (1 - Math.pow(2, -10 * k)) / (1 - Math.pow(2, -10));   // easing « expo » de Count Up (React Bits)
     el.textContent = render(from + (value - from) * e);
     if (k < 1) el._raf = requestAnimationFrame(step);
   };
@@ -1510,6 +1547,64 @@ function trendPill(el, cur, prev, goodWhenUp = true) {
   el.className = 'pill ' + (p === 0 ? 'flat' : good ? 'up' : 'down');
   el.textContent = (p > 0 ? '+' : p < 0 ? '−' : '') + Math.abs(p).toLocaleString('fr-FR') + ' %';
 }
+
+// ---------- Animations inspirées de React Bits (reactbits.dev, © David Haz, MIT + Commons Clause) ----------
+let listAnim = false;
+// Animated List : chaque carte arrive l'une après l'autre
+function animateList(box) {
+  if (reduceMotion || !box) return;
+  [...box.children].forEach((el, k) => { el.style.setProperty('--k', k); el.classList.remove('al-in'); void el.offsetWidth; el.classList.add('al-in'); el.addEventListener('animationend', () => el.classList.remove('al-in'), { once: true }); });
+}
+// Blur Text : le titre de la page apparaît mot par mot, du flou au net
+function blurTitle(v) {
+  if (reduceMotion) return;
+  const h = document.querySelector('#v-' + v + ' .page-head h1:not(.hidden)'); if (!h) return;
+  const txt = h.textContent; if (!txt.trim()) return;
+  h.innerHTML = txt.split(/(\s+)/).map((w, i) => /^\s+$/.test(w) ? w : `<span class="bt-w" style="--w:${i / 2}">${esc(w)}</span>`).join('');
+  h.setAttribute('aria-label', txt);
+}
+// Glare Hover : un reflet traverse la carte du solde (à l'ouverture, au survol et au toucher)
+function glareHero(v) {
+  if (reduceMotion || (v && v !== 'home')) return;
+  const g = document.querySelector('.hero .glare'); if (!g) return;
+  g.classList.remove('go'); void g.offsetWidth; g.classList.add('go');
+}
+document.querySelector('.hero.a-hero')?.addEventListener('pointerenter', () => glareHero());
+document.querySelector('.hero.a-hero')?.addEventListener('pointerdown', () => glareHero());
+// Spotlight Card : la lumière suit la souris sur les cartes (ordinateur)
+document.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') return;
+  const c = e.target.closest && e.target.closest('.stat,.ocard'); if (!c) return;
+  const r = c.getBoundingClientRect();
+  c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
+}, { passive: true });
+// Click Spark : petites étincelles qui partent du doigt sur les boutons
+(() => {
+  if (reduceMotion) return;
+  const cv = document.createElement('canvas'); cv.id = 'sparks'; document.body.appendChild(cv);
+  const ctx = cv.getContext('2d'); let sparks = [], raf = 0;
+  const size = () => { const d = devicePixelRatio || 1; cv.width = innerWidth * d; cv.height = innerHeight * d; ctx.setTransform(d, 0, 0, d, 0, 0); };
+  size(); addEventListener('resize', size);
+  const ease = t => 1 - Math.pow(1 - t, 3);   // ease-out de Click Spark
+  const draw = now => {
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    sparks = sparks.filter(s => {
+      const t = (now - s.t0) / 450; if (t >= 1) return false;
+      const e = ease(t), dist = e * 26, len = 10 * (1 - e);
+      const x1 = s.x + dist * Math.cos(s.a), y1 = s.y + dist * Math.sin(s.a);
+      ctx.strokeStyle = s.c; ctx.lineWidth = 2; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 + len * Math.cos(s.a), y1 + len * Math.sin(s.a)); ctx.stroke();
+      return true;
+    });
+    raf = sparks.length ? requestAnimationFrame(draw) : 0;
+  };
+  document.addEventListener('pointerdown', e => {
+    if (!e.target.closest || !e.target.closest('.btn,.oadd,.fab,nav button,.chips button,.seg button,.oact a,.oact button')) return;
+    const c = document.documentElement.classList.contains('dark') ? '#fff' : '#121216', t0 = performance.now();
+    for (let i = 0; i < 8; i++) sparks.push({ x: e.clientX, y: e.clientY, a: (2 * Math.PI * i) / 8, t0, c });
+    if (!raf) raf = requestAnimationFrame(draw);
+  }, { passive: true });
+})();
 // Animation d'apparition des cartes de la vue
 function reveal(v) {
   const els = [...$('v-' + v).querySelectorAll('.rv')];
@@ -1617,7 +1712,7 @@ function go(v, tab) {
   if (v === 'cmd' && (tab || DESK.matches)) setCmdTab(tab || 'cmd');
   navMark();
   window.scrollTo(0, 0);
-  reveal(v); renderAll(true);
+  listAnim = true; reveal(v); renderAll(true); blurTitle(v); glareHero(v);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && (b.dataset.go !== navKey() || b.dataset.tab)) { haptic(); go(b.dataset.go, b.dataset.tab); } });
 const renderAll = (fresh = false) => { renderOrders(); renderStock(); renderHome(fresh); if (typeof syncFilterUi === 'function') syncFilterUi(); renderHist(); renderTotals(fresh); };
@@ -2441,8 +2536,9 @@ function renderOrders() {
     (!q || norm([o.nom, o.tel, o.ville, o.adresse, o.couleur].join(' ')).includes(q)));
   $('olist').innerHTML = l.length ? grouper(l, o => o.ts).map(({ k, l }) => grpHead(k) + l.map(orderCard).join('')).join('')
     : `<div class="card">${EMPTY(orders.length ? 'Aucune commande' : 'Pas encore de commandes', orders.length ? 'Rien dans ce filtre.' : 'Les commandes de la feuille Google apparaîtront ici.')}</div>`;
+  if (listAnim && view === 'cmd') { listAnim = false; animateList($('olist')); }
 }
-$('oChips').onclick = e => { const b = e.target.closest('[data-st]'); if (b) { haptic(); oFilter = b.dataset.st; renderOrders(); } };
+$('oChips').onclick = e => { const b = e.target.closest('[data-st]'); if (b) { haptic(); oFilter = b.dataset.st; listAnim = true; renderOrders(); } };
 $('oSearch').oninput = e => { oQuery = e.target.value.trim(); renderOrders(); };
 $('olist').onclick = e => {
   if (e.target.closest('a')) return;                 // appel / WhatsApp : laisser le lien s'ouvrir
@@ -3590,7 +3686,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v91';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v92';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
