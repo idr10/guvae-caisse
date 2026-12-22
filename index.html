@@ -978,7 +978,7 @@ html.theme-anim,html.theme-anim *{transition:background-color .4s ease,color .4s
 /* =========================================================
    Animations inspirées de React Bits (reactbits.dev) — v92
    Copyright (c) 2026 David Haz — MIT + Commons Clause (usage dans une application)
-   Blur Text · Animated List · Glare Hover · Spotlight Card · Shiny Text · Count Up · Glass Surface ·
+   Blur Text · Animated List · Spotlight Card · Shiny Text · Count Up · Glass Surface ·
    Rubber Segment · Status Mark · Swipe Toast · Squish Switch · Spring Check · Bell Toggle ·
    Glass Icons · Context Meter · Activity Ribbon · Rewrite Diff · Agent Gate · Time Wheel · Sling Button
    ========================================================= */
@@ -988,13 +988,6 @@ html.theme-anim,html.theme-anim *{transition:background-color .4s ease,color .4s
 /* Animated List : cartes de commandes qui arrivent une à une */
 .al-in{opacity:0;transform:scale(.92) translateY(10px);animation:alIn .45s cubic-bezier(.22,1,.36,1) forwards;animation-delay:calc(min(var(--k),10) * 45ms)}
 @keyframes alIn{to{opacity:1;transform:none}}
-/* Glare Hover : reflet qui traverse la carte du solde */
-.hero .glare{position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;overflow:hidden}
-.hero .glare::before{content:"";position:absolute;top:0;bottom:0;left:0;width:50%;opacity:0;transform:translateX(-140%) skewX(-18deg);
-  background:linear-gradient(90deg,transparent,rgba(255,255,255,.05) 25%,rgba(255,255,255,.2) 50%,rgba(255,255,255,.05) 75%,transparent)}
-.hero .glare.go::before{opacity:1;animation:glare 1.1s cubic-bezier(.45,.05,.35,1) both}
-.hero .glare.go.tard::before{animation-delay:.45s}
-@keyframes glare{from{transform:translateX(-140%) skewX(-18deg)}to{transform:translateX(240%) skewX(-18deg)}}
 /* Spotlight Card : une lumière douce suit le doigt ou la souris, éclaire le bord et touche les cartes voisines */
 :root{--sl:24,24,27;--sfill:.05;--sedge:.5;--sbord:rgba(24,24,27,.1);--somb:0 1px 2px rgba(24,24,27,.04),0 18px 40px -20px rgba(24,24,27,.16)}
 html.dark{--sl:255,255,255;--sfill:.12;--sedge:.6;--sbord:rgba(255,255,255,.09);--somb:0 24px 48px -24px rgba(0,0,0,.6)}
@@ -1013,7 +1006,6 @@ html.dark .spill.s-nouveau{background-image:linear-gradient(110deg,transparent 3
 @media (prefers-reduced-motion: reduce){
   .bt-w,.al-in{animation:none!important;opacity:1!important;filter:none!important;transform:none!important}
   .spill.s-nouveau{animation:none!important;background-image:none}
-  .hero .glare{display:none}
 }
 
 /* ---- Fenêtres sur ordinateur, façon macOS (v94) ---- */
@@ -1402,7 +1394,7 @@ html.dark .roue{background:#1c1c1e}html.dark .roue .sel{background:#48484a}
       <div class="page-head rv"><div><h1 id="hello">Tableau de bord</h1><p id="today"></p></div></div>
 
       <div class="stack home-grid">
-        <div class="hero a-hero rv"><span class="glare" aria-hidden="true"></span><span class="spot" aria-hidden="true"></span>
+        <div class="hero a-hero rv"><span class="spot" aria-hidden="true"></span>
           <div class="top">
             <span class="tile"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/></svg></span>
           </div>
@@ -1932,16 +1924,6 @@ function blurEl(h) {
   h.innerHTML = txt.split(/(\s+)/).map((w, i) => /^\s+$/.test(w) ? w : `<span class="bt-w" style="--w:${i / 2}">${esc(w)}</span>`).join('');
   h.setAttribute('aria-label', txt);
 }
-// Glare Hover : un reflet traverse la carte du solde (à l'ouverture, au survol et au toucher)
-function glareHero(v) {
-  if (reduceMotion || (v && v !== 'home')) return;
-  const g = document.querySelector('.hero .glare'); if (!g || g.classList.contains('go')) return;   // un passage en cours va jusqu'au bout
-  g.classList.toggle('tard', !!v);                                                                   // à l'ouverture : attendre que la carte soit apparue
-  g.classList.add('go');
-}
-document.querySelector('.hero .glare')?.addEventListener('animationend', e => e.currentTarget.classList.remove('go', 'tard'));
-document.querySelector('.hero.a-hero')?.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') glareHero(); });
-document.querySelector('.hero.a-hero')?.addEventListener('click', () => glareHero());
 // Spotlight Card : la lumière suit le doigt ou la souris ; les cartes à moins de 80 px s'éclairent aussi
 (() => {
   const etats = new Map(), pt = { x: 0, y: 0, on: false, bas: false };
@@ -2087,7 +2069,7 @@ function go(v, tab) {
   if (v === 'cmd' && (tab || DESK.matches)) setCmdTab(tab || 'cmd');
   navMark();
   window.scrollTo(0, 0);
-  listAnim = true; reveal(v); renderAll(true); blurTitle(v); glareHero(v);
+  listAnim = true; reveal(v); renderAll(true); blurTitle(v);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b) return;
   if (b.dataset.go !== navKey() || b.dataset.tab) { haptic(); go(b.dataset.go, b.dataset.tab); }
@@ -4508,7 +4490,7 @@ const demander = (titre, texte, oui, { icone = 'suppr', ton = 'rouge', non = 'An
   // pas d'ouverture de la commande (ni WhatsApp) juste après un glissement
   document.addEventListener('click', e => { if (Date.now() - fini < 350 && e.target.closest('.ocard')) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
-const APP_V = 'guvae-v103';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v104';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
