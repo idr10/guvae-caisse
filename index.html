@@ -1118,6 +1118,29 @@ html.dark .ctx{background:rgba(44,44,46,.92);box-shadow:0 0 0 .5px rgba(255,255,
 .ctx button:focus,.ctx a:focus{outline:0;background:rgba(118,118,128,.16)}
 .ctx button:active,.ctx a:active{background:rgba(118,118,128,.26)}
 @media (prefers-reduced-transparency:reduce){.ctx{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
+/* Commandes : glisser la carte. Vers la gauche = Supprimer, vers la droite = Modifier */
+#olist{position:relative}
+.ocard[data-oid]{touch-action:pan-y pinch-zoom}
+.ocard.gl{position:relative;z-index:1;opacity:1!important;transition:none}
+.ocard.gl.pose{transition:transform .38s var(--ease)}
+.swb{position:absolute;z-index:0;display:flex;align-items:center;justify-content:center;gap:8px;overflow:hidden;border-radius:var(--r-card);color:#fff;font-size:calc(14px*var(--ts,1));font-weight:600;white-space:nowrap}
+.swb.suppr{background:#d70015}.swb.modif{background:#0066cc}
+.swb.pose{transition:width .38s var(--ease),left .38s var(--ease)}
+.swb svg{width:22px;height:22px;flex:none;stroke:currentColor;stroke-width:1.8;fill:none;transition:transform .2s var(--ease)}
+.swb.plein svg{transform:scale(1.2)}
+.swb span{display:none}.swb.large span{display:inline}
+/* Question avant de supprimer */
+.alerte{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.35);animation:alF .2s}
+.alerte>div{width:min(320px,100%);max-height:100%;overflow:auto;padding:20px 16px 16px;border-radius:26px;background:var(--card);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3);animation:ctxIn .25s cubic-bezier(.2,.9,.25,1)}
+.alerte h3{font-size:calc(17px*var(--ts,1));overflow-wrap:anywhere}
+.alerte p{font-size:calc(14px*var(--ts,1));color:var(--muted);margin:8px 0 18px;white-space:pre-line}
+.alerte .deux{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+html.gros .alerte .deux{grid-template-columns:1fr}
+.alerte button{min-height:48px;border-radius:40px;background:rgba(118,118,128,.16);font-weight:600}
+.alerte .oui{background:#d70015;color:#fff}
+.alerte button:active{opacity:.7}
+@keyframes alF{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.ocard.gl.pose,.swb.pose{transition:none!important}}
 /* Pointeur (souris, trackpad) : flèche sur les boutons, main sur les liens ; chaque élément répond au survol */
 @media (hover:hover) and (pointer:fine){
   button,[role=button],.stk[data-stk],.pay-stat,.sw input,label{cursor:default}
@@ -2705,24 +2728,30 @@ function drawOrderPick() {
 function closeOrder() { $('osheet').classList.remove('open'); if (!$('sheet').classList.contains('open')) $('scrim').classList.remove('open'); oCur = null; }
 $('oStatus').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { haptic(); oPick.statut = b.dataset.v; drawOrderPick(); } };
 $('oEnvoi').onclick = e => { const b = e.target.closest('[data-e]'); if (b) { haptic(); oPick.envoi = b.dataset.e; drawOrderPick(); } };
+// Retire une commande (app, feuille, colis SENDIT). Renvoie true si c'est fait.
+async function supprimerCommande(o) {
+  try {
+    const r = await callScriptJson({ action: 'supprimer', id: o.id });
+    if (!r || !r.ok) { toast(r && r.erreur ? r.erreur : 'Suppression impossible', false); return false; }
+    ordersRecent = ordersRecent.filter(x => x.id !== o.id); ordersMain = ordersMain.filter(x => x.id !== o.id);
+    orders = orders.filter(x => x.id !== o.id);
+    if (oCur && oCur.id === o.id) closeOrder();
+    renderOrders(); renderTotals(); renderStock();
+    toast('Commande supprimée · dans la corbeille');
+    journal('Commande supprimée', `${o.nom || 'Commande'} · ${o.ville || ''} · ${o.couleur || ''}${o.senditCode ? ' · colis ' + o.senditCode + ' supprimé' : ''}`);
+    return true;
+  } catch (e) { console.error(e); toast('Pas de connexion avec le serveur', false); return false; }
+}
+const msgSuppr = o => o.senditCode ? `Elle sera retirée de l’app, de Google Sheets ET le colis ${o.senditCode} sera supprimé chez SENDIT.\nVous pourrez la restaurer depuis la corbeille (sans le colis).`
+  : 'Elle sera retirée de l’app et de Google Sheets.\nVous pourrez la restaurer depuis la corbeille.';
 $('oDel').onclick = async () => {
   if (!oCur) return;
   const o = oCur;
-  const msg = o.senditCode ? `Supprimer la commande de ${o.nom || 'ce client'} ?\nElle sera retirée de l’app, de Google Sheets ET le colis ${o.senditCode} sera supprimé chez SENDIT.\nVous pourrez la restaurer depuis la corbeille (sans le colis).`
-                           : `Supprimer la commande de ${o.nom || 'ce client'} ?\nElle sera retirée de l’app et de Google Sheets.\nVous pourrez la restaurer depuis la corbeille.`;
-  if (!confirm(msg)) return;
+  if (!confirm(`Supprimer la commande de ${o.nom || 'ce client'} ?\n` + msgSuppr(o))) return;
   if (!(await reauth('Mot de passe pour supprimer :'))) return;
   $('oDel').disabled = true; $('oDel').textContent = 'Suppression…';
-  try {
-    const r = await callScriptJson({ action: 'supprimer', id: o.id });
-    if (!r || !r.ok) { toast(r && r.erreur ? r.erreur : 'Suppression impossible', false); return; }
-    ordersRecent = ordersRecent.filter(x => x.id !== o.id); ordersMain = ordersMain.filter(x => x.id !== o.id);
-    orders = orders.filter(x => x.id !== o.id);
-    closeOrder(); renderOrders(); renderTotals(); renderStock();
-    toast('Commande supprimée · dans la corbeille');
-    journal('Commande supprimée', `${o.nom || 'Commande'} · ${o.ville || ''} · ${o.couleur || ''}${o.senditCode ? ' · colis ' + o.senditCode + ' supprimé' : ''}`);
-  } catch (e) { console.error(e); toast('Pas de connexion avec le serveur', false); }
-  finally { $('oDel').disabled = false; $('oDel').textContent = 'Supprimer la commande'; }
+  await supprimerCommande(o);
+  $('oDel').disabled = false; $('oDel').textContent = 'Supprimer la commande';
 };
 $('jBtn').onclick = () => { haptic(); openJournal(); };
 $('jCancel').onclick = closeJournal;
@@ -3930,7 +3959,81 @@ majTaille();
   // pas de « clic » juste après un appui long, un glissement ou la fermeture du menu
   document.addEventListener('click', e => { if (Math.abs(Date.now() - bloque) < 350 && !(menu && menu.contains(e.target))) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
-const APP_V = 'guvae-v97';                              // = nom du cache dans sw.js (à changer ensemble)
+// Question oui / non, façon iPhone. Renvoie true si « oui ».
+const demander = (titre, texte, oui) => new Promise(ok => {
+  const avant = document.activeElement, a = document.createElement('div');
+  a.className = 'alerte'; a.setAttribute('role', 'alertdialog'); a.setAttribute('aria-modal', 'true'); a.setAttribute('aria-label', titre);
+  a.innerHTML = `<div><h3>${esc(titre)}</h3><p>${esc(texte)}</p><div class="deux"><button class="non">Annuler</button><button class="oui">${esc(oui)}</button></div></div>`;
+  const fin = v => { document.removeEventListener('keydown', touche, true); a.remove(); if (avant && avant.isConnected) avant.focus({ preventScroll: true }); ok(v); };
+  const touche = e => {
+    e.stopPropagation();
+    if (e.key === 'Escape') { e.preventDefault(); fin(false); }
+    if (e.key === 'Tab') { e.preventDefault(); a.querySelector(document.activeElement.className === 'non' ? '.oui' : '.non').focus(); }
+  };
+  a.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('button'); if (b) { haptic(); fin(b.className === 'oui'); } });
+  document.addEventListener('keydown', touche, true);
+  document.body.appendChild(a); a.querySelector('.non').focus();
+});
+// Commandes : la carte suit le doigt. Un peu = le bouton reste visible ; loin = l'action part toute seule.
+(() => {
+  const L = 104, IC = { suppr: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', modif: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>' };
+  let g = null, pose = null, fini = 0;
+  const place = (s, d) => {   // d < 0 : vers la gauche
+    const l = Math.max(0, Math.abs(d) - 8), { el, b } = s;
+    el.style.transform = d ? `translateX(${d}px)` : '';
+    b.style.width = l + 'px'; b.style.left = (el.offsetLeft + (d < 0 ? el.offsetWidth - l : 0)) + 'px';
+    b.classList.toggle('large', l > 84);
+  };
+  const anime = (s, d) => { s.el.classList.add('pose'); s.b.classList.add('pose'); place(s, d); s.d = d; };
+  const ferme = s => { if (!s) return; if (pose === s) pose = null; anime(s, 0); setTimeout(() => { s.b.remove(); s.el.classList.remove('gl', 'pose'); s.el.style.transform = ''; }, reduceMotion ? 0 : 390); };
+  const agir = async s => {
+    const o = orders.find(x => x.id === s.el.dataset.oid); if (!o || s.pris) { if (!o) ferme(s); return; }
+    if (s.sens > 0) { ferme(s); openEdit(o); return; }
+    s.pris = true; pose = null; anime(s, -L);
+    if (!(await demander(`Supprimer la commande de ${o.nom || 'ce client'} ?`, msgSuppr(o), 'Supprimer'))) { s.pris = false; ferme(s); return; }
+    anime(s, -(s.el.offsetWidth + 8)); s.b.disabled = true; s.b.querySelector('span').textContent = 'Suppression…';
+    if (!(await supprimerCommande(o))) { s.pris = false; ferme(s); }
+  };
+  document.addEventListener('pointerdown', e => {
+    if (pose && !pose.b.contains(e.target)) { ferme(pose); fini = Date.now(); }
+    if (e.pointerType === 'mouse' || !e.isPrimary) return;
+    const el = e.target.closest && e.target.closest('.ocard[data-oid]'); if (!el || el.classList.contains('gl')) return;
+    g = { el, id: e.pointerId, x: e.clientX, y: e.clientY, bord: e.clientX < 24, h: [] };
+  }, { passive: true });
+  document.addEventListener('pointermove', e => {
+    if (!g || e.pointerId !== g.id) return;
+    const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (!g.b) {
+      if (Math.hypot(dx, dy) < 10) return;
+      if (document.querySelector('.ctx') || !g.el.isConnected || Math.abs(dx) < Math.abs(dy) * 1.2 || (dx > 0 && g.bord)) { g = null; return; }   // défilement, menu ouvert, ou « retour » du système
+      g.sens = Math.sign(dx); g.x = e.clientX;
+      const k = g.sens < 0 ? 'suppr' : 'modif', b = g.b = document.createElement('button'), s = g;
+      b.className = 'swb ' + k; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg><span>${k === 'suppr' ? 'Supprimer' : 'Modifier'}</span>`;
+      b.setAttribute('aria-label', k === 'suppr' ? 'Supprimer' : 'Modifier');
+      b.style.top = g.el.offsetTop + 'px'; b.style.height = g.el.offsetHeight + 'px';
+      b.onclick = ev => { ev.stopPropagation(); haptic(); agir(s); };
+      g.el.classList.remove('al-in', 'held'); g.el.classList.add('gl'); g.el.after(b);
+    }
+    const d = Math.max(0, (e.clientX - g.x) * g.sens), plein = d > g.el.offsetWidth * .5;
+    if (plein !== !!g.plein) { g.plein = plein; g.b.classList.toggle('plein', plein); haptic(); }
+    g.d = d * g.sens; place(g, g.d);
+    g.h.push([e.timeStamp, d]); g.h = g.h.filter(p => e.timeStamp - p[0] < 100);
+  }, { passive: true });
+  const fin = e => {
+    if (!g || e.pointerId !== g.id) return;
+    const s = g; g = null; if (!s.b) return;
+    fini = Date.now();
+    if (!s.el.isConnected) return;
+    const a = s.h[0], b = s.h[s.h.length - 1], v = a && b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) * 1000 : 0, d = Math.abs(s.d || 0);
+    if (e.type === 'pointerup' && s.plein) agir(s);
+    else if (e.type === 'pointerup' && d + v * .1 > L / 2) { pose = s; anime(s, L * s.sens); }
+    else ferme(s);
+  };
+  document.addEventListener('pointerup', fin); document.addEventListener('pointercancel', fin);
+  // pas d'ouverture de la commande (ni WhatsApp) juste après un glissement
+  document.addEventListener('click', e => { if (Date.now() - fini < 350 && e.target.closest('.ocard')) { e.stopPropagation(); e.preventDefault(); } }, true);
+})();
+const APP_V = 'guvae-v98';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
