@@ -1550,6 +1550,8 @@ function trendPill(el, cur, prev, goodWhenUp = true) {
 
 // ---------- Animations inspirées de React Bits (reactbits.dev, © David Haz, MIT + Commons Clause) ----------
 let listAnim = false;
+// Change un titre sans effacer l'animation Blur Text en cours (anim = rejouer l'animation si le texte change)
+function setTitle(h, txt, anim) { if (h.textContent === txt) return; h.textContent = txt; if (anim && !reduceMotion && h.offsetParent) blurEl(h); }
 // Animated List : chaque carte arrive l'une après l'autre
 function animateList(box) {
   if (reduceMotion || !box) return;
@@ -1558,7 +1560,10 @@ function animateList(box) {
 // Blur Text : le titre de la page apparaît mot par mot, du flou au net
 function blurTitle(v) {
   if (reduceMotion) return;
-  const h = document.querySelector('#v-' + v + ' .page-head h1:not(.hidden)'); if (!h) return;
+  blurEl(document.querySelector('#v-' + v + ' .page-head h1:not(.hidden)'));
+}
+function blurEl(h) {
+  if (!h) return;
   const txt = h.textContent; if (!txt.trim()) return;
   h.innerHTML = txt.split(/(\s+)/).map((w, i) => /^\s+$/.test(w) ? w : `<span class="bt-w" style="--w:${i / 2}">${esc(w)}</span>`).join('');
   h.setAttribute('aria-label', txt);
@@ -1689,7 +1694,7 @@ function setTotTab(t) {
   if (typeof navMark === 'function') navMark();
   $('histBack').classList.toggle('hidden', t !== 'hist');
   $('totSum').classList.toggle('hidden', t !== 'sum'); $('totHist').classList.toggle('hidden', t !== 'hist');
-  $('totTitle').textContent = t === 'hist' ? 'Historique' : 'Totaux';
+  setTitle($('totTitle'), t === 'hist' ? 'Historique' : 'Totaux');
   $('totSub').classList.toggle('hidden', t !== 'sum'); $('histSub').classList.toggle('hidden', t !== 'hist');
   if (t === 'hist') renderHist(true); else renderTotals(true);
 }
@@ -1800,7 +1805,7 @@ let lastHomeKey = '';
 function renderHome(fresh) {
   const now = new Date();
   $('today').textContent = cap(now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
-  $('hello').textContent = 'Bonjour, ' + (me ? nameOf(me) : '');
+  setTitle($('hello'), 'Bonjour, ' + (me ? nameOf(me) : ''), true);
   const bal = sumOf(ops, 'in') - sumOf(ops, 'out');
   const cur = inMonth(ops, monthKey(0)), prev = inMonth(ops, monthKey(-1));
   const ci = sumOf(cur, 'in'), co = sumOf(cur, 'out'), pi = sumOf(prev, 'in'), po = sumOf(prev, 'out');
@@ -2943,7 +2948,7 @@ function setCmdTab(t) {
   cmdTab = t;
   [...$('cmdTabs').children].forEach(b => b.classList.toggle('on', b.dataset.t === t));
   $('stkView').classList.toggle('hidden', t !== 'stk'); $('cmdView').classList.toggle('hidden', t !== 'cmd');
-  $('cmdTitle').textContent = t === 'stk' ? 'Stock' : 'Commandes';
+  setTitle($('cmdTitle'), t === 'stk' ? 'Stock' : 'Commandes', true);
   $('cmdSub').classList.toggle('hidden', t !== 'cmd'); $('stkSub').classList.toggle('hidden', t !== 'stk');
   if (t === 'stk') renderStock(true);
   navMark();
@@ -3686,7 +3691,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v92';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v93';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
