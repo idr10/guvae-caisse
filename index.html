@@ -1120,10 +1120,11 @@ html.dark .ctx{background:rgba(44,44,46,.92);box-shadow:0 0 0 .5px rgba(255,255,
 @media (prefers-reduced-transparency:reduce){.ctx{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
 /* Commandes : glisser la carte. Vers la gauche = Supprimer, vers la droite = Modifier */
 #olist{position:relative}
+@media (max-width:1023px){main{overflow-x:clip}}
 .ocard[data-oid]{touch-action:pan-y pinch-zoom}
 .ocard.gl{position:relative;z-index:1;opacity:1!important;transition:none}
 .ocard.gl.pose{transition:transform .38s var(--ease)}
-.swb{position:absolute;z-index:0;display:flex;align-items:center;justify-content:center;gap:8px;overflow:hidden;border-radius:var(--r-card);color:#fff;font-size:calc(14px*var(--ts,1));font-weight:600;white-space:nowrap}
+.swb{position:absolute;z-index:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;overflow:hidden;border-radius:var(--r-card);color:#fff;font-size:calc(14px*var(--ts,1));font-weight:600;white-space:nowrap}
 .swb.suppr{background:#d70015}.swb.modif{background:#0066cc}
 .swb.pose{transition:width .38s var(--ease),left .38s var(--ease)}
 .swb svg{width:22px;height:22px;flex:none;stroke:currentColor;stroke-width:1.8;fill:none;transition:transform .2s var(--ease)}
@@ -3982,7 +3983,7 @@ const demander = (titre, texte, oui) => new Promise(ok => {
     const l = Math.max(0, Math.abs(d) - 8), { el, b } = s;
     el.style.transform = d ? `translateX(${d}px)` : '';
     b.style.width = l + 'px'; b.style.left = (el.offsetLeft + (d < 0 ? el.offsetWidth - l : 0)) + 'px';
-    b.classList.toggle('large', l > 84);
+    b.classList.toggle('large', l > 76);
   };
   const anime = (s, d) => { s.el.classList.add('pose'); s.b.classList.add('pose'); place(s, d); s.d = d; };
   const ferme = s => { if (!s) return; if (pose === s) pose = null; anime(s, 0); setTimeout(() => { s.b.remove(); s.el.classList.remove('gl', 'pose'); s.el.style.transform = ''; }, reduceMotion ? 0 : 390); };
