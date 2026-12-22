@@ -1373,7 +1373,7 @@ html.dark .roue{background:#1c1c1e}html.dark .roue .sel{background:#48484a}
 .cs-c{display:flex;gap:5px;transition:gap .34s cubic-bezier(.4,0,.2,1),opacity .2s .16s}
 .cs-c span{position:relative;flex:1;height:56px;border-radius:14px;background:var(--card);overflow:hidden;display:grid;place-items:center;transition:background-color .14s,color .1s}
 .cs-c i{position:absolute;width:22%;height:2px;border-radius:2px;background:var(--ink);opacity:.24}
-.cs-c b{font-size:32px;line-height:1;opacity:0;transform:translateY(8px);transition:transform .3s var(--ressort),opacity .15s}
+.cs-c b{width:13px;height:13px;border-radius:50%;background:currentColor;font-size:0;opacity:0;transform:translateY(8px);transition:transform .3s var(--ressort),opacity .15s}
 .cs-c .plein b{opacity:1;transform:none}.cs-c .plein i{opacity:0}
 .foc .cs-c .la{background:color-mix(in srgb,var(--ink) 11%,var(--card))}.foc .cs-c .la i{width:1.5px;height:24px;opacity:1;animation:csBat 1s linear infinite}
 @keyframes csBat{0%,42%,100%{opacity:1}56%,86%{opacity:0}}
@@ -1818,7 +1818,7 @@ html.dark .roue{background:#1c1c1e}html.dark .roue .sel{background:#48484a}
     </div>
     <div class="rpage" data-page="code" data-title="Code de la corbeille">
       <p class="rnote">Demandé pour effacer pour toujours un élément de la corbeille. Le même code sur les deux téléphones.</p>
-      <div class="card"><div class="rline"><div class="t">Code</div><span class="sv" id="cdEtat"></span></div></div>
+      <div class="card"><div class="rline"><div class="t">Code</div><span class="sv" id="cdEtat" style="letter-spacing:.12em;font-weight:600"></span></div></div>
       <button class="btn dark block press" id="cdChanger" style="margin-top:12px">Choisir le code</button>
       <button class="btn light block press hidden" id="cdOubli" style="margin-top:10px">Code oublié ?</button>
     </div>
