@@ -1406,6 +1406,7 @@ html.dark .pave button{background:linear-gradient(160deg,rgba(255,255,255,.2),rg
 .alerte .oeil{position:absolute;right:4px;top:4px;width:44px;height:44px;min-height:0;display:grid;place-items:center;background:none;color:var(--muted)}.alerte .oeil::before,.alerte .oeil::after{display:none}
 .oeil svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.oeil .b{stroke-dasharray:1;stroke-dashoffset:0;transition:stroke-dashoffset .22s ease-out}.oeil[aria-pressed=true] .b{stroke-dashoffset:1;opacity:0;transition:stroke-dashoffset .22s ease-out,opacity .01s .22s}
 .alerte .oui:disabled{opacity:.6}
+.hval.num{width:auto;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1821,7 +1822,7 @@ html.dark .pave button{background:linear-gradient(160deg,rgba(255,255,255,.2),rg
         <div class="rchips" id="rPayJours"></div>
         <div class="rline"><div class="t">À partir de<small>L’heure de la première question</small></div><button class="hval num" id="rRoueB" type="button" aria-expanded="false" aria-controls="rRoueP">13 h</button><input id="rPayH" type="hidden" data-min="0" data-max="23" data-err="Heure : entre 0 et 23"></div>
         <div class="pli" id="rRoueP" inert><div><div class="roue" id="rRoue" role="spinbutton" tabindex="0" aria-label="Heure" aria-valuemin="0" aria-valuemax="23"></div></div></div>
-        <div class="rline"><div class="t">Redemander après<small>Minutes, si vous répondez « Pas encore »</small></div><input class="num" id="rPayR" type="text" inputmode="numeric" data-min="15" data-max="720" data-err="Redemander : entre 15 et 720 minutes"></div></div>
+        <div class="rline"><div class="t">Redemander après<small>Si vous répondez « Pas encore »</small></div><button class="hval num" id="rRoueRB" type="button" aria-expanded="false" aria-controls="rRoueRP"></button><input id="rPayR" type="hidden" data-min="15" data-max="720" data-err="Redemander : entre 15 et 720 minutes"></div><div class="pli" id="rRoueRP" inert><div><div class="roue" id="rRoueR" role="spinbutton" tabindex="0" aria-label="Redemander après" aria-valuemin="15" aria-valuemax="720"></div></div></div></div>
     </div>
     <div class="rpage" data-page="caisse" data-title="Motifs de la caisse">
       <h4 class="rgl">Entrées</h4>
@@ -1853,7 +1854,7 @@ html.dark .pave button{background:linear-gradient(160deg,rgba(255,255,255,.2),rg
       <div class="card"><div class="rline"><div class="t">Code</div><span class="sv" id="entEtat" style="letter-spacing:.12em;font-weight:600"></span></div></div>
       <button class="btn dark block press" id="entChanger" style="margin-top:12px">Choisir le code</button>
       <button class="btn light block press hidden" id="entRetirer" style="margin-top:10px">Désactiver le code</button>
-      <div class="card" style="margin-top:22px"><div class="rline"><div class="t">Redemander après<small>Minutes hors de l’application (0 = à chaque fois). Pour le code et Face ID, sur les deux téléphones</small></div><input class="num" id="rFid" type="text" inputmode="numeric" data-min="0" data-max="120" data-err="Redemander : entre 0 et 120 minutes"></div></div>
+      <div class="card" style="margin-top:22px"><div class="rline"><div class="t">Redemander après<small>Temps hors de l’app. Pour le code et Face ID, sur les deux téléphones</small></div><button class="hval num" id="rRoueFB" type="button" aria-expanded="false" aria-controls="rRoueFP"></button><input id="rFid" type="hidden" data-min="0" data-max="120" data-err="Redemander : entre 0 et 120 minutes"></div><div class="pli" id="rRoueFP" inert><div><div class="roue" id="rRoueF" role="spinbutton" tabindex="0" aria-label="Redemander après" aria-valuemin="0" aria-valuemax="120"></div></div></div></div>
     </div>
   </div>
 </div>
@@ -4558,12 +4559,12 @@ const demanderCode = (etapes, ton = 'noir') => new Promise(res => {
   document.addEventListener('keydown', touche, true);
   document.body.appendChild(a); etape(); inp.focus();
 });
-// Time Wheel : la roue de l'heure (réglage du virement)
-(() => {
-  const el = $('rRoue'), H = 36, N = 24, mod = n => ((n % N) + N) % N;
+// Time Wheel : la roue des heures et des délais (Réglages)
+const roue = (id, inp, vals, court, lu) => {
+  const el = $(id), bt = $(id + 'B'), pli = $(id + 'P'), H = 36; let N = vals.length; const mod = n => ((n % N) + N) % N;
   el.innerHTML = '<i class="sel"></i>' + '<span></span>'.repeat(9);
   const t = [...el.querySelectorAll('span')]; let pos = 13, but = 13, raf = 0, g = null, molette = 0;
-  const dessine = () => { const c = Math.round(pos); t.forEach((x, k) => { const n = c + k - 4, d = n - pos, w = Math.abs(d); x.textContent = mod(n) + ' h'; x.style.transform = `translateY(${Math.sin(Math.max(-1.5, Math.min(1.5, d * .36))) * H / .36}px) rotateX(${-d * 20}deg)`; x.style.opacity = Math.max(0, 1 - w * .33); x.classList.toggle('on', w < .5); }); };
+  const dessine = () => { const c = Math.round(pos); t.forEach((x, k) => { const n = c + k - 4, d = n - pos, w = Math.abs(d); x.textContent = court(vals[mod(n)]); x.style.transform = `translateY(${Math.sin(Math.max(-1.5, Math.min(1.5, d * .36))) * H / .36}px) rotateX(${-d * 20}deg)`; x.style.opacity = Math.max(0, 1 - w * .33); x.classList.toggle('on', w < .5); }); };
   const va = (n, tout) => {
     but = n; cancelAnimationFrame(raf); if (tout || reduceMotion) { pos = but; dessine(); return; }
     let av = performance.now(), v = 0;
@@ -4571,11 +4572,13 @@ const demanderCode = (etapes, ton = 'noir') => new Promise(res => {
       if (Math.abs(pos - but) < .003 && Math.abs(v) < .02) { pos = but; dessine(); return; } dessine(); raf = requestAnimationFrame(pas); };
     raf = requestAnimationFrame(pas);
   };
-  const lab = h => { $('rRoueB').textContent = h + ' h'; el.setAttribute('aria-valuenow', h); el.setAttribute('aria-valuetext', h + ' heures'); };
-  const choisit = n => { n = Math.round(n); const h = mod(n), i = $('rPayH'); va(n); if (String(h) === i.value) return; lab(h); i.value = h; haptic(); i.dispatchEvent(new Event('input', { bubbles: true })); };
-  window.majRoue = () => { const h = mod(+$('rPayH').value || 0); lab(h); if (!g && h !== mod(Math.round(but))) va(h, true); };
-  va(13, true);
-  $('rRoueB').onclick = () => { haptic(); const o = $('rRoueP').classList.toggle('ouvert'); $('rRoueB').setAttribute('aria-expanded', o); $('rRoueP').inert = !o; };
+  const lab = h => { bt.textContent = court(h); el.setAttribute('aria-valuenow', h); el.setAttribute('aria-valuetext', lu(h)); };
+  const choisit = n => { n = Math.round(n); const h = vals[mod(n)], i = $(inp); va(n); if (String(h) === i.value) return; lab(h); i.value = h; haptic(); i.dispatchEvent(new Event('input', { bubbles: true })); };
+  const maj = () => { if ($(inp).value === '') return; const h = +$(inp).value; let neuf = false;
+    if (!vals.includes(h)) { vals = [...vals, h].sort((a, b) => a - b); N = vals.length; neuf = true; }   // une valeur déjà choisie à la main reste possible
+    lab(h); if (!g && (neuf || vals.indexOf(h) !== mod(Math.round(but)))) va(vals.indexOf(h), true); };
+  va(0, true);
+  bt.onclick = () => { haptic(); const o = pli.classList.toggle('ouvert'); bt.setAttribute('aria-expanded', o); pli.inert = !o; };
   el.addEventListener('pointerdown', e => { if (!e.isPrimary) return; e.stopPropagation(); try { el.setPointerCapture(e.pointerId); } catch {} cancelAnimationFrame(raf); g = { y: e.clientY, p: pos, h: [[e.timeStamp, e.clientY]] }; });
   el.addEventListener('pointermove', e => { if (!g) return; const av = Math.round(pos); pos = g.p + (g.y - e.clientY) / H; if (Math.round(pos) !== av) haptic(); g.h.push([e.timeStamp, e.clientY]); g.h = g.h.filter(x => e.timeStamp - x[0] < 90); dessine(); });
   const fin = e => { if (!g) return; const s = g; g = null;
@@ -4585,6 +4588,14 @@ const demanderCode = (etapes, ton = 'noir') => new Promise(res => {
   el.addEventListener('pointerup', fin); el.addEventListener('pointercancel', fin);
   el.addEventListener('wheel', e => { e.preventDefault(); molette += e.deltaY; if (Math.abs(molette) > 24) { choisit(Math.round(but) + Math.sign(molette)); molette = 0; } }, { passive: false });
   el.addEventListener('keydown', e => { const d = { ArrowDown: 1, ArrowUp: -1, PageDown: 5, PageUp: -5 }[e.key]; if (d) { e.preventDefault(); choisit(Math.round(but) + d); } });
+  return maj;
+};
+(() => {
+  const min = m => m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''), dit = m => m < 60 ? m + ' minutes' : Math.floor(m / 60) + ' heures ' + (m % 60 || '');
+  const l = [roue('rRoue', 'rPayH', [...Array(24).keys()], h => h + ' h', h => h + ' heures'),
+    roue('rRoueR', 'rPayR', [15, 30, 45, 60, 90, 120, 180, 240, 360, 480, 720], min, dit),
+    roue('rRoueF', 'rFid', [0, 1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120], m => m ? min(m) : 'À chaque fois', m => m ? dit(m) : 'À chaque fois')];
+  window.majRoue = () => l.forEach(f => f());
 })();
 // Sling Button : on tire le « + » comme un lance-pierre et on lâche (un simple toucher marche toujours)
 (() => {
