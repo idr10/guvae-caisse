@@ -3929,7 +3929,7 @@ majTaille();
     if (menu && !menu.contains(e.target)) { fermer(); bloque = Date.now(); return; }
     if (e.pointerType === 'mouse' || !e.isPrimary) return;
     const el = cible(e); if (!el) return;
-    g = { el, id: e.pointerId, x: e.clientX, y: e.clientY, h: [] };
+    g = { el, id: e.pointerId, x: e.clientX, y: e.clientY, t0: e.timeStamp, h: [] };
     g.d = setTimeout(() => g && g.el === el && !g.acts && el.classList.add('held'), 180);
     g.t = setTimeout(() => { if (!g || g.el !== el || g.acts) return; const { x, y } = g; annuler(); g = null; bloque = Date.now() + 1e9; ouvrir(el, x, y); }, 500);
   }, { passive: true });
@@ -3942,7 +3942,7 @@ majTaille();
       if (!g.el.dataset.id || dx > 0 || Math.abs(dx) < Math.abs(dy) * 1.2 || g.el.querySelector('.acts')) { g = null; return; }
       document.querySelectorAll('.item .acts').forEach(x => x.remove());
       g.el.insertAdjacentHTML('beforeend', '<div class="acts glisse"><button class="edit">Modifier</button><button class="del">Supprimer</button></div>');
-      g.acts = g.el.querySelector('.acts'); g.w = g.acts.offsetWidth + 8; g.x = e.clientX; g.el.style.overflow = 'hidden';
+      g.acts = g.el.querySelector('.acts'); g.w = g.acts.offsetWidth + 8; g.x -= 10; g.h = [[g.t0, 0]]; g.el.style.overflow = 'hidden';
     }
     let d = g.x - e.clientX; if (d > g.w) d = g.w + (d - g.w) * .25;                    // au bout : résiste
     g.cur = Math.max(0, d); g.acts.style.transform = `translate(${g.w - g.cur}px,-50%)`;
@@ -3991,7 +3991,7 @@ const demander = (titre, texte, oui) => new Promise(ok => {
     b.classList.toggle('large', l > 76);
   };
   const anime = (s, d) => { s.el.classList.add('pose'); s.b.classList.add('pose'); place(s, d); s.d = d; };
-  const ferme = s => { if (!s) return; if (pose === s) pose = null; anime(s, 0); setTimeout(() => { s.b.remove(); s.el.classList.remove('gl', 'pose'); s.el.style.transform = ''; finGlisse(s); }, reduceMotion ? 0 : 390); };
+  const ferme = s => { if (!s) return; if (pose === s) pose = null; anime(s, 0); clearTimeout(s.t); s.t = setTimeout(() => { s.b.remove(); s.el.classList.remove('gl', 'pose'); s.el.style.transform = ''; finGlisse(s); }, reduceMotion ? 0 : 390); };
   const agir = async s => {
     const o = orders.find(x => x.id === s.el.dataset.oid); if (!o || s.pris) { if (!o) ferme(s); return; }
     if (s.sens > 0) { ferme(s); openEdit(o); return; }
@@ -4001,20 +4001,29 @@ const demander = (titre, texte, oui) => new Promise(ok => {
     if (!(await supprimerCommande(o))) { s.pris = false; ferme(s); }
   };
   document.addEventListener('pointerdown', e => {
-    if (pose && !pose.b.contains(e.target)) { ferme(pose); fini = Date.now(); }
+    if (pose && !pose.b.contains(e.target) && !pose.el.contains(e.target)) { ferme(pose); fini = Date.now(); }
     if (e.pointerType === 'mouse' || !e.isPrimary) return;
     if (g && g.b) ferme(g);
     g = null;
-    const el = e.target.closest && e.target.closest('.ocard[data-oid]'); if (!el || el.classList.contains('gl')) return;
-    g = { el, id: e.pointerId, x: e.clientX, y: e.clientY, bord: e.clientX < 24, h: [] };
+    const el = e.target.closest && e.target.closest('.ocard[data-oid]'); if (!el) return;
+    if (el.classList.contains('gl')) {                    // carte déjà ouverte ou qui se referme : on la reprend là où elle est
+      const s = glisse; if (!s || s.el !== el || s.pris) return;
+      clearTimeout(s.t); pose = null;
+      const d0 = new DOMMatrix(getComputedStyle(el).transform).m41;
+      el.classList.remove('pose'); s.b.classList.remove('pose'); place(s, d0);
+      Object.assign(s, { id: e.pointerId, x: e.clientX - d0, x0: e.clientX, y: e.clientY, d: d0, repris: true, h: [[e.timeStamp, Math.abs(d0)]] });
+      g = s; return;
+    }
+    g = { el, id: e.pointerId, x: e.clientX, y: e.clientY, bord: e.clientX < 24, h: [], t0: e.timeStamp };
   }, { passive: true });
   document.addEventListener('pointermove', e => {
     if (!g || e.pointerId !== g.id) return;
+    if (g.repris) { if (Math.abs(e.clientX - g.x0) < 10) return; g.repris = false; }
     const dx = e.clientX - g.x, dy = e.clientY - g.y;
     if (!g.b) {
       if (Math.hypot(dx, dy) < 10) return;
-      if (document.querySelector('.ctx') || !g.el.isConnected || Math.abs(dx) < Math.abs(dy) * 1.2 || (dx > 0 && g.bord)) { g = null; return; }   // défilement, menu ouvert, ou « retour » du système
-      g.sens = Math.sign(dx); g.x = e.clientX;
+      if (document.querySelector('.ctx') || !g.el.isConnected || Math.abs(dx) < Math.abs(dy) || (dx > 0 && g.bord)) { g = null; return; }   // défilement, menu ouvert, ou « retour » du système
+      g.sens = Math.sign(dx); g.x += 10 * g.sens; g.h = [[g.t0, 0]];   // geste rapide : la distance déjà faite compte
       const k = g.sens < 0 ? 'suppr' : 'modif', b = g.b = document.createElement('button'), s = g;
       b.className = 'swb ' + k; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg><span>${k === 'suppr' ? 'Supprimer' : 'Modifier'}</span>`;
       b.setAttribute('aria-label', k === 'suppr' ? 'Supprimer' : 'Modifier');
@@ -4033,15 +4042,18 @@ const demander = (titre, texte, oui) => new Promise(ok => {
     if (!g || e.pointerId !== g.id) return;
     const s = g; g = null; if (!s.b) return;
     fini = Date.now();
-    const a = s.h[0], b = s.h[s.h.length - 1], v = a && b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) * 1000 : 0, d = Math.abs(s.d || 0);
-    if (d + (e.type === 'pointerup' ? v * .1 : 0) > L / 2) { pose = s; anime(s, L * s.sens); }
+    const a = s.h[0], b = s.h[s.h.length - 1], d = Math.abs(s.d || 0);
+    if (s.repris) { s.repris = false; ferme(s); return; }   // simple toucher sur la carte ouverte : elle se referme
+    const v = a && e.timeStamp - b[0] < 80 ? (b[1] - a[1]) / Math.max(16, b[0] - a[0]) * 1000 : 0;   // px/s ; doigt arrêté = 0
+    if (e.type === 'pointerup' && d > 40 && d + v * .2 >= s.el.offsetWidth * .7) { haptic(); agir(s); }   // geste vif = comme aller à 70 %
+    else if (d + (e.type === 'pointerup' ? v * .1 : 0) > L / 2) { pose = s; anime(s, L * s.sens); }
     else ferme(s);
   };
   document.addEventListener('pointerup', fin); document.addEventListener('pointercancel', fin);
   // pas d'ouverture de la commande (ni WhatsApp) juste après un glissement
   document.addEventListener('click', e => { if (Date.now() - fini < 350 && e.target.closest('.ocard')) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
-const APP_V = 'guvae-v99';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v100';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
