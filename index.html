@@ -110,12 +110,9 @@ section.view{padding-top:calc(env(safe-area-inset-top) + 20px)}
 .pill.up{background:var(--in-bg);color:var(--in)}
 .pill.down{background:var(--danger-bg);color:var(--danger)}
 .pill.flat{background:var(--tile);color:var(--muted)}
-.dots-bg{background-image:radial-gradient(rgba(18,18,22,.07) 1.2px,transparent 1.3px);background-size:14px 14px;background-position:right -4px top -4px}
 
 /* Carte principale (sombre) */
 .hero{position:relative;overflow:hidden;background:var(--ink);color:#fff;border-radius:var(--r-card);padding:18px 18px 20px}
-.hero::after{content:"";position:absolute;inset:0 0 0 45%;background-image:radial-gradient(rgba(255,255,255,.09) 1.2px,transparent 1.3px);background-size:14px 14px;pointer-events:none;
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 40%);mask-image:linear-gradient(90deg,transparent,#000 40%)}
 .hero .top{display:flex;justify-content:space-between;align-items:flex-start}
 .hero .tile{background:#fff}
 .hero .lab{font-size:calc(13px*var(--ts,1));color:rgba(255,255,255,.7);margin-top:18px}
@@ -458,7 +455,6 @@ body{background:var(--page)}
 /* reflet spéculaire en haut à gauche */
 .card::before,.seg::before,nav::before,.hero::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
   z-index:-1;background:linear-gradient(160deg,rgba(255,255,255,.6) 0%,rgba(255,255,255,0) 42%)}
-.dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,transparent 1.3px),linear-gradient(135deg,rgba(255,255,255,.72),rgba(255,255,255,.42));background-size:14px 14px,auto}
 .tile{background:rgba(255,255,255,.65);border:1px solid rgba(255,255,255,.8);box-shadow:inset 0 1px 0 #fff,0 2px 6px rgba(18,18,22,.05)}
 .hero{background:linear-gradient(140deg,rgba(18,18,22,.92),rgba(18,18,22,.78));-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);
   border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 16px 40px rgba(18,18,22,.22)}
@@ -645,7 +641,7 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
 }
 /* Performance : le fond est blanc, donc le flou derrière les cartes ne se voit pas
    mais coûte cher au téléphone (surtout Android) → on l'enlève partout sur les cartes. */
-.card,.seg,.user,.glass,.tile,.btn.light,.dots-bg{-webkit-backdrop-filter:none;backdrop-filter:none}
+.card,.seg,.user,.glass,.tile,.btn.light{-webkit-backdrop-filter:none;backdrop-filter:none}
 /* Android : aucun flou du tout (barre, fenêtres, fond assombri), fonds pleins */
 html.android nav,html.android .sheet,html.android .scrim,html.android .toast,html.android .hero,html.android header::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.android nav{background:rgba(255,255,255,.98)}
@@ -653,7 +649,6 @@ html.android .sheet{background:#fff}
 html.android .scrim{background:rgba(18,18,22,.4)}
 html.android .hero{background:linear-gradient(140deg,#1d1d22,#2c2c31)}
 html.android .card,html.android .seg,html.android .glass{background:#fff}
-html.android .dots-bg{background-image:radial-gradient(rgba(18,18,22,.06) 1.2px,transparent 1.3px);background-color:#fff}
 @media (prefers-reduced-transparency: reduce){
   .glass,.card,.seg,.user,nav,.sheet,.btn.light{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
   .card::before,.seg::before,nav::before{display:none}
@@ -820,7 +815,6 @@ html,body,body{background:#f2f2f7}
 /* cartes : blanc plein, sans reflet ni ombre lourde (le fond gris sépare déjà) */
 .glass,.card,.seg,.user{background:#fff;border:0;box-shadow:0 .5px 0 rgba(0,0,0,.03);-webkit-backdrop-filter:none;backdrop-filter:none}
 .card::before,.seg::before{display:none}
-.dots-bg{background-image:radial-gradient(rgba(18,18,22,.05) 1.2px,transparent 1.3px);background-color:#fff;background-size:14px 14px}
 .tile{background:#f2f2f7;border:0;box-shadow:none}
 .hero .tile{background:#fff}
 .btn.light{background:#fff;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -892,7 +886,6 @@ html.dark,html.dark body{background:#000;color:var(--ink)}
 /* surfaces */
 html.dark .glass,html.dark .card,html.dark .seg,html.dark .user,html.dark .row,html.dark .rhero,html.dark .srow,html.dark .rline,html.dark .rchips,html.dark .radd,html.dark .rmod,html.dark .pcat,
 html.dark .btn.light,html.dark .motifs button,html.dark .field,html.dark .sheet .field,html.dark .sheet .card,html.dark .rsync button,html.dark .pcols span.pas,html.dark .dates input,html.dark .recu,html.dark .colors button.on,html.dark .st-chips button{background-color:#1c1c1e}
-html.dark .dots-bg{background-image:radial-gradient(rgba(255,255,255,.06) 1.2px,transparent 1.3px)}
 html.dark .tile,html.dark .rline input.num,html.dark .rmod input,html.dark .rchips button,html.dark .pcols span,html.dark .pcat img,html.dark .pcat .noimg,html.dark .subs,html.dark .bar{background:#2c2c2e}
 html.dark .sheet,html.dark #rsheet.rset,html.dark .rpage,html.dark html.android .sheet{background:#000}
 html.dark .sheet{box-shadow:0 -10px 40px rgba(0,0,0,.6)}
@@ -1423,20 +1416,20 @@ html.dark .roue{background:#1c1c1e}html.dark .roue .sel{background:#48484a}
         </div>
 
         <div class="grid2 a-stats">
-          <div class="card stat dots-bg rv">
+          <div class="card stat rv">
             <div class="top"><span class="tile"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span><span class="pill flat" id="pIn">—</span></div>
             <div class="lab">Entrées du mois</div><b class="num" style="color:var(--in)" id="sIn">0</b><div class="sub">vs mois dernier</div>
           </div>
-          <div class="card stat dots-bg rv">
+          <div class="card stat rv">
             <div class="top"><span class="tile"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span><span class="pill flat" id="pOut">—</span></div>
             <div class="lab">Sorties du mois</div><b class="num" style="color:var(--out)" id="sOut">0</b><div class="sub">vs mois dernier</div>
           </div>
-          <div class="card stat dots-bg pay-stat rv" data-go="tot">
+          <div class="card stat pay-stat rv" data-go="tot">
             <div class="top"><span class="tile"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M3 11h18M7 15h3"/></svg></span><span class="pill flat" id="payWhen">—</span></div>
             <div class="lab">Paiement SENDIT</div><b class="num" style="color:var(--in)" id="payAmt">0</b><div class="sub" id="paySub"></div>
             <div class="sub pay-other hidden" id="payOther"></div>
           </div>
-          <div class="card stat dots-bg rv">
+          <div class="card stat rv">
             <div class="top"><span class="tile"><svg viewBox="0 0 24 24"><path d="M6 8h12l-1 12H7z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg></span></div>
             <div class="lab">Opérations du mois</div><b class="num" id="sCnt">0</b><div class="sub" id="sCntSub">ce mois</div>
           </div>
@@ -4515,7 +4508,7 @@ const demander = (titre, texte, oui, { icone = 'suppr', ton = 'rouge', non = 'An
   // pas d'ouverture de la commande (ni WhatsApp) juste après un glissement
   document.addEventListener('click', e => { if (Date.now() - fini < 350 && e.target.closest('.ocard')) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
-const APP_V = 'guvae-v102';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v103';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
