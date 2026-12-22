@@ -1017,8 +1017,10 @@ html.dark .spill.s-nouveau{background-image:linear-gradient(110deg,transparent 3
 }
 /* Barres de défilement fines, sans flèches, qui flottent (style macOS) */
 @media (hover:hover) and (pointer:fine){
-  .rpage,.sheet,main,html{scrollbar-width:thin;scrollbar-color:rgba(0,0,0,.28) transparent}
-  html.dark .rpage,html.dark .sheet,html.dark main,html.dark{scrollbar-color:rgba(255,255,255,.3) transparent}
+  @supports (-moz-appearance:none){
+    .rpage,.sheet{scrollbar-width:thin;scrollbar-color:rgba(0,0,0,.28) transparent}
+    html.dark .rpage,html.dark .sheet{scrollbar-color:rgba(255,255,255,.3) transparent}
+  }
   .rpage::-webkit-scrollbar,.sheet::-webkit-scrollbar{width:12px;background:transparent}
   .rpage::-webkit-scrollbar-button,.sheet::-webkit-scrollbar-button{display:none;height:0}
   .rpage::-webkit-scrollbar-track,.sheet::-webkit-scrollbar-track{background:transparent}
@@ -3715,7 +3717,7 @@ document.addEventListener('keydown', e => {
 });
 new MutationObserver(() => document.querySelectorAll('.item:not([tabindex]),.ocard:not([tabindex]),.crow[data-colis]:not([tabindex]),.pay-stat:not([tabindex])')
   .forEach(el => { el.tabIndex = 0; el.setAttribute('role', 'button'); })).observe(document.body, { childList: true, subtree: true });
-const APP_V = 'guvae-v94';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v95';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
