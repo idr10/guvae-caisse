@@ -986,7 +986,8 @@ html.theme-anim,html.theme-anim *{transition:background-color .4s ease,color .4s
    Animations inspirées de React Bits (reactbits.dev) — v92
    Copyright (c) 2026 David Haz — MIT + Commons Clause (usage dans une application)
    Blur Text · Animated List · Glare Hover · Spotlight Card · Shiny Text · Count Up · Glass Surface ·
-   Rubber Segment · Status Mark · Swipe Toast · Squish Switch · Spring Check · Bell Toggle
+   Rubber Segment · Status Mark · Swipe Toast · Squish Switch · Spring Check · Bell Toggle ·
+   Glass Icons · Context Meter · Activity Ribbon · Rewrite Diff · Agent Gate · Time Wheel · Sling Button
    ========================================================= */
 /* Blur Text : titres de page mot par mot */
 .bt-w{display:inline-block;white-space:pre;opacity:0;filter:blur(10px);transform:translateY(-10px);animation:btIn .7s cubic-bezier(.22,1,.36,1) forwards;animation-delay:calc(var(--w) * 90ms)}
@@ -1262,6 +1263,105 @@ html.dark .toast .marq.oui{stroke:#177340}html.dark .toast .marq.non{stroke:#c42
 .kcheck input:active{transform:scale(.92)}
 .kcheck input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.toast .marq *,.btn.attend::before{animation:none!important}.kcheck input::before,.kcheck input::after{transition:none}}
+/* =========================================================
+   React Bits — v102 : icônes en verre, cadran, ruban, diff, porte, roue, fronde
+   ========================================================= */
+/* Glass Icons : plaque de couleur penchée derrière, carré de verre devant */
+.tile{--g1:#85858d;--g2:#3c3c43;--gly:#fff;--vb:rgba(255,255,255,.42);position:relative;isolation:isolate;background:none!important;box-shadow:none!important}
+.tile::before,.tile::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.tile::before{z-index:-2;background:linear-gradient(135deg,var(--g1),var(--g2));transform-origin:100% 100%;transform:rotate(15deg) scale(.96);transition:transform .6s var(--ressort)}
+.tile::after{z-index:-1;background:linear-gradient(135deg,var(--g1),var(--g2));background:radial-gradient(130% 130% at 92% 12%,var(--g1) 22%,color-mix(in srgb,var(--g2) 88%,#fff) 58%,color-mix(in srgb,var(--g2) 68%,#fff) 100%);
+  box-shadow:inset 0 1px .5px var(--vb),inset 0 0 0 1px rgba(255,255,255,.2),inset 0 -6px 10px -6px rgba(255,255,255,.35),0 3px 8px -2px rgba(18,18,22,.28)}
+.tile svg{stroke:var(--gly)!important;filter:drop-shadow(0 1px 1px rgba(0,0,0,.22))}
+html.dark .tile::after{background:radial-gradient(130% 130% at 92% 12%,var(--g1) 18%,color-mix(in srgb,var(--g2) 80%,#3a3a3c) 52%,#3a3a3c 96%);box-shadow:inset 0 1px .5px rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.12),0 3px 8px -2px rgba(0,0,0,.5)}
+.a-stats .stat:nth-child(1) .tile,.item .tile.in,#fidBtn .tile{--g1:#4cc483;--g2:#177340}
+.a-stats .stat:nth-child(2) .tile,.item .tile.out,#notifBtn .tile,.alerte.rouge .tile{--g1:#ff7a70;--g2:#c42626}
+.a-stats .stat:nth-child(3) .tile,#prBtn .tile{--g1:#ffbe55;--g2:#e07400}
+#jBtn .tile{--g1:#5aa9ff;--g2:#0a5cc8}#tBtn .tile{--g1:#cd8bf0;--g2:#8636b5}#expCsv .tile{--g1:#5fd0e0;--g2:#15849a}
+.hero .tile{--g1:#fff;--g2:#a9a9b2;--gly:#121216}
+.hero .tile::after,html.dark .hero .tile::after{background:radial-gradient(130% 130% at 92% 12%,#fff 25%,#dcdce2 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.7),0 3px 10px rgba(0,0,0,.4)}
+.hero .tile svg{filter:none}
+.press:active .tile::before,.row:active .tile::before,.stat:active .tile::before,.hero:active .tile::before{transform:rotate(28deg) scale(.96);transition-duration:.15s}
+@media (hover:hover) and (pointer:fine){.item:hover .tile::before,.row:hover .tile::before,.stat:hover .tile::before,.hero:hover .tile::before{transform:rotate(26deg) scale(.96)}}
+/* Plis (Context Meter, roue) */
+.pli{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .38s cubic-bezier(.23,1,.32,1),opacity .25s}
+.pli>div{overflow:hidden;min-height:0}
+.ouvert>.pli,.pli.ouvert{grid-template-rows:1fr;opacity:1}
+/* Context Meter */
+:root{--cm-vide:rgba(118,118,128,.2)}
+.cad svg,.donut svg{display:block;width:100%;height:100%;overflow:visible;transform:none}
+line[data-o]{stroke-width:2.6;stroke-linecap:round;stroke-dasharray:9 40;transition:stroke-dasharray .3s cubic-bezier(.23,1,.32,1),opacity .25s;animation:cmIn .3s ease-out calc(var(--k)*9ms) backwards}
+@keyframes cmIn{from{opacity:0;stroke-dasharray:0 40}}
+line[data-o].bas{opacity:.22}line[data-o].lit{stroke-dasharray:12.5 40}
+.cm-tete{display:flex;align-items:center;gap:16px;width:100%;padding:16px 18px;text-align:left}
+.cad{position:relative;width:78px;height:78px;flex:none}
+.cad>b{position:absolute;inset:0;display:grid;place-items:center;font-size:16px;font-weight:600}
+.cm-t{flex:1;min-width:0}.cm-t b{display:block;font-size:calc(16px*var(--ts,1));font-weight:600}.cm-t small{display:block;margin-top:3px;font-size:calc(13px*var(--ts,1));color:var(--muted)}
+.cm-chev{width:20px;height:20px;flex:none;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .4s var(--ressort)}
+.ouvert .cm-chev{transform:rotate(180deg)}
+.cm-l{padding:0 10px 12px}
+.cm-r{display:grid;grid-template-columns:auto minmax(0,1.1fr) minmax(40px,1fr) auto;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 8px;border-radius:12px;text-align:left;font-size:calc(14px*var(--ts,1));transition:opacity .2s,background .15s}
+.cm-r>i{width:9px;height:9px;border-radius:3px}.cm-r b{font-weight:600;min-width:2ch;text-align:right}
+.cm-b{height:5px;border-radius:5px;background:var(--cm-vide);overflow:hidden}
+.cm-b i{display:block;height:100%;width:0;border-radius:inherit;transition:width .5s cubic-bezier(.23,1,.32,1) calc(var(--k)*45ms)}.ouvert .cm-b i{width:var(--w)}
+.cm-r.bas,.dl .r.bas{opacity:.5}
+.cm-r[aria-pressed=true],.dl .r[aria-pressed=true]{background:rgba(118,118,128,.12)}
+.cm-reste{display:flex;justify-content:space-between;margin:6px 8px 0;padding-top:10px;border-top:.5px solid var(--sep);font-size:calc(13px*var(--ts,1));color:var(--muted)}
+.dl{gap:2px}.dl .r{width:100%;min-height:44px;padding:5px 8px;border-radius:12px;text-align:left;color:inherit;transition:opacity .2s,background .15s}
+.donut-wrap{gap:10px;padding-right:10px}
+.donut .ctr{padding:0 26px}.donut .ctr b{white-space:nowrap}.donut .ctr span{font-size:calc(10px*var(--ts,1));letter-spacing:.03em}
+/* Activity Ribbon */
+.rub-l{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 18px 4px}
+.rub-l span{display:block;font-size:calc(12px*var(--ts,1));color:var(--muted)}.rub-l span i{display:inline-block;width:8px;height:8px;border-radius:3px;margin-right:6px}
+.rub-l b{display:block;margin:2px 0 5px;font-size:calc(20px*var(--tsl,1));font-weight:600;letter-spacing:-.02em;white-space:nowrap}
+.rub-l em{font-style:normal;display:inline-block}.rub-l em.hidden{display:none}
+#chart{--x:0%;touch-action:pan-y;cursor:ew-resize;-webkit-user-select:none;user-select:none;outline-offset:6px;border-radius:6px}
+#chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#chart path{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#chart .gris path{stroke:rgba(118,118,128,.32)}#chart .gris .aire{display:none}
+#chart .vif{clip-path:inset(-10px calc(100% - var(--x)) -10px -10px)}
+#chart .vif .i{stroke:var(--in)}#chart .vif .o{stroke:var(--out)}#chart .vif .aire{stroke:none;fill:var(--in);opacity:.1}
+#chart .cur{position:absolute;top:0;bottom:0;left:var(--x);width:1px;margin-left:-.5px;background:linear-gradient(transparent,var(--muted) 20%,var(--muted));opacity:.5}
+#chart .pt{position:absolute;left:var(--x);top:var(--yi);width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:var(--in);box-shadow:0 0 0 3px var(--card),0 2px 6px rgba(0,0,0,.3);transition:scale .3s var(--ressort)}
+#chart .pt.o{top:var(--yo);background:var(--out)}#chart.tenu .pt{scale:1.3}
+.months span{flex:1;text-align:center;transition:color .2s}.months span.on{color:var(--ink);font-weight:600}
+/* Rewrite Diff */
+del,ins{text-decoration:none;padding:1px 5px;border-radius:6px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+del{color:var(--out);background:var(--out-bg);text-decoration:line-through}ins{color:var(--in);background:var(--in-bg);font-weight:500}
+.ediff{margin-top:16px;padding:12px 6px 6px 14px;border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 1px var(--sbord)}
+.ediff h4{font-size:calc(13px*var(--ts,1));font-weight:600;margin-bottom:4px}
+.ediff>div{display:grid;grid-template-columns:72px minmax(0,1fr) 44px;align-items:center;gap:8px;font-size:calc(14px*var(--ts,1));line-height:1.6}
+.ediff>div>span{color:var(--muted);font-size:calc(12px*var(--ts,1))}.ediff p{overflow-wrap:anywhere}
+.ediff button{width:44px;height:44px;display:grid;place-items:center}.ediff svg{width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+html.dark .ediff{background:#2c2c2e}
+/* Agent Gate */
+.alerte{z-index:210}
+.porte{position:relative;display:block;width:52px;margin:4px auto 16px}.porte .tile{width:52px;height:52px;border-radius:15px}.porte .tile svg{width:24px;height:24px}
+.sceau{position:absolute;right:-13px;bottom:-7px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#8e8e93;box-shadow:0 0 0 3px var(--card);transition:background .2s,scale .45s var(--ressort)}
+.sceau svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.sceau .v,.sceau .x{stroke-dasharray:1;stroke-dashoffset:1;opacity:0;transition:stroke-dashoffset .22s ease-out}
+.fin .sceau .q{opacity:0}.accepte .sceau{background:#1f8a4c;scale:1.18}.refuse .sceau{background:#6b6b72}.accepte .v,.refuse .x{stroke-dashoffset:0;opacity:1}
+.alerte.noir .oui{background:var(--ink);color:var(--card)}
+.alerte.fin{pointer-events:none;animation:none;opacity:0;transition:opacity .18s .2s}
+/* Time Wheel */
+.hval{min-width:84px;min-height:44px;margin:-4px 0;border-radius:12px;background:#f2f2f7;font-weight:600;font-size:calc(15px*var(--ts,1))}.hval[aria-expanded=true]{color:var(--in)}
+html.dark .hval{background:#3a3a3c}
+.roue{position:relative;height:180px;margin:4px 16px 14px;border-radius:20px;overflow:hidden;background:#f2f2f7;touch-action:none;cursor:grab;perspective:500px;-webkit-user-select:none;user-select:none}
+.roue:active{cursor:grabbing}.roue .sel{position:absolute;left:8px;right:8px;top:72px;height:36px;border-radius:12px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.roue span{position:absolute;left:0;right:0;top:72px;height:36px;display:grid;place-items:center;font-size:21px;font-weight:500;font-variant-numeric:tabular-nums;pointer-events:none}.roue span.on{font-weight:600}
+html.dark .roue{background:#1c1c1e}html.dark .roue .sel{background:#48484a}
+/* Swipe Toast : la mèche qui se consume = le temps qui reste */
+.toast .meche{position:absolute;left:14px;right:14px;bottom:4px;height:2px;border-radius:2px;background:#5fd08a;transform-origin:0 50%;animation:meche linear both}
+.toast .meche.non{background:#ff8a80}html.dark .toast .meche{background:#177340}html.dark .toast .meche.non{background:#c42626}
+@keyframes meche{to{transform:scaleX(0)}}
+/* Sling Button */
+.fronde{position:relative;flex:none;display:block}.fronde.tire{z-index:5}
+.fronde .oadd{z-index:1}@media (max-width:420px){.fronde .oadd{touch-action:none}}
+.fronde .fr{position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px 0 0 -60px;overflow:visible;pointer-events:none;opacity:0;transition:opacity .15s}.fronde.tire .fr{opacity:1}
+.fr .puits{fill:rgba(118,118,128,.18);stroke:rgba(118,118,128,.3)}.fr .el{fill:none;stroke:var(--muted);stroke-width:3;stroke-linecap:round}
+.fr .arc{fill:none;stroke:var(--in);stroke-width:3;stroke-linecap:round}.fr .vise{fill:var(--in)}.arme .el{stroke:var(--in);stroke-width:4}.arme .arc{stroke-width:4.5}
+.eclat{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--in);pointer-events:none}
+@media (prefers-reduced-motion:reduce){line[data-o],.toast .meche{animation:none!important}.tile::before,.pli,.cm-b i,.sceau,.cm-chev{transition:none!important}}
 </style>
 </head>
 <body>
@@ -1346,9 +1446,10 @@ html.dark .toast .marq.oui{stroke:#177340}html.dark .toast .marq.non{stroke:#c42
         </div>
 
         <div class="card a-chart rv">
-          <div class="ch"><div><h2>Évolution</h2><p>Entrées et sorties sur 6 mois</p></div></div>
-          <div class="legend"><span><i style="background:var(--in)"></i>Entrées</span><span><i style="background:var(--out)"></i>Sorties</span></div>
-          <div class="chart" id="chart"></div>
+          <div class="ch"><div><h2>Évolution</h2><p id="rubMois">Entrées et sorties sur 6 mois</p></div></div>
+          <div class="rub-l"><div><span><i style="background:var(--in)"></i>Entrées</span><b class="num" id="rubIn" style="color:var(--in)">0</b><em class="pill flat" id="rubPIn">—</em></div>
+            <div><span><i style="background:var(--out)"></i>Sorties</span><b class="num" id="rubOut" style="color:var(--out)">0</b><em class="pill flat" id="rubPOut">—</em></div></div>
+          <div class="chart" id="chart" role="slider" tabindex="0" aria-label="Mois affiché" aria-valuemin="1" aria-valuemax="6"></div>
           <div class="months" id="months"></div>
         </div>
 
@@ -1398,7 +1499,7 @@ html.dark .toast .marq.oui{stroke:#177340}html.dark .toast .marq.non{stroke:#c42
       <div class="search rv">
         <label class="glass"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
           <input id="oSearch" type="search" placeholder="Nom, téléphone, ville…" autocomplete="off" enterkeyhint="search"></label>
-        <button class="btn dark press oadd" id="oAdd" aria-label="Nouvelle commande"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Ajouter</span></button>
+        <span class="fronde" id="fronde"><button class="btn dark press oadd" id="oAdd" aria-label="Nouvelle commande"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Ajouter</span></button></span>
       </div>
       <div class="st-chips rv" id="oChips"></div>
       <div class="olist" id="olist"></div>
@@ -1436,9 +1537,11 @@ html.dark .toast .marq.oui{stroke:#177340}html.dark .toast .marq.non{stroke:#c42
           <div><span>Résultat</span><b class="num" id="tNet">0</b><small>DH</small></div>
         </div>
         <div class="t-rate">
-          <div class="card stat rate rv"><div class="top"><span class="tile"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span class="pill flat" id="rConfN">—</span></div>
-            <div class="lab">Taux de confirmation</div><b class="num" style="color:var(--in)" id="rConf">—</b>
-            <div class="bar"><i id="rConfBar" style="background:var(--in)"></i></div><div class="sub" id="rConfSub">Aucune commande</div></div>
+          <div class="card cm cmz rv" id="rCM"><button class="cm-tete" id="rCMb" aria-expanded="false" aria-controls="rCMl">
+            <span class="cad"><span id="rCad"></span><b class="num" id="rConf">—</b></span>
+            <span class="cm-t"><b id="rConfT">Taux de confirmation</b><small id="rConfSub">Aucune commande</small></span>
+            <svg class="cm-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+            <div class="pli" id="rCMl" inert><div><div class="cm-l" id="rCList"></div></div></div></div>
         </div>
         <div class="card t-snd rv">
           <div class="ch"><div><h2>Argent chez SENDIT</h2><p>Colis livrés : montant encaissé − frais SENDIT</p></div></div>
@@ -1611,6 +1714,7 @@ html.dark .toast .marq.oui{stroke:#177340}html.dark .toast .marq.non{stroke:#c42
   <div class="colors" id="eColors" role="group" aria-labelledby="lbECouleur"></div>
   <div class="field-label" id="lbEQte" style="margin-top:14px">Quantité</div>
   <div class="chips" id="eQte" role="group" aria-labelledby="lbEQte"></div>
+  <div class="ediff hidden" id="eDiff" aria-live="polite"></div>
   <div class="err" id="eErr"></div>
   <button class="btn dark block press" id="eSave">Ajouter la commande</button>
   <button class="btn green block press" id="eConf" style="margin-top:10px">Ajouter et confirmer (colis SENDIT)</button>
@@ -1667,7 +1771,8 @@ html.dark .toast .marq.oui{stroke:#177340}html.dark .toast .marq.non{stroke:#c42
     <div class="rpage" data-page="virement" data-title="Virement SENDIT">
       <div class="card"><div class="rline"><div class="t">Demander si l’argent est arrivé<small>Les jours de virement, après l’heure choisie</small></div><label class="sw"><input type="checkbox" id="rPay"><span></span></label></div>
         <div class="rchips" id="rPayJours"></div>
-        <div class="rline"><div class="t">À partir de<small>Heure (0 à 23)</small></div><input class="num" id="rPayH" type="text" inputmode="numeric" data-min="0" data-max="23" data-err="Heure : entre 0 et 23"></div>
+        <div class="rline"><div class="t">À partir de<small>L’heure de la première question</small></div><button class="hval num" id="rRoueB" type="button" aria-expanded="false" aria-controls="rRoueP">13 h</button><input id="rPayH" type="hidden" data-min="0" data-max="23" data-err="Heure : entre 0 et 23"></div>
+        <div class="pli" id="rRoueP" inert><div><div class="roue" id="rRoue" role="spinbutton" tabindex="0" aria-label="Heure" aria-valuemin="0" aria-valuemax="23"></div></div></div>
         <div class="rline"><div class="t">Redemander après<small>Minutes, si vous répondez « Pas encore »</small></div><input class="num" id="rPayR" type="text" inputmode="numeric" data-min="15" data-max="720" data-err="Redemander : entre 15 et 720 minutes"></div></div>
     </div>
     <div class="rpage" data-page="caisse" data-title="Motifs de la caisse">
@@ -1784,8 +1889,9 @@ const BAG = '<svg viewBox="0 0 24 24"><path d="M6 8h12l-1 12H7z"/><path d="M9 8a
 let toastT;
 const toast = (m, ok = true) => {
   const t = $('toast'); t.style.translate = t.style.opacity = ''; t.classList.remove('show'); void t.offsetWidth;   // relance le dessin de la coche
-  t.innerHTML = `<svg class="marq ${ok ? 'oui' : 'non'}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" pathLength="1" transform="rotate(-90 12 12)"/><path pathLength="1" d="${ok ? 'M7.5 12.25 10.5 15.25 16.75 8.75' : 'M8.5 8.5 15.5 15.5M15.5 8.5 8.5 15.5'}"/></svg><span>${esc(m)}</span>`;
-  t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), Math.max(3000, m.length * 90));   // le temps de lire
+  t.innerHTML = `<svg class="marq ${ok ? 'oui' : 'non'}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" pathLength="1" transform="rotate(-90 12 12)"/><path pathLength="1" d="${ok ? 'M7.5 12.25 10.5 15.25 16.75 8.75' : 'M8.5 8.5 15.5 15.5M15.5 8.5 8.5 15.5'}"/></svg><span>${esc(m)}</span><i class="meche ${ok ? '' : 'non'}"></i>`;
+  const duree = Math.max(3000, m.length * 90); t.lastElementChild.style.animationDuration = duree + 'ms';
+  t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), duree);   // le temps de lire
 };
 const haptic = () => { try { navigator.vibrate && navigator.vibrate(10); } catch {} };
 
@@ -2050,27 +2156,82 @@ function totalsOf(list) {
   return { t, items };
 }
 
-// Donut SVG animé
+// Context Meter : cadran en petits traits, chaque ligne touchée s'allume et passe au centre
+const cadran = (vals, total, n = 56) => {
+  let i = 0, fin = vals[0] || 0;
+  return `<svg viewBox="0 0 80 80" aria-hidden="true">${Array.from({ length: n }, (_, k) => {
+    const x = (k + .5) / n * total; while (i < vals.length - 1 && x > fin) fin += vals[++i];
+    const o = total && x <= fin + 1e-6 ? i : -1;
+    return `<g transform="rotate(${360 * k / n} 40 40)"><line x1="40" y1="3" x2="40" y2="17" data-o="${o}" style="--k:${k};stroke:${o < 0 ? 'var(--cm-vide)' : `var(--c${o})`}"/></g>`; }).join('')}</svg>`;
+};
+function cmChoix(z, i) {
+  z.querySelectorAll('[data-cmr]').forEach(l => { const on = +l.dataset.cmr === i; l.setAttribute('aria-pressed', on); l.classList.toggle('bas', i >= 0 && !on); });
+  z.querySelectorAll('line[data-o]').forEach(t => { t.classList.toggle('lit', i >= 0 && +t.dataset.o === i); t.classList.toggle('bas', i >= 0 && +t.dataset.o !== i); });
+  const l = i >= 0 && z.querySelector(`[data-cmr="${i}"]`);
+  z.querySelectorAll('[data-def]').forEach(c => { c.textContent = l ? l.dataset[c.dataset.champ] : c.dataset.def; });
+}
+document.addEventListener('click', e => {
+  const l = e.target.closest('[data-cmr]'); if (!l) return;
+  haptic(); cmChoix(l.closest('.cmz'), l.getAttribute('aria-pressed') === 'true' ? -1 : +l.dataset.cmr);
+});
 function donutHtml(keys, t, centerLabel, sign) {
-  const total = keys.reduce((s, k) => s + t[k][0], 0);
-  const R = 52, C = 2 * Math.PI * R;
-  let acc = 0;
-  const segs = total ? keys.filter(k => t[k][0] > 0).map(k => {
-    const len = t[k][0] / total * C, off = -acc; acc += len;
-    return `<circle r="${R}" cx="66" cy="66" stroke="${CAT[k].color}" data-len="${len}" data-off="${off}" stroke-dasharray="0 ${C}" stroke-dashoffset="${off}"/>`;
-  }).join('') : '';
-  const legend = keys.map(k => {
-    const pct = total ? Math.round(t[k][0] / total * 100) : 0;
-    return `<div class="r"><i style="background:${CAT[k].color}"></i><span>${CAT[k].label}</span><b class="num">${fmt(t[k][0])}</b><span class="pct">${pct} % · ${t[k][1]} op.</span></div>`;
-  }).join('');
-  return `<div class="donut-wrap"><div class="donut"><svg viewBox="0 0 132 132"><circle r="${R}" cx="66" cy="66" stroke="var(--tile)"/>${segs}</svg>
-    <div class="ctr"><b class="num">${sign}${short(total)}</b><span>${centerLabel}</span></div></div><div class="dl">${legend}</div></div>`;
+  const total = keys.reduce((s, k) => s + t[k][0], 0), pc = k => total ? Math.round(t[k][0] / total * 100) : 0, c = sign + short(total);
+  return `<div class="donut-wrap cmz" style="${keys.map((k, i) => `--c${i}:${CAT[k].color}`).join(';')}"><div class="donut">${cadran(keys.map(k => t[k][0]), total)}
+    <div class="ctr"><b class="num" data-champ="pct" data-def="${c}">${c}</b><span data-champ="nom" data-def="${centerLabel}">${centerLabel}</span></div></div>
+    <div class="dl">${keys.map((k, i) => `<button class="r" data-cmr="${i}" data-pct="${pc(k)} %" data-nom="${CAT[k].label}" aria-pressed="false"><i style="background:${CAT[k].color}"></i><span>${CAT[k].label}</span><b class="num">${fmt(t[k][0])}</b><span class="pct">${pc(k)} % · ${t[k][1]} op.</span></button>`).join('')}</div></div>`;
 }
-function animateDonuts(root) {
-  const C = 2 * Math.PI * 52;
-  requestAnimationFrame(() => requestAnimationFrame(() =>
-    root.querySelectorAll('circle[data-len]').forEach(c => c.setAttribute('stroke-dasharray', `${Math.max(0, +c.dataset.len - 1.5)} ${C}`))));
+
+// Activity Ribbon : courbe des 6 mois, on glisse le doigt pour lire un mois
+const rub = { data: [], noms: [], top: 1, i: 5, f: 0, raf: 0 };
+function rubTrace(vals) {
+  const y = vals.map(v => 100 - v / rub.top * 100), n = y.length;
+  const m = y.map((v, i) => { const g = v - y[i - 1], d = y[i + 1] - v; return i === 0 ? d : i === n - 1 ? g : g * d > 0 ? 2 * g * d / (g + d) : 0; });
+  const seg = i => [y[i], y[i] + m[i] / 3, y[i + 1] - m[i + 1] / 3, y[i + 1]];
+  return { d: `M50 ${y[0]}` + y.slice(1).map((v, i) => { const s = seg(i); return `C${i * 100 + 50 + 100 / 3} ${s[1]} ${i * 100 + 50 + 200 / 3} ${s[2]} ${i * 100 + 150} ${v}`; }).join(''),
+    y: f => { const i = Math.min(n - 2, Math.floor(f)), u = f - i, w = 1 - u, s = seg(i); return w * w * w * s[0] + 3 * w * w * u * s[1] + 3 * w * u * u * s[2] + u * u * u * s[3]; } };
 }
+function rubPose(f) {
+  rub.f = f; const c = $('chart').style; c.setProperty('--x', (f + .5) / 6 * 100 + '%');
+  c.setProperty('--yi', rub.ti.y(f) + '%'); c.setProperty('--yo', rub.to.y(f) + '%');
+}
+function rubVa(i, tout) {
+  i = Math.max(0, Math.min(5, i)); if (i === rub.i && !tout) return;
+  const sens = i >= rub.i ? 1 : -1; rub.i = i;
+  const [a, b] = rub.data[i], av = rub.data[i - 1];
+  const ecrit = (el, t) => { if (el.textContent === t) return; el.textContent = t; if (!reduceMotion) el.animate([{ transform: `translateY(${sens * 45}%)`, opacity: 0, filter: 'blur(2px)' }, { transform: 'none', opacity: 1, filter: 'none' }], { duration: 200, easing: 'cubic-bezier(.23,1,.32,1)' }); };
+  ecrit($('rubIn'), '+' + fmt(a) + ' DH'); ecrit($('rubOut'), '−' + fmt(b) + ' DH');
+  $('rubMois').textContent = cap(rub.noms[i]);
+  for (const [id, v, p, bon] of [['rubPIn', a, av && av[0], true], ['rubPOut', b, av && av[1], false]]) { if (av) trendPill($(id), v, p, bon); $(id).classList.toggle('hidden', !av); }
+  [...$('months').children].forEach((x, k) => x.classList.toggle('on', k === i));
+  $('chart').setAttribute('aria-valuenow', i + 1); $('chart').setAttribute('aria-valuetext', `${rub.noms[i]} : entrées ${fmt(a)} DH, sorties ${fmt(b)} DH`);
+  cancelAnimationFrame(rub.raf);
+  const de = rub.f, t0 = performance.now(), dur = reduceMotion ? 0 : tout ? 900 : 90 + Math.abs(i - de) * 90;
+  const pas = now => { const k = dur ? Math.max(0, Math.min(1, (now - t0) / dur)) : 1; rubPose(i + (de - i) * (1 - k) ** 3); if (k < 1) rub.raf = requestAnimationFrame(pas); };
+  pas(t0);
+}
+(() => {
+  const c = $('chart'), choisit = e => { if (!rub.ti) return; const q = c.getBoundingClientRect(), i = Math.max(0, Math.min(5, Math.floor((e.clientX - q.left) / q.width * 6))); if (i !== rub.i) { if (e.pointerType !== 'mouse') haptic(); rubVa(i); } };
+  let bas = false;
+  c.addEventListener('pointerdown', e => { bas = true; c.classList.add('tenu'); choisit(e); });
+  c.addEventListener('pointermove', e => { if (bas || e.pointerType === 'mouse') choisit(e); });
+  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) c.addEventListener(t, () => { bas = false; c.classList.remove('tenu'); });
+  c.addEventListener('keydown', e => { const k = { ArrowLeft: rub.i - 1, ArrowDown: rub.i - 1, ArrowRight: rub.i + 1, ArrowUp: rub.i + 1, Home: 0, End: 5 }[e.key]; if (k !== undefined && rub.ti) { e.preventDefault(); rubVa(k); } });
+})();
+
+// Rewrite Diff : l'ancien barré, le nouveau en vert (mot par mot)
+const diffMots = (avant, apres) => {
+  const a = String(avant).match(/\s+|\S+/g) || [], b = String(apres).match(/\s+|\S+/g) || [];
+  const L = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1));
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? 1 + L[i + 1][j + 1] : Math.max(L[i + 1][j], L[i][j + 1]);
+  let i = 0, j = 0, h = '', d = '', n = '';
+  const vide = () => { if (d.trim()) h += `<del>${esc(d.trim())}</del> `; if (n.trim()) h += `<ins>${esc(n.trim())}</ins> `; d = n = ''; };
+  while (i < a.length || j < b.length) {
+    if (i < a.length && j < b.length && a[i] === b[j]) { if (a[i].trim()) { vide(); h += esc(a[i]) + ' '; } else { d += a[i]; n += a[i]; } i++; j++; }
+    else if (j >= b.length || (i < a.length && L[i + 1][j] >= L[i][j + 1])) d += a[i++]; else n += b[j++];
+  }
+  vide(); return h.trim();
+};
+const detailHtml = t => String(t || '').split(' · ').map(x => { const m = x.match(/^(.*? : )?(.+?) → (.+)$/); return m ? `${esc(m[1] || '')}<del>${esc(m[2])}</del> <ins>${esc(m[3])}</ins>` : esc(x); }).join(' · ');
 
 // ---------- tableau de bord ----------
 let lastHomeKey = '';
@@ -2099,15 +2260,16 @@ function renderHome(fresh) {
     lastHomeKey = key;
     const max = Math.max(1, ...data.flat());
     const step = niceStep(max / 4), top = step * 4;
-    $('chart').innerHTML = [4, 3, 2, 1, 0].map(i => `<div class="gl" style="top:${(4 - i) * 25}%"><span>${short(step * i)}</span></div>`).join('') +
-      `<div class="bars">${data.map(([i, o], k) => `<div class="g"><div class="b in" style="--i:${k}" data-h="${i / top * 100}"></div><div class="b out" style="--i:${k}" data-h="${o / top * 100}"></div></div>`).join('')}</div>`;
+    Object.assign(rub, { data, top, noms: months.map(m => monthName(m)) });
+    rub.ti = rubTrace(data.map(d => d[0])); rub.to = rubTrace(data.map(d => d[1]));
+    const lignes = c => `<svg class="${c}" viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true"><path class="aire" d="${rub.ti.d}V100H50Z"/><path class="i" d="${rub.ti.d}"/><path class="o" d="${rub.to.d}"/></svg>`;
+    $('chart').innerHTML = [4, 3, 2, 1, 0].map(i => `<div class="gl" style="top:${(4 - i) * 25}%"><span>${short(step * i)}</span></div>`).join('') + lignes('gris') + lignes('vif') + '<i class="cur"></i><i class="pt i"></i><i class="pt o"></i>';
     $('months').innerHTML = months.map(m => `<span>${cap(monthName(m, { month: 'short' }).replace('.', ''))}</span>`).join('');
-    requestAnimationFrame(() => requestAnimationFrame(() => $('chart').querySelectorAll('.b').forEach(b => b.style.height = b.dataset.h + '%')));
+    if (fresh) { rub.i = 5; rub.f = 0; }
+    rubVa(rub.i, true);
     const { t } = totalsOf(cur);
     $('homeDonut').innerHTML = co ? donutHtml(['ads', 'march', 'autreOut'], t, 'Sorties', '−') : EMPTY('Aucune sortie ce mois', 'La répartition apparaîtra ici.');
-    animateDonuts($('homeDonut'));
     $('homeDonutIn').innerHTML = ci ? donutHtml(['sendit', 'autreIn'], t, 'Entrées', '+') : EMPTY('Aucune entrée ce mois', 'La répartition apparaîtra ici.');
-    animateDonuts($('homeDonutIn'));
   }
   renderPay();
   const rec = ops.slice(0, 5);
@@ -2356,7 +2518,7 @@ async function openJournal() {
     const snap = await F.getDocs(F.query(F.collection(fs, 'journal'), F.orderBy('ts', 'desc'), F.limit(100)));
     const l = snap.docs.map(d => d.data());
     $('jList').innerHTML = l.length ? grouper(l, x => x.ts).map(({ k, l }) => grpHead(k) + '<div class="card list">' + l.map(x => `<div class="jrow">
-      <div class="t"><div class="n">${esc(x.action)}</div><div class="s">${esc(x.detail || '')}</div></div>
+      <div class="t"><div class="n">${esc(x.action)}</div><div class="s">${detailHtml(x.detail)}</div></div>
       <div class="w"><b>${esc(x.user || '')}</b><span>${new Date(x.ts).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></div></div>`).join('') + '</div>').join('')
       : EMPTY('Aucune activité', 'Les prochaines actions apparaîtront ici.');
   } catch (e) { console.error(e); $('jList').innerHTML = EMPTY('Journal indisponible', 'Réessayez plus tard.'); }
@@ -2418,7 +2580,7 @@ function rRender() {
   const jours = String(rTmp.payJours).split(',').filter(Boolean).map(Number);
   $('rPayJours').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(j => `<button data-jour="${j}" class="${jours.includes(j) ? 'on' : ''}" aria-pressed="${jours.includes(j)}">${JOURS[j]}</button>`).join('');
   $('rPayJours').classList.toggle('off', !rTmp.payActif);
-  rRenderRoot(noms.length); rRenderCat();
+  rRenderRoot(noms.length); rRenderCat(); majRoue();
 }
 function rRenderRoot(nbCouleurs) {
   const v = (id, t) => { $(id).innerHTML = t; };
@@ -2531,7 +2693,7 @@ async function rEnregistrer() {
 async function closeReglages() {
   if (!rTmp) return;
   const ok = await rEnregistrer();
-  if (ok === false && !confirm('Un réglage n’est pas valide et ne sera pas enregistré. Fermer quand même ?')) return;
+  if (ok === false && !(await demander('Fermer sans enregistrer ?', 'Un réglage n’est pas valide et ne sera pas enregistré.', 'Fermer', { icone: 'regle' }))) return;
   const apres = JSON.parse(rSauve), chg = Object.keys(R_NOMS).filter(k => String(rAvant[k]) !== String(apres[k])).map(k => R_NOMS[k]);
   if (chg.length) journal('Réglages modifiés', chg.join(', ').slice(0, 300));
   rTmp = null;
@@ -2730,7 +2892,7 @@ $('pfSave').onclick = async () => {
 $('prList').onclick = async e => {
   const b = e.target.closest('[data-prdel]'); if (!b) return;
   const x = prets.find(p => p.id === b.dataset.prdel); if (!x) return;
-  if (!confirm(`Supprimer ce ${x.type === 'pret' ? 'prêt' : 'remboursement'} de ${fmt(x.montant)} DH (${x.qui}) ?`)) return;
+  if (!(await demander(`Supprimer ce ${x.type === 'pret' ? 'prêt' : 'remboursement'} ?`, `${fmt(x.montant)} DH · ${x.qui}`, 'Supprimer'))) return;
   try { await F.deleteDoc(F.doc(fs, 'prets', x.id)); journal('Prêt supprimé', `${x.type === 'pret' ? 'Prêt' : 'Remboursement'} · ${x.qui} · ${fmt(x.montant)} DH`); toast('Supprimé'); }
   catch (err) { console.error(err); toast('Suppression impossible', false); }
 };
@@ -2886,7 +3048,7 @@ const msgSuppr = o => o.senditCode ? `Elle sera retirée de l’app, de Google S
 $('oDel').onclick = async () => {
   if (!oCur) return;
   const o = oCur;
-  if (!confirm(`Supprimer la commande de ${o.nom || 'ce client'} ?\n` + msgSuppr(o))) return;
+  if (!(await demander(`Supprimer la commande de ${o.nom || 'ce client'} ?`, msgSuppr(o), 'Supprimer'))) return;
   if (!(await reauth('Mot de passe pour supprimer :'))) return;
   $('oDel').disabled = true; $('oDel').textContent = 'Suppression…';
   await supprimerCommande(o);
@@ -2913,7 +3075,7 @@ function saveOrderStatus(o, pick, silent) {
       if (stLabel(o.statut) !== pick.statut) journal('Statut commande', `${o.nom || 'Commande'} : ${stLabel(o.statut)} → ${pick.statut}${main ? ' (livrée à la main)' : ''}`); })
     .catch(err => toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur d’enregistrement', false));
 }
-$('oSave').onclick = () => {
+$('oSave').onclick = async () => {
   if (!oCur) return;
   const changed = !(oPick.statut === stLabel(oCur.statut) && oPick.tentative === String(oCur.tentative || ''));
   const plusTard = oPick.envoi && jourEnvoi(oPick.envoi) > today();   // pas de colis maintenant : on l'enverra la veille
@@ -2923,14 +3085,14 @@ $('oSave').onclick = () => {
   if (!changed) { closeOrder(); return; }
   const pick = { ...oPick };
   // Livré sans colis SENDIT : livraison à la main (Casablanca) → le sac sort du stock
-  if (pick.statut === 'Livré' && !oCur.senditCode && oCur.livraison !== 'main'
-      && confirm(`Livrée par vous-même, sans SENDIT ?
-1 sac ${oCur.couleur || ''} sera retiré du stock.`)) pick.livraison = 'main';
-  saveOrderStatus(oCur, pick); haptic();
-  if (pick.statut === 'Confirmé' || pick.statut === 'Livré') celebrer(oCur.id);
+  const o = oCur;
+  if (pick.statut === 'Livré' && !o.senditCode && o.livraison !== 'main'
+      && await demander('Livrée par vous-même ?', `Sans SENDIT : 1 sac ${o.couleur || ''} sera retiré du stock.`, 'Oui, livrée', { icone: 'sac', ton: 'noir', non: 'Non' })) pick.livraison = 'main';
+  saveOrderStatus(o, pick); haptic();
+  if (pick.statut === 'Confirmé' || pick.statut === 'Livré') celebrer(o.id);
   if (pick.statut === 'Confirmé') sonConfirme();
   // Annulé / Pas de réponse / Livré par nous : le colis encore en attente est retiré de SENDIT (le sac revient)
-  if (['Annulé', 'Pas de réponse', 'Livré'].includes(pick.statut) && oCur.senditCode) retirerColis(oCur, pick.statut);
+  if (['Annulé', 'Pas de réponse', 'Livré'].includes(pick.statut) && o.senditCode) retirerColis(o, pick.statut);
   closeOrder();
 };
 async function retirerColis(o, statut) {
@@ -2986,9 +3148,27 @@ function openEdit(o) {
   $('eErr').textContent = '';
   $('eSave').disabled = $('eConf').disabled = false;
   $('eSave').textContent = o ? 'Enregistrer' : 'Ajouter la commande';
+  drawEDiff();
   $('scrim').classList.add('open'); $('esheet').classList.add('open');
   if (!o) setTimeout(() => $('eNom').focus(), 350);
 }
+// Rewrite Diff : ce qui va changer, champ par champ, avec retour en arrière
+const E_CH = [
+  ['Nom', o => o.nom || '', () => $('eNom').value.trim(), o => { $('eNom').value = o.nom || ''; }],
+  ['Téléphone', o => telLocal(o.tel), () => telLocal($('eTel').value), o => { $('eTel').value = telLocal(o.tel); }],
+  ['Ville', o => o.senditVille || o.ville || '', () => $('eVilleQ').value.trim(), o => { const v = o.senditVille || o.ville || ''; $('eVilleQ').value = v; eVille = villeMatch(v); drawEVilles(); }],
+  ['Adresse', o => o.adresse || '', () => $('eAdr').value.trim(), o => { $('eAdr').value = o.adresse || ''; }],
+  ['Article', o => o.couleur || '', () => eColor, o => { eColor = o.couleur || ''; colorChips($('eColors'), eColor, false); drawEQte(); }],
+  ['Quantité', o => String(Math.max(1, Number(o.qte) || 1)), () => String(eQte), o => { eQte = Math.max(1, Number(o.qte) || 1); drawEQte(); }],
+  ['Prix', o => o.prix ? o.prix + ' DH' : '', () => $('ePrix').value.trim() ? $('ePrix').value.trim() + ' DH' : '', o => { $('ePrix').value = o.prix ? String(o.prix) : ''; }]
+];
+function drawEDiff() {
+  const l = eCur ? E_CH.map((c, i) => [c[0], String(c[1](eCur)).trim(), c[2](), i]).filter(x => x[1] !== x[2]) : [], z = $('eDiff');
+  z.classList.toggle('hidden', !l.length);
+  z.innerHTML = l.length ? `<h4>${l.length} changement${l.length > 1 ? 's' : ''}</h4>` + l.map(([n, a, b, i]) => `<div><span>${n}</span><p dir="auto">${diffMots(a, b)}</p><button type="button" data-rev="${i}" aria-label="Annuler : ${n}"><svg viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3"/></svg></button></div>`).join('') : '';
+}
+$('esheet').addEventListener('input', drawEDiff);
+$('esheet').addEventListener('click', e => { const b = e.target.closest('[data-rev]'); if (b && eCur) { haptic(); E_CH[+b.dataset.rev][3](eCur); } drawEDiff(); });
 const closeEdit = () => { $('esheet').classList.remove('open'); $('scrim').classList.remove('open'); eCur = null; };
 $('eCancel').onclick = closeEdit;
 $('oAdd').onclick = () => { haptic(); openEdit(null); };
@@ -3477,10 +3657,10 @@ $('sSave').onclick = () => {
 };
 
 // Retour arrivé chez nous avant que SENDIT ne passe à « Retourné au vendeur » → le sac revient dans le stock
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const b = e.target.closest('[data-recu]'); if (!b) return;
   const c = colis.find(x => x.id === b.dataset.recu); if (!c) return;
-  if (!confirm(`Le sac ${c.couleur || ''} du colis ${c.code} est revenu chez vous ?\nIl revient dans le stock disponible.`)) return;
+  if (!(await demander('Le sac est revenu ?', `Sac ${c.couleur || ''} du colis ${c.code}.\nIl revient dans le stock disponible.`, 'Oui, reçu', { icone: 'sac', ton: 'noir', non: 'Non' }))) return;
   haptic(); b.disabled = true;
   F.updateDoc(F.doc(fs, 'colis', c.id), { recu: true, recuAt: Date.now(), recuPar: nameOf(me) })
     .then(() => { journal('Retour reçu', `${c.code} · ${c.couleur || ''}`); toast(`Retour reçu · +1 ${c.couleur || ''}`); return callScript({ action: 'stock' }); })
@@ -3594,6 +3774,8 @@ $('pdfBtn').onclick = () => { haptic(); makePdf(); };
 
 // ---------- taux de confirmation (commandes de la feuille) ----------
 // Confirmation = commandes confirmées (Confirmé, Livré, ou annulées après envoi d'un colis) ÷ TOUTES les commandes
+let cmCle = '';
+$('rCMb').onclick = () => { haptic(); const o = $('rCM').classList.toggle('ouvert'); $('rCMb').setAttribute('aria-expanded', o); $('rCMl').inert = !o; if (!o) cmChoix($('rCM'), -1); };
 function renderRates(ym) {
   const monthOf = ts => ts ? isoDay(ts).slice(0, 7) : '';
   const l = ym ? orders.filter(o => monthOf(o.ts) === ym) : orders;
@@ -3601,14 +3783,16 @@ function renderRates(ym) {
   const conf = n('Confirmé') + n('Livré') + l.filter(o => stLabel(o.statut) === 'Annulé' && o.senditCode).length, total = l.length;
   const pct = (a, b) => b ? Math.round(a / b * 1000) / 10 : null;
   const pc = pct(conf, total);
-  const show = (id, p, num, den, sub, empty) => {
-    $(id).textContent = p === null ? '—' : p.toLocaleString('fr-FR') + ' %';
-    $(id + 'Bar').style.width = (p || 0) + '%';
-    $(id + 'N').textContent = p === null ? '—' : `${num}/${den}`;
-    $(id + 'Sub').textContent = p === null ? empty : sub;
-  };
   const pl = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
-  show('rConf', pc, conf, total, `${pl(conf, 'confirmée')} sur ${pl(total, 'commande')}`, 'Aucune commande');
+  const st = [['Livré', 'var(--in)'], ['Confirmé', '#3b82f6'], ['Nouveau', '#8e8e93'], ['Rappeler', '#e0a800'], ['Pas de réponse', '#f2813a'], ['Annulé', 'var(--out)']].map(([k, c]) => [k, c, n(k)]).filter(x => x[2]);
+  const key = JSON.stringify([ym, conf, total, st]); if (key === cmCle) return; cmCle = key;
+  const z = $('rCM'), def = (id, champ, t) => { const el = $(id); el.dataset.champ = champ; el.dataset.def = el.textContent = t; };
+  st.forEach((x, i) => z.style.setProperty('--c' + i, x[1]));
+  $('rCad').innerHTML = cadran(st.map(x => x[2]), total);
+  def('rConf', 'pct', pc === null ? '—' : Math.round(pc) + ' %'); def('rConfT', 'nom', 'Taux de confirmation');
+  def('rConfSub', 'nb', total ? `${pl(conf, 'confirmée')} sur ${pl(total, 'commande')}` : 'Aucune commande');
+  $('rCList').innerHTML = st.map(([k, c, q], i) => `<button class="cm-r" data-cmr="${i}" data-pct="${Math.round(q / total * 100)} %" data-nom="${k}" data-nb="${q} sur ${pl(total, 'commande')}" aria-pressed="false"><i style="background:${c}"></i><span>${k}</span><span class="cm-b"><i style="--w:${q / total * 100}%;--k:${i};background:${c}"></i></span><b class="num">${q}</b></button>`).join('')
+    + `<div class="cm-reste"><span>À traiter</span><b class="num">${n('Nouveau') + n('Rappeler') + n('Pas de réponse')}</b></div>`;
 }
 
 // ---------- suppression (toucher une ligne → bouton Supprimer) ----------
@@ -3776,7 +3960,7 @@ function checkMigration() {
 }
 $('migBtn').onclick = async () => {
   const d = oldOps(); if (!d) return;
-  if (!confirm(`Envoyer ${d.ops.length} opérations de ce téléphone vers le serveur ?`)) return;
+  if (!(await demander('Envoyer les anciennes opérations ?', `${d.ops.length} opérations de ce téléphone vont vers le serveur.`, 'Envoyer', { icone: 'envoi', ton: 'noir' }))) return;
   const names = Object.fromEntries((d.users || []).map(u => [u.id, u.name]));
   const bons = d.ops.filter(o => +o.montant > 0 && (o.type === 'in' || o.type === 'out'));
   try {
@@ -3811,7 +3995,7 @@ $('expCsv').onclick = () => {
   download('guvae-' + today() + '.csv', '﻿' + rows.map(r => r.map(q).join(';')).join('\r\n'), 'text/csv');
 };
 $('logout').onclick = async () => {
-  if (!confirm('Se déconnecter ?')) return;
+  if (!(await demander('Se déconnecter ?', 'Il faudra votre mot de passe pour revenir.', 'Se déconnecter', { icone: 'sortie' }))) return;
   let tok = null; try { tok = localStorage.getItem(NOTIF_KEY); } catch {}
   if (tok) {
     try { await F.deleteDoc(F.doc(fs, 'tokens', tok)); } catch {}
@@ -3865,7 +4049,7 @@ async function deverrouiller() {
 }
 $('lockBtn').onclick = () => { haptic(); deverrouiller(); };
 $('lockOut').onclick = async () => {
-  if (!confirm('Se déconnecter et entrer le mot de passe ?')) return;
+  if (!(await demander('Entrer avec le mot de passe ?', 'Vous serez déconnecté et Face ID sera à réactiver.', 'Continuer', { icone: 'cadenas', ton: 'noir' }))) return;
   fidOublier(); await A.signOut(auth); location.reload();
 };
 document.addEventListener('visibilitychange', () => {
@@ -3878,7 +4062,7 @@ document.addEventListener('visibilitychange', () => {
 $('fidBtn').onclick = async () => {
   haptic();
   if (fidActif()) {
-    if (!confirm('Désactiver Face ID sur ce téléphone ?')) return;
+    if (!(await demander('Désactiver Face ID ?', 'L’app s’ouvrira sans vérification sur ce téléphone.', 'Désactiver', { icone: 'cadenas' }))) return;
     fidOublier(); fidUi(); toast('Face ID désactivé'); return;
   }
   try {
@@ -3944,7 +4128,7 @@ $('notifBtn').onclick = async () => {
   haptic();
   let tok = null; try { tok = localStorage.getItem(NOTIF_KEY); } catch {}
   if (tok) {                                        // désactiver
-    if (!confirm('Désactiver les notifications sur ce téléphone ?')) return;
+    if (!(await demander('Désactiver les notifications ?', 'Ce téléphone ne recevra plus d’alertes.', 'Désactiver', { icone: 'cloche' }))) return;
     F.deleteDoc(F.doc(fs, 'tokens', tok)).catch(() => {});
     try { const { M, m } = await messaging(); await M.deleteToken(m); } catch {}
     try { localStorage.removeItem(NOTIF_KEY); } catch {}
@@ -4099,20 +4283,88 @@ majTaille();
   document.addEventListener('click', e => { if (Math.abs(Date.now() - bloque) < 350 && !(menu && menu.contains(e.target))) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
 // Question oui / non, façon iPhone. Renvoie true si « oui ».
-const demander = (titre, texte, oui) => new Promise(ok => {
+// Agent Gate : icône + sceau ; le sceau se marque selon la réponse
+const GATE = { suppr: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', sortie: '<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>', sac: '<path d="M6 8h12l-1 12H7z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
+  cloche: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>', cadenas: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', envoi: '<path d="M12 19V5M6 11l6-6 6 6"/>', regle: '<path d="M12 4 3 20h18zM12 10v4M12 17v.1"/>' };
+const demander = (titre, texte, oui, { icone = 'suppr', ton = 'rouge', non = 'Annuler' } = {}) => new Promise(ok => {
   const avant = document.activeElement, a = document.createElement('div');
-  a.className = 'alerte'; a.setAttribute('role', 'alertdialog'); a.setAttribute('aria-modal', 'true'); a.setAttribute('aria-label', titre);
-  a.innerHTML = `<div><h3>${esc(titre)}</h3><p>${esc(texte)}</p><div class="deux"><button class="non">Annuler</button><button class="oui">${esc(oui)}</button></div></div>`;
-  const fin = v => { document.removeEventListener('keydown', touche, true); a.remove(); if (avant && avant.isConnected) avant.focus({ preventScroll: true }); ok(v); };
+  a.className = 'alerte ' + ton; a.setAttribute('role', 'alertdialog'); a.setAttribute('aria-modal', 'true'); a.setAttribute('aria-label', titre);
+  a.innerHTML = `<div><span class="porte"><span class="tile"><svg viewBox="0 0 24 24">${GATE[icone]}</svg></span><span class="sceau" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="q" d="M9 9.5a3 3 0 1 1 4.2 2.7c-.8.4-1.2.9-1.2 1.8M12 17v.1"/><path class="v" pathLength="1" d="M7 12.5l3.4 3.4L17 9"/><path class="x" pathLength="1" d="M8 8l8 8M16 8l-8 8"/></svg></span></span>
+    <h3>${esc(titre)}</h3><p>${esc(texte)}</p><div class="deux"><button class="non">${esc(non)}</button><button class="oui">${esc(oui)}</button></div></div>`;
+  let fini = false;
+  const fin = v => { if (fini) return; fini = true; document.removeEventListener('keydown', touche, true); a.classList.add('fin', v ? 'accepte' : 'refuse'); setTimeout(() => a.remove(), reduceMotion ? 0 : 380); if (avant && avant.isConnected) avant.focus({ preventScroll: true }); ok(v); };
   const touche = e => {
     e.stopPropagation();
     if (e.key === 'Escape') { e.preventDefault(); fin(false); }
-    if (e.key === 'Tab') { e.preventDefault(); a.querySelector(document.activeElement.className === 'non' ? '.oui' : '.non').focus(); }
+    if (e.key === 'Tab') { e.preventDefault(); a.querySelector(document.activeElement.classList.contains('non') ? '.oui' : '.non').focus(); }
   };
-  a.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('button'); if (b) { haptic(); fin(b.className === 'oui'); } });
+  a.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('button'); if (b) { haptic(); fin(b.classList.contains('oui')); } });
   document.addEventListener('keydown', touche, true);
   document.body.appendChild(a); a.querySelector('.non').focus();
 });
+// Time Wheel : la roue de l'heure (réglage du virement)
+(() => {
+  const el = $('rRoue'), H = 36, N = 24, mod = n => ((n % N) + N) % N;
+  el.innerHTML = '<i class="sel"></i>' + '<span></span>'.repeat(9);
+  const t = [...el.querySelectorAll('span')]; let pos = 13, but = 13, raf = 0, g = null, molette = 0;
+  const dessine = () => { const c = Math.round(pos); t.forEach((x, k) => { const n = c + k - 4, d = n - pos, w = Math.abs(d); x.textContent = mod(n) + ' h'; x.style.transform = `translateY(${Math.sin(Math.max(-1.5, Math.min(1.5, d * .36))) * H / .36}px) rotateX(${-d * 20}deg)`; x.style.opacity = Math.max(0, 1 - w * .33); x.classList.toggle('on', w < .5); }); };
+  const va = (n, tout) => {
+    but = n; cancelAnimationFrame(raf); if (tout || reduceMotion) { pos = but; dessine(); return; }
+    let av = performance.now(), v = 0;
+    const pas = now => { const dt = Math.max(0, Math.min(.032, (now - av) / 1000)); av = now; v += (-260 * (pos - but) - 27 * v) * dt; pos += v * dt;
+      if (Math.abs(pos - but) < .003 && Math.abs(v) < .02) { pos = but; dessine(); return; } dessine(); raf = requestAnimationFrame(pas); };
+    raf = requestAnimationFrame(pas);
+  };
+  const lab = h => { $('rRoueB').textContent = h + ' h'; el.setAttribute('aria-valuenow', h); el.setAttribute('aria-valuetext', h + ' heures'); };
+  const choisit = n => { n = Math.round(n); const h = mod(n), i = $('rPayH'); va(n); if (String(h) === i.value) return; lab(h); i.value = h; haptic(); i.dispatchEvent(new Event('input', { bubbles: true })); };
+  window.majRoue = () => { const h = mod(+$('rPayH').value || 0); lab(h); if (!g && h !== mod(Math.round(but))) va(h, true); };
+  va(13, true);
+  $('rRoueB').onclick = () => { haptic(); const o = $('rRoueP').classList.toggle('ouvert'); $('rRoueB').setAttribute('aria-expanded', o); $('rRoueP').inert = !o; };
+  el.addEventListener('pointerdown', e => { if (!e.isPrimary) return; e.stopPropagation(); try { el.setPointerCapture(e.pointerId); } catch {} cancelAnimationFrame(raf); g = { y: e.clientY, p: pos, h: [[e.timeStamp, e.clientY]] }; });
+  el.addEventListener('pointermove', e => { if (!g) return; const av = Math.round(pos); pos = g.p + (g.y - e.clientY) / H; if (Math.round(pos) !== av) haptic(); g.h.push([e.timeStamp, e.clientY]); g.h = g.h.filter(x => e.timeStamp - x[0] < 90); dessine(); });
+  const fin = e => { if (!g) return; const s = g; g = null;
+    if (e.type === 'pointercancel') { va(Math.round(but)); return; }
+    if (Math.abs(e.clientY - s.y) < 4) { const q = el.getBoundingClientRect(); choisit(s.p + (e.clientY - q.top - q.height / 2) / H); return; }
+    const a = s.h.find(x => e.timeStamp - x[0] < 90), v = a && e.timeStamp > a[0] ? (a[1] - e.clientY) / H / Math.max(8, e.timeStamp - a[0]) * 1000 : 0; choisit(pos + Math.max(-7, Math.min(7, v * .15))); };
+  el.addEventListener('pointerup', fin); el.addEventListener('pointercancel', fin);
+  el.addEventListener('wheel', e => { e.preventDefault(); molette += e.deltaY; if (Math.abs(molette) > 24) { choisit(Math.round(but) + Math.sign(molette)); molette = 0; } }, { passive: false });
+  el.addEventListener('keydown', e => { const d = { ArrowDown: 1, ArrowUp: -1, PageDown: 5, PageUp: -5 }[e.key]; if (d) { e.preventDefault(); choisit(Math.round(but) + d); } });
+})();
+// Sling Button : on tire le « + » comme un lance-pierre et on lâche (un simple toucher marche toujours)
+(() => {
+  const z = $('fronde'), b = $('oAdd'), R = 27, PAD = 22, ARM = 42, MAX = 130; let g = null, avale = 0;
+  z.insertAdjacentHTML('afterbegin', `<svg class="fr" viewBox="-60 -60 120 120" aria-hidden="true"><circle class="puits" r="${R}"/><path class="el"/><circle class="arc" r="${R}" pathLength="1"/><g class="vise">${[0, 1, 2, 3].map(i => `<circle cx="${R + 9 + i * 9}" r="${2 - i * .25}" opacity="${1 - i * .24}"/>`).join('')}</g></svg>`);
+  const el = z.querySelector('.el'), arc = z.querySelector('.arc'), vise = z.querySelector('.vise');
+  const fin = ouvre => {
+    const { x = 0, y = 0, ux, uy } = g; g = null; z.classList.remove('tire', 'arme'); b.style.translate = '';
+    if (!reduceMotion) b.animate([{ translate: `${x}px ${y}px` }, { translate: `${-x * .16}px ${-y * .16}px`, offset: .34 }, { translate: `${x * .05}px ${y * .05}px`, offset: .64 }, { translate: '0px 0px' }], { duration: 420, easing: 'ease-out' });
+    if (!ouvre) return;
+    haptic();
+    if (!reduceMotion) for (let i = 0; i < 12; i++) {
+      const p = document.createElement('i'), an = Math.atan2(-uy, -ux) + (i ? (Math.random() + Math.random() - 1) * .55 : 0), d = R + (i ? 40 + Math.random() * 90 : 130), s = i ? .3 + Math.random() * .6 : 1, c = Math.cos(an), n = Math.sin(an);
+      p.className = 'eclat'; z.appendChild(p);
+      p.animate([{ transform: `translate(${c * R}px,${n * R}px) scale(${s})`, opacity: 1 }, { opacity: 1, offset: .55 }, { transform: `translate(${c * d}px,${n * d}px) scale(${s * .4})`, opacity: 0 }], { duration: 260 + Math.random() * 180, delay: 60 + Math.random() * 50, easing: 'cubic-bezier(.23,1,.32,1)', fill: 'both' }).finished.then(() => p.remove(), () => p.remove());
+    }
+    setTimeout(() => openEdit(null), reduceMotion ? 0 : 230);
+  };
+  b.addEventListener('pointerdown', e => { if (e.button || !e.isPrimary || b.offsetWidth > 60) return; g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, bouge: false, arme: false }; try { b.setPointerCapture(e.pointerId); } catch {} });
+  b.addEventListener('pointermove', e => {
+    if (!g || e.pointerId !== g.id) return;
+    const dx = e.clientX - g.x0, dy = e.clientY - g.y0, l = Math.hypot(dx, dy); if (!g.bouge && l < 8) return;
+    if (!g.bouge) { g.bouge = true; z.classList.add('tire'); }
+    const d = MAX * l / (MAX + l), ux = dx / (l || 1), uy = dy / (l || 1), p = Math.min(1, d / ARM); Object.assign(g, { x: d * ux, y: d * uy, ux, uy });
+    b.style.translate = `${g.x}px ${g.y}px`;
+    const a = Math.atan2(uy, ux), w = Math.acos(Math.max(-1, Math.min(1, (R - PAD) / (d || 1))));
+    el.setAttribute('d', [a + w, a - w].map(t => `M${R * Math.cos(t)},${R * Math.sin(t)}L${g.x + PAD * Math.cos(t)},${g.y + PAD * Math.sin(t)}`).join(''));
+    const ang = `rotate(${Math.atan2(-uy, -ux) * 180 / Math.PI})`;
+    arc.setAttribute('stroke-dasharray', `${p} ${1 - p}`); arc.setAttribute('stroke-dashoffset', p / 2); arc.setAttribute('transform', ang);
+    vise.setAttribute('transform', ang); vise.style.opacity = p;
+    if ((d >= ARM) !== g.arme) { g.arme = !g.arme; z.classList.toggle('arme', g.arme); if (g.arme) haptic(); }
+  });
+  b.addEventListener('pointerup', e => { if (!g || e.pointerId !== g.id) return; if (!g.bouge) { g = null; return; } avale = Date.now(); fin(g.arme); });
+  b.addEventListener('pointercancel', e => { if (!g || e.pointerId !== g.id) return; if (g.bouge) fin(false); g = null; });
+  b.addEventListener('click', e => { if (Date.now() - avale < 400) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+})();
 // Petites animations, d'après React Bits « Micro »
 (() => {
   // Rubber Segment : bords étirés vers la cible (≈105 ms), puis tout se resserre dessus
@@ -4163,13 +4415,15 @@ const demander = (titre, texte, oui) => new Promise(ok => {
   })).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['disabled'] });
   // Swipe Toast : vers le bas ou sur le côté, d'un geste
   const t = $('toast'); let g = null;
-  t.addEventListener('pointerdown', e => { g = { x: e.clientX, y: e.clientY, t: e.timeStamp }; t.style.transition = 'none'; try { t.setPointerCapture(e.pointerId); } catch {} });
+  const meche = () => { const m = t.querySelector('.meche'); return m && m.getAnimations()[0]; };
+  t.addEventListener('pointerdown', e => { const m = meche(); if (m) m.pause(); clearTimeout(toastT); g = { x: e.clientX, y: e.clientY, t: e.timeStamp }; t.style.transition = 'none'; try { t.setPointerCapture(e.pointerId); } catch {} });
   t.addEventListener('pointermove', e => { if (!g) return; g.dx = e.clientX - g.x; const y = e.clientY - g.y; g.dy = y < 0 ? 24 * y / (24 - y) : y;
     t.style.translate = `${g.dx}px ${g.dy}px`; t.style.opacity = Math.max(.2, 1 - Math.hypot(g.dx, Math.max(0, g.dy)) / 240); });
   const fin = e => {
     if (!g) return; const { dx = 0, dy = 0, t: t0 } = g, d = Math.max(Math.abs(dx), dy), v = d / Math.max(16, e.timeStamp - t0); g = null; t.style.transition = 'translate .35s var(--ease),transform .35s var(--ease),opacity .2s,visibility .2s';
     if (e.type === 'pointerup' && (d > 60 || (d > 12 && v > .11 * 3))) { t.style.translate = Math.abs(dx) > dy ? `${dx * 3}px 0` : `0 ${dy + 80}px`; t.style.opacity = 0; clearTimeout(toastT); setTimeout(() => { t.classList.remove('show'); t.style.translate = t.style.opacity = ''; }, 200); }
-    else t.style.translate = t.style.opacity = '';
+    else { t.style.translate = t.style.opacity = ''; const m = meche(); if (m) m.play();
+      clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), m ? Math.max(300, m.effect.getComputedTiming().duration - m.currentTime) : 1500); }
   };
   t.addEventListener('pointerup', fin); t.addEventListener('pointercancel', fin);
 })();
@@ -4259,7 +4513,7 @@ const demander = (titre, texte, oui) => new Promise(ok => {
   // pas d'ouverture de la commande (ni WhatsApp) juste après un glissement
   document.addEventListener('click', e => { if (Date.now() - fini < 350 && e.target.closest('.ocard')) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
-const APP_V = 'guvae-v101';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v102';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
