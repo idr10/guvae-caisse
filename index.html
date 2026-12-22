@@ -985,7 +985,8 @@ html.theme-anim,html.theme-anim *{transition:background-color .4s ease,color .4s
 /* =========================================================
    Animations inspirées de React Bits (reactbits.dev) — v92
    Copyright (c) 2026 David Haz — MIT + Commons Clause (usage dans une application)
-   Blur Text · Animated List · Glare Hover · Spotlight Card · Shiny Text · Count Up · Glass Surface
+   Blur Text · Animated List · Glare Hover · Spotlight Card · Shiny Text · Count Up · Glass Surface ·
+   Rubber Segment · Status Mark · Swipe Toast · Squish Switch · Spring Check · Bell Toggle
    ========================================================= */
 /* Blur Text : titres de page mot par mot */
 .bt-w{display:inline-block;white-space:pre;opacity:0;filter:blur(10px);transform:translateY(-10px);animation:btIn .7s cubic-bezier(.22,1,.36,1) forwards;animation-delay:calc(var(--w) * 90ms)}
@@ -1001,8 +1002,8 @@ html.theme-anim,html.theme-anim *{transition:background-color .4s ease,color .4s
 .hero .glare.go.tard::before{animation-delay:.45s}
 @keyframes glare{from{transform:translateX(-140%) skewX(-18deg)}to{transform:translateX(240%) skewX(-18deg)}}
 /* Spotlight Card : une lumière douce suit le doigt ou la souris, éclaire le bord et touche les cartes voisines */
-:root{--sl:24,24,27;--sfill:.075;--sedge:.5;--sbord:rgba(24,24,27,.1);--somb:0 1px 2px rgba(24,24,27,.04),0 18px 40px -20px rgba(24,24,27,.16)}
-html.dark{--sl:255,255,255;--sfill:.17;--sedge:.6;--sbord:rgba(255,255,255,.09);--somb:0 24px 48px -24px rgba(0,0,0,.6)}
+:root{--sl:24,24,27;--sfill:.05;--sedge:.5;--sbord:rgba(24,24,27,.1);--somb:0 1px 2px rgba(24,24,27,.04),0 18px 40px -20px rgba(24,24,27,.16)}
+html.dark{--sl:255,255,255;--sfill:.12;--sedge:.6;--sbord:rgba(255,255,255,.09);--somb:0 24px 48px -24px rgba(0,0,0,.6)}
 .view .card{box-shadow:inset 0 0 0 1px var(--sbord),var(--somb)}
 html.dark .view .card{background-color:#111}
 .view .card>.row:not(:active),html.dark .view .card>.row:not(:active){background:transparent}
@@ -1010,7 +1011,7 @@ html.dark .view .card{background-color:#111}
 .view .card::before,.hero .spot::before{z-index:-1;opacity:calc(var(--sp,0)*var(--sfill));background:radial-gradient(circle calc(240px*var(--sf,1)) at var(--sx,50%) var(--sy,50%),rgba(var(--sl),1) 0%,rgba(var(--sl),1) 14.0%,rgba(var(--sl),0.972) 21.1%,rgba(var(--sl),0.894) 28.3%,rgba(var(--sl),0.778) 35.5%,rgba(var(--sl),0.642) 42.6%,rgba(var(--sl),0.5) 49.8%,rgba(var(--sl),0.368) 57.0%,rgba(var(--sl),0.253) 64.2%,rgba(var(--sl),0.16) 71.3%,rgba(var(--sl),0.0902) 78.5%,rgba(var(--sl),0.0413) 85.7%,rgba(var(--sl),0.0119) 92.8%,rgba(var(--sl),0) 100.0%)}
 .view .card::after,.hero .spot::after{z-index:1;padding:1px;opacity:calc(var(--sp,0)*var(--sedge));background:radial-gradient(circle calc(150px*var(--sf,1)) at var(--sx,50%) var(--sy,50%),rgba(var(--sl),1) 0%,rgba(var(--sl),1) 0.0%,rgba(var(--sl),0.969) 8.3%,rgba(var(--sl),0.88) 16.7%,rgba(var(--sl),0.75) 25.0%,rgba(var(--sl),0.599) 33.3%,rgba(var(--sl),0.448) 41.7%,rgba(var(--sl),0.312) 50.0%,rgba(var(--sl),0.201) 58.3%,rgba(var(--sl),0.118) 66.7%,rgba(var(--sl),0.0618) 75.0%,rgba(var(--sl),0.0273) 83.3%,rgba(var(--sl),0.00852) 91.7%,rgba(var(--sl),0) 100.0%);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
-.hero .spot{position:absolute;inset:0;border-radius:inherit;pointer-events:none;--sl:255,255,255;--sfill:.2;--sedge:.8}
+.hero .spot{position:absolute;inset:0;border-radius:inherit;pointer-events:none;--sl:255,255,255;--sfill:.14;--sedge:.8}
 /* Shiny Text : reflet sur l'étiquette « Nouveau » */
 .spill.s-nouveau{background-image:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.75) 50%,transparent 65%);background-size:250% 100%;background-repeat:no-repeat;animation:shiny 3s linear infinite}
 html.dark .spill.s-nouveau{background-image:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.18) 50%,transparent 65%)}
@@ -1224,6 +1225,43 @@ html.dark .oact a,html.dark .oact button{box-shadow:inset 1px 1px 0 -.25px rgba(
   .btn.dark{background:var(--ink)!important}.btn.light{background:var(--card)!important}
 }
 @media (prefers-reduced-motion:reduce){.btn.vt,.fbtn.vt,.oact .vt,.alerte button.vt,nav button.vt,.search .oadd.vt{transform:none!important}}
+
+/* ---- Petites animations (v101), d'après React Bits « Micro » ---- */
+/* Rubber Segment : le repère glisse d'un onglet à l'autre en s'étirant */
+.elast{position:relative}
+.elast>.pouce{position:absolute;z-index:0;pointer-events:none;border-radius:40px;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+.elast>button{z-index:1}
+.elast>button.on,html.dark .elast>button.on{background:none;box-shadow:none}
+html.dark .elast>.pouce{background:#636366;box-shadow:0 3px 8px rgba(0,0,0,.3)}
+nav.elast{position:fixed}
+nav.elast>button::before{display:none}
+nav.elast>.pouce,html.dark nav.elast>.pouce{background:rgba(118,118,128,.14);box-shadow:inset .75px .75px 0 rgba(255,255,255,.7),inset -.75px -.75px 0 rgba(255,255,255,.4)}
+html.dark nav.elast>.pouce{background:rgba(255,255,255,.12);box-shadow:inset .75px .75px 0 rgba(255,255,255,.3),inset -.75px -.75px 0 rgba(255,255,255,.14)}
+@media (min-width:1024px){nav.elast>.pouce{border-radius:16px}}
+/* Status Mark : le rond se ferme puis la coche se dessine ; bouton occupé = arc qui tourne */
+.toast .marq{width:20px;height:20px;flex:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.toast .marq circle,.toast .marq path{fill:none;stroke-dasharray:1;stroke-dashoffset:0}
+.toast .marq.oui{stroke:#5fd08a}.toast .marq.non{stroke:#ff8a80}
+html.dark .toast .marq.oui{stroke:#177340}html.dark .toast .marq.non{stroke:#c42626}
+.toast.show .marq circle{animation:trace .3s cubic-bezier(.77,0,.175,1) both}
+.toast.show .marq path{animation:trace .24s cubic-bezier(.23,1,.32,1) .22s both}
+@keyframes trace{from{stroke-dashoffset:1}}
+.btn.attend{opacity:.85}
+.btn.attend::before,html.dark .btn.attend::before{inset:auto;right:18px;top:calc(50% - 9px);width:18px;height:18px;box-sizing:border-box;border-radius:50%;opacity:1;background:none;border:2px solid currentColor;border-right-color:transparent;animation:tourne 1.1s linear infinite}
+@keyframes tourne{to{transform:rotate(360deg)}}
+/* Swipe Toast : on peut chasser le message du doigt */
+.toast.show{pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none}
+/* Spring Check : la case se remplit avec un rebond, la coche se dessine */
+.kcheck{min-height:44px}
+.kcheck input{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:26px;height:26px;margin:0;border-radius:8px;box-shadow:inset 0 0 0 1.5px var(--muted)}
+.kcheck input::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--ink);transform:scale(0);transition:transform .45s var(--ressort)}
+.kcheck input:checked::before{transform:none}
+.kcheck input::after{content:"";position:absolute;inset:4px;background:var(--card);clip-path:inset(0 100% 0 0);transition:clip-path .26s cubic-bezier(.23,1,.32,1) .08s;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 13l5 5L20 6' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 13l5 5L20 6' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.kcheck input:checked::after{clip-path:inset(0)}
+.kcheck input:active{transform:scale(.92)}
+.kcheck input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.toast .marq *,.btn.attend::before{animation:none!important}.kcheck input::before,.kcheck input::after{transition:none}}
 </style>
 </head>
 <body>
@@ -1745,7 +1783,8 @@ const ICON = {
 const BAG = '<svg viewBox="0 0 24 24"><path d="M6 8h12l-1 12H7z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>';
 let toastT;
 const toast = (m, ok = true) => {
-  const t = $('toast'); t.innerHTML = (ok ? '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>' : '') + esc(m);
+  const t = $('toast'); t.style.translate = t.style.opacity = ''; t.classList.remove('show'); void t.offsetWidth;   // relance le dessin de la coche
+  t.innerHTML = `<svg class="marq ${ok ? 'oui' : 'non'}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" pathLength="1" transform="rotate(-90 12 12)"/><path pathLength="1" d="${ok ? 'M7.5 12.25 10.5 15.25 16.75 8.75' : 'M8.5 8.5 15.5 15.5M15.5 8.5 8.5 15.5'}"/></svg><span>${esc(m)}</span>`;
   t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), Math.max(3000, m.length * 90));   // le temps de lire
 };
 const haptic = () => { try { navigator.vibrate && navigator.vibrate(10); } catch {} };
@@ -4074,6 +4113,66 @@ const demander = (titre, texte, oui) => new Promise(ok => {
   document.addEventListener('keydown', touche, true);
   document.body.appendChild(a); a.querySelector('.non').focus();
 });
+// Petites animations, d'après React Bits « Micro »
+(() => {
+  // Rubber Segment : bords étirés vers la cible (≈105 ms), puis tout se resserre dessus
+  document.querySelectorAll('.seg,.type-seg,nav').forEach(box => {
+    const p = document.createElement('i'); p.className = 'pouce'; p.setAttribute('aria-hidden', 'true'); box.prepend(p); box.classList.add('elast');
+    let cur = null, an = null;
+    const lire = b => ({ l: b.offsetLeft, t: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight });
+    const css = r => ({ left: r.l + 'px', top: r.t + 'px', width: r.w + 'px', height: r.h + 'px' });
+    const pose = anime => {
+      const b = box.querySelector(':scope>button.on'); p.style.display = b ? '' : 'none'; if (!b || !b.offsetWidth) { cur = null; return; }
+      if (anime && cur === b) return;
+      const z = lire(b), avant = cur && cur !== b && cur.isConnected && p.offsetWidth;
+      const c = avant && getComputedStyle(p), a = avant && { l: parseFloat(c.left), t: parseFloat(c.top), w: parseFloat(c.width), h: parseFloat(c.height) };
+      if (an) an.cancel(); an = null; cur = b; Object.assign(p.style, css(z));
+      if (!anime || !a || reduceMotion) return;
+      const l = Math.min(a.l, z.l), t = Math.min(a.t, z.t), u = { l, t, w: Math.max(a.l + a.w, z.l + z.w) - l, h: Math.max(a.t + a.h, z.t + z.h) - t };
+      const m = k => ({ l: a.l + (u.l - a.l) * k, t: a.t + (u.t - a.t) * k, w: a.w + (u.w - a.w) * k, h: a.h + (u.h - a.h) * k });
+      const dx = Math.sign(z.l - a.l) * 3, dy = Math.sign(z.t - a.t) * 3;
+      const serre = { l: z.l + Math.max(0, dx), t: z.t + Math.max(0, dy), w: z.w - Math.abs(dx), h: z.h - Math.abs(dy) };
+      an = p.animate([{ ...css(a), easing: 'cubic-bezier(.23,1,.32,1)' }, { ...css(m(.85)), offset: .3, easing: 'cubic-bezier(.3,.7,.3,1)' }, { ...css(serre), offset: .78, easing: 'ease-out' }, css(z)], { duration: 430 });
+    };
+    new MutationObserver(() => pose(true)).observe(box, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    new ResizeObserver(() => pose(false)).observe(box);
+    pose(false);
+  });
+  // Squish Switch : le rond s'étire pendant la traversée
+  document.addEventListener('change', e => {
+    const i = e.target; if (reduceMotion || !i.matches || !i.matches('.sw input')) return;
+    const a = i.checked ? 0 : 20, b = 20 - a, s = i.checked ? 1 : -1;
+    try { i.nextElementSibling.animate([{ transform: `translateX(${a}px) scale(1.09)` }, { transform: 'translateX(10px) scale(1.32,.82)', offset: .35 }, { transform: `translateX(${b + s}px) scale(.94,1.05)`, offset: .7 }, { transform: `translateX(${b}px)` }],
+      { duration: 420, easing: 'cubic-bezier(.3,.6,.3,1)', pseudoElement: '::after' }); } catch {}
+  });
+  // Bell Toggle : la cloche balance 5 fois en s'amortissant ; petite secousse sur « Commandes » quand il y en a une nouvelle
+  const sonne = (el, amp, n, duration) => {
+    if (reduceMotion || !el) return; el.style.transformOrigin = '50% 16%';
+    const k = [{ transform: 'rotate(0)', easing: 'cubic-bezier(.77,0,.175,1)' }];
+    for (let i = 0; i < n; i++) k.push({ transform: `rotate(${amp * (1 - i / n) * (i % 2 ? 1 : -1)}deg)`, offset: 1 - Math.pow(1 - (i + 2 / 3) / (n + 1), .6), easing: 'cubic-bezier(.77,0,.175,1)' });
+    k.push({ transform: 'rotate(0)' }); el.animate(k, { duration });
+  };
+  $('notifBtn').addEventListener('click', () => sonne($('notifBtn').querySelector('.tile svg'), 17, 5, 820));
+  let nb = null;
+  new MutationObserver(() => { const n = +$('cmdBadge').textContent || 0; if (nb !== null && n > nb) sonne(document.querySelector('nav [data-go=cmd] svg'), 12, 4, 600); nb = n; }).observe($('cmdBadge'), { childList: true });
+  // Status Mark : le bouton qu'on vient de toucher montre un arc qui tourne tant qu'il travaille
+  let touche = null, quand = 0;
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.btn'); if (b) { touche = b; quand = Date.now(); } }, true);
+  new MutationObserver(l => l.forEach(({ target: b }) => {
+    if (!b.disabled) b.classList.remove('attend'); else if (b === touche && b.id !== 'kSave' && Date.now() - quand < 3000 && b.matches('.btn')) b.classList.add('attend');
+  })).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['disabled'] });
+  // Swipe Toast : vers le bas ou sur le côté, d'un geste
+  const t = $('toast'); let g = null;
+  t.addEventListener('pointerdown', e => { g = { x: e.clientX, y: e.clientY, t: e.timeStamp }; t.style.transition = 'none'; try { t.setPointerCapture(e.pointerId); } catch {} });
+  t.addEventListener('pointermove', e => { if (!g) return; g.dx = e.clientX - g.x; const y = e.clientY - g.y; g.dy = y < 0 ? 24 * y / (24 - y) : y;
+    t.style.translate = `${g.dx}px ${g.dy}px`; t.style.opacity = Math.max(.2, 1 - Math.hypot(g.dx, Math.max(0, g.dy)) / 240); });
+  const fin = e => {
+    if (!g) return; const { dx = 0, dy = 0, t: t0 } = g, d = Math.max(Math.abs(dx), dy), v = d / Math.max(16, e.timeStamp - t0); g = null; t.style.transition = 'translate .35s var(--ease),transform .35s var(--ease),opacity .2s,visibility .2s';
+    if (e.type === 'pointerup' && (d > 60 || (d > 12 && v > .11 * 3))) { t.style.translate = Math.abs(dx) > dy ? `${dx * 3}px 0` : `0 ${dy + 80}px`; t.style.opacity = 0; clearTimeout(toastT); setTimeout(() => { t.classList.remove('show'); t.style.translate = t.style.opacity = ''; }, 200); }
+    else t.style.translate = t.style.opacity = '';
+  };
+  t.addEventListener('pointerup', fin); t.addEventListener('pointercancel', fin);
+})();
 // Verre : le bouton touché gonfle et s'éclaire sous le doigt
 (() => {
   let b = null;
