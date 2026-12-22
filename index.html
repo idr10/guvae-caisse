@@ -1406,7 +1406,7 @@ html.dark .pave button{background:linear-gradient(160deg,rgba(255,255,255,.2),rg
 .alerte .oeil{position:absolute;right:4px;top:4px;width:44px;height:44px;min-height:0;display:grid;place-items:center;background:none;color:var(--muted)}.alerte .oeil::before,.alerte .oeil::after{display:none}
 .oeil svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.oeil .b{stroke-dasharray:1;stroke-dashoffset:0;transition:stroke-dashoffset .22s ease-out}.oeil[aria-pressed=true] .b{stroke-dashoffset:1;opacity:0;transition:stroke-dashoffset .22s ease-out,opacity .01s .22s}
 .alerte .oui:disabled{opacity:.6}
-.hval.num{width:auto;white-space:nowrap}
+.hval.num{width:auto;white-space:nowrap;text-align:center;padding:0 14px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -1845,13 +1845,13 @@ html.dark .pave button{background:linear-gradient(160deg,rgba(255,255,255,.2),rg
     </div>
     <div class="rpage" data-page="code" data-title="Code de la corbeille">
       <p class="rnote">Demandé pour effacer pour toujours un élément de la corbeille. Le même code sur les deux téléphones.</p>
-      <div class="card"><div class="rline"><div class="t">Code</div><span class="sv" id="cdEtat" style="letter-spacing:.12em;font-weight:600"></span></div></div>
+      <div class="card"><div class="rline"><div class="t">Code</div><span class="sv" id="cdEtat"></span></div></div>
       <button class="btn dark block press" id="cdChanger" style="margin-top:12px">Choisir le code</button>
       <button class="btn light block press hidden" id="cdOubli" style="margin-top:10px">Code oublié ?</button>
     </div>
     <div class="rpage" data-page="secu" data-title="Code d’entrée">
       <p class="rnote">Demandé à l’ouverture de l’app, sur ce téléphone seulement. Chacun choisit le sien.</p>
-      <div class="card"><div class="rline"><div class="t">Code</div><span class="sv" id="entEtat" style="letter-spacing:.12em;font-weight:600"></span></div></div>
+      <div class="card"><div class="rline"><div class="t">Code</div><span class="sv" id="entEtat"></span></div></div>
       <button class="btn dark block press" id="entChanger" style="margin-top:12px">Choisir le code</button>
       <button class="btn light block press hidden" id="entRetirer" style="margin-top:10px">Désactiver le code</button>
       <div class="card" style="margin-top:22px"><div class="rline"><div class="t">Redemander après<small>Temps hors de l’app. Pour le code et Face ID, sur les deux téléphones</small></div><button class="hval num" id="rRoueFB" type="button" aria-expanded="false" aria-controls="rRoueFP"></button><input id="rFid" type="hidden" data-min="0" data-max="120" data-err="Redemander : entre 0 et 120 minutes"></div><div class="pli" id="rRoueFP" inert><div><div class="roue" id="rRoueF" role="spinbutton" tabindex="0" aria-label="Redemander après" aria-valuemin="0" aria-valuemax="120"></div></div></div></div>
