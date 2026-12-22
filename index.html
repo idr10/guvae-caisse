@@ -980,7 +980,7 @@ html.theme-anim,html.theme-anim *{transition:background-color .4s ease,color .4s
    Copyright (c) 2026 David Haz — MIT + Commons Clause (usage dans une application)
    Blur Text · Animated List · Spotlight Card · Shiny Text · Count Up · Glass Surface ·
    Rubber Segment · Status Mark · Swipe Toast · Squish Switch · Spring Check · Bell Toggle ·
-   Glass Icons · Context Meter · Activity Ribbon · Rewrite Diff · Agent Gate · Time Wheel · Sling Button · Swipe Row · Jelly Radio
+   Glass Icons · Context Meter · Activity Ribbon · Rewrite Diff · Agent Gate · Time Wheel · Sling Button · Swipe Row · Jelly Radio · Code Slots
    ========================================================= */
 /* Blur Text : titres de page mot par mot */
 .bt-w{display:inline-block;white-space:pre;opacity:0;filter:blur(10px);transform:translateY(-10px);animation:btIn .7s cubic-bezier(.22,1,.36,1) forwards;animation-delay:calc(var(--w) * 90ms)}
@@ -1366,6 +1366,24 @@ html.dark .roue{background:#1c1c1e}html.dark .roue .sel{background:#48484a}
 .bt .o{position:absolute;top:-3px;width:11px;height:11px;opacity:0;stroke-width:1.6}.bt .g{right:calc(100% - 3px);transform-origin:100% 100%}.bt .d{left:calc(100% - 3px);transform-origin:0 100%}
 .bt[data-on="1"]{background:var(--ink);color:var(--card)}
 @media (prefers-reduced-motion:reduce){.item>:not(.acts){transition:none}.acts{animation:none}}
+/* Code Slots */
+.alerte.code{place-items:start center;padding-top:max(24px,14vh)}.alerte.code p{margin-bottom:16px}.alerte.code .non{width:100%}
+.cs{position:relative;width:232px;max-width:100%;margin:0 auto;padding:5px;border-radius:19px;background:rgba(118,118,128,.14)}
+.cs input{position:absolute;inset:0;z-index:2;width:100%;height:100%;opacity:0;font-size:16px;border:0;caret-color:transparent}
+.cs-c{display:flex;gap:5px;transition:gap .34s cubic-bezier(.4,0,.2,1),opacity .2s .16s}
+.cs-c span{position:relative;flex:1;height:56px;border-radius:14px;background:var(--card);overflow:hidden;display:grid;place-items:center;transition:background-color .14s,color .1s}
+.cs-c i{position:absolute;width:22%;height:2px;border-radius:2px;background:var(--ink);opacity:.24}
+.cs-c b{font-size:32px;line-height:1;opacity:0;transform:translateY(8px);transition:transform .3s var(--ressort),opacity .15s}
+.cs-c .plein b{opacity:1;transform:none}.cs-c .plein i{opacity:0}
+.foc .cs-c .la{background:color-mix(in srgb,var(--ink) 11%,var(--card))}.foc .cs-c .la i{width:1.5px;height:24px;opacity:1;animation:csBat 1s linear infinite}
+@keyframes csBat{0%,42%,100%{opacity:1}56%,86%{opacity:0}}
+.cs.faux .cs-c span{background:color-mix(in srgb,#d70015 14%,var(--card));color:#d70015}html.dark .cs.faux .cs-c span{color:#ff6961}
+.cs-v{position:absolute;inset:5px;border-radius:14px;display:grid;place-items:center;color:#1f8a4c;background:color-mix(in srgb,#1f8a4c 12%,var(--card));opacity:0;transition:opacity .25s .1s}html.dark .cs-v{color:#30d158}
+.cs-v svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transform:translateY(6px) scale(.85);transition:transform .36s .2s var(--ressort)}.cs-v path{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .25s .2s}
+.cs.bon .cs-c{gap:0;opacity:0}.cs.bon .cs-c b{transform:translateY(20px);opacity:0}.cs.bon .cs-v{opacity:1}.cs.bon .cs-v svg{transform:none}.cs.bon .cs-v path{stroke-dashoffset:0}
+.cs-m{min-height:20px;margin:10px 0 12px;font-size:calc(13px*var(--ts,1));color:#d70015}html.dark .cs-m{color:#ff6961}
+#tList .jrow .del{display:grid;place-items:center;margin:0 -8px 0 -6px;align-self:center}#tList .del svg{width:19px;height:19px;fill:none;stroke:var(--danger);stroke-width:1.8}
+@media (prefers-reduced-motion:reduce){.cs *{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -1746,7 +1764,7 @@ html.dark .roue{background:#1c1c1e}html.dark .roue .sel{background:#48484a}
       <h4 class="rgl">Ventes</h4>
       <div class="card sgroup"><button class="srow" data-rgo="stock"><span class="sico" style="background:#007aff"><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/></svg></span><span class="sl">Commandes et stock</span><span class="sv" id="rvStock"></span><span class="chev">›</span></button><button class="srow" data-rgo="virement"><span class="sico" style="background:#5856d6"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span><span class="sl">Virement SENDIT</span><span class="sv" id="rvVirement"></span><span class="chev">›</span></button><button class="srow" data-rgo="caisse"><span class="sico" style="background:#30b0c7"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg></span><span class="sl">Motifs de la caisse</span><span class="sv" id="rvCaisse"></span><span class="chev">›</span></button></div>
       <h4 class="rgl">Application</h4>
-      <div class="card sgroup"><button class="srow" data-rgo="apparence"><span class="sico" style="background:#5e5ce6"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></span><span class="sl">Apparence</span><span class="sv" id="rvApparence"></span><span class="chev">›</span></button><button class="srow" data-rgo="notif"><span class="sico" style="background:#ff3b30"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><span class="sl">Notifications</span><span class="sv" id="rvNotif"></span><span class="chev">›</span></button><button class="srow" data-rgo="secu"><span class="sico" style="background:#8e8e93"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg></span><span class="sl">Face ID</span><span class="sv" id="rvSecu"></span><span class="chev">›</span></button></div>
+      <div class="card sgroup"><button class="srow" data-rgo="apparence"><span class="sico" style="background:#5e5ce6"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></span><span class="sl">Apparence</span><span class="sv" id="rvApparence"></span><span class="chev">›</span></button><button class="srow" data-rgo="notif"><span class="sico" style="background:#ff3b30"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><span class="sl">Notifications</span><span class="sv" id="rvNotif"></span><span class="chev">›</span></button><button class="srow" data-rgo="secu"><span class="sico" style="background:#8e8e93"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg></span><span class="sl">Face ID</span><span class="sv" id="rvSecu"></span><span class="chev">›</span></button><button class="srow" data-rgo="code"><span class="sico" style="background:#d70015"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></span><span class="sl">Code de la corbeille</span><span class="sv" id="rvCode"></span><span class="chev">›</span></button></div>
       <p class="rfoot">Chaque changement est enregistré tout de suite et noté dans le journal.</p>
     </div>
     <div class="rpage" data-page="produits" data-title="Produits Shopify">
@@ -1798,6 +1816,12 @@ html.dark .roue{background:#1c1c1e}html.dark .roue .sel{background:#48484a}
       <p class="rnote">Pour les deux téléphones. Pour activer les notifications sur ce téléphone : Compte → Notifications.</p>
       <div class="card"><div class="rline"><div class="t">Opérations de l’autre<small>Entrées et sorties de caisse</small></div><label class="sw"><input type="checkbox" id="rNOps"><span></span></label></div><div class="rline"><div class="t">Stock bas et nouveaux produits</div><label class="sw"><input type="checkbox" id="rNStock"><span></span></label></div><div class="rline"><div class="t">Colis SENDIT<small>Livrés, annulés, refusés</small></div><label class="sw"><input type="checkbox" id="rNColis"><span></span></label></div><div class="rline"><div class="t">Commandes<small>Nouvelle commande, et le matin les envois du jour</small></div><label class="sw"><input type="checkbox" id="rNEnvoi"><span></span></label></div><div class="rline"><div class="t">Clients à rappeler</div><label class="sw"><input type="checkbox" id="rNRappel"><span></span></label></div></div>
     </div>
+    <div class="rpage" data-page="code" data-title="Code de la corbeille">
+      <p class="rnote">Demandé pour effacer pour toujours un élément de la corbeille. Le même code sur les deux téléphones.</p>
+      <div class="card"><div class="rline"><div class="t">Code</div><span class="sv" id="cdEtat"></span></div></div>
+      <button class="btn dark block press" id="cdChanger" style="margin-top:12px">Choisir le code</button>
+      <button class="btn light block press hidden" id="cdOubli" style="margin-top:10px">Code oublié ?</button>
+    </div>
     <div class="rpage" data-page="secu" data-title="Face ID">
       <div class="card"><div class="rline"><div class="t">Redemander Face ID après<small>Minutes hors de l’application (0 = à chaque fois)</small></div><input class="num" id="rFid" type="text" inputmode="numeric" data-min="0" data-max="120" data-err="Face ID : entre 0 et 120 minutes"></div></div>
     </div>
@@ -1827,7 +1851,7 @@ html.dark .roue{background:#1c1c1e}html.dark .roue .sel{background:#48484a}
 <div class="sheet ksheet" id="tsheet" role="dialog" aria-modal="true" aria-label="Corbeille">
   <div class="grabber"></div>
   <div class="sheet-head"><button class="cancel" id="tCancel">Fermer</button><h3 style="font-size:calc(15px*var(--ts,1));font-weight:600;text-align:center">Corbeille</h3><span></span></div>
-  <p style="text-align:center;color:var(--muted);font-size:calc(13px*var(--ts,1));margin:6px 0 10px">Ce qui a été supprimé. Touchez « Restaurer » pour le remettre.</p>
+  <p style="text-align:center;color:var(--muted);font-size:calc(13px*var(--ts,1));margin:6px 0 10px">Ce qui a été supprimé. Touchez « Restaurer » pour le remettre. Effacer pour toujours demande le code.</p>
   <div id="tList"></div>
 </div>
 
@@ -2025,6 +2049,7 @@ A.onAuthStateChanged(auth, user => {
   if (fidActif()) verrouiller();   // Face ID : écran verrouillé avant d'afficher les données
   show('app'); go('home');
   initNotifs(); fidUi();
+  unsubX.push(F.onSnapshot(F.doc(fs, 'config', 'corbeille'), d => { codeLu = true; codeCfg = d.exists() ? d.data() : null; codeUi(); }, err => console.error('code', err)));
   unsubX.push(F.onSnapshot(F.doc(fs, 'config', 'app'), d => { appliquerCfg(d.exists() ? d.data() : {}); }, err => console.error('config', err)));
   unsubX.push(F.onSnapshot(F.query(F.collection(fs, 'prets'), F.orderBy('ts', 'desc')), snap => {
     prets = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderPrets();
@@ -2901,7 +2926,7 @@ async function openCorbeille() {
     corb = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     $('tList').innerHTML = corb.length ? grouper(corb, x => x.ts).map(({ k, l }) => grpHead(k) + '<div class="card list">' + l.map(x => `<div class="jrow">
       <div class="t"><div class="n">${esc(x.titre || '')}</div><div class="s">${x.type === 'op' ? 'Opération' : 'Commande' + (x.colis ? ' · colis ' + esc(x.colis) + ' supprimé chez SENDIT' : '')} · supprimée par ${esc(x.user || '')} · ${new Date(x.ts).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div></div>
-      <button class="rest press" data-rest="${esc(x.id)}">Restaurer</button></div>`).join('') + '</div>').join('')
+      <button class="rest press" data-rest="${esc(x.id)}">Restaurer</button><button class="del" data-perdre="${esc(x.id)}" aria-label="Effacer pour toujours : ${esc(x.titre || '')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button></div>`).join('') + '</div>').join('')
       : EMPTY('Corbeille vide', 'Les éléments supprimés apparaîtront ici.');
   } catch (e) { console.error(e); $('tList').innerHTML = EMPTY('Corbeille indisponible', 'Réessayez plus tard.'); }
 }
@@ -2909,6 +2934,8 @@ const closeCorbeille = () => { $('tsheet').classList.remove('open'); $('scrim').
 $('tBtn').onclick = () => { haptic(); openCorbeille(); };
 $('tCancel').onclick = closeCorbeille;
 $('tList').onclick = async e => {
+  const pb = e.target.closest('[data-perdre]');
+  if (pb) { haptic(); const x = corb.find(c => c.id === pb.dataset.perdre); if (x) effacerPourToujours(x); return; }
   const b = e.target.closest('[data-rest]'); if (!b || b.disabled) return;
   const x = corb.find(c => c.id === b.dataset.rest); if (!x) return;
   const rb = ringBtn(b);
@@ -2924,6 +2951,63 @@ $('tList').onclick = async e => {
     openCorbeille();
   } catch (err) { console.error(err); toast(err.message && err.message.length < 120 ? err.message : 'Restauration impossible', false); rb.fail(); }
 };
+
+// ---------- code de la corbeille : 4 chiffres, partagé par les deux comptes (seule son empreinte est enregistrée) ----------
+let codeCfg = null, codeLu = false;   // { sel, hash }
+const codeHash = async (code, sel) => {
+  const enc = new TextEncoder(), k = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveBits']);
+  return [...new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(sel), iterations: 150000 }, k, 256))].map(x => x.toString(16).padStart(2, '0')).join('');
+};
+// Cinq codes faux de suite : une minute d'attente
+const codeJuste = async code => {
+  let f = {}; try { f = JSON.parse(localStorage.getItem('codeFaux') || '{}'); } catch {}
+  const garde = v => { try { localStorage.setItem('codeFaux', JSON.stringify(v)); } catch {} };
+  if (f.n >= 5 && Date.now() - f.t < 60e3) return `Trop d’essais. Attendez ${Math.ceil((60e3 - Date.now() + f.t) / 1000)} s.`;
+  if (await codeHash(code, codeCfg.sel) === codeCfg.hash) { garde({}); return true; }
+  const n = (f.n >= 5 ? 0 : f.n || 0) + 1; garde({ n, t: Date.now() });
+  return n >= 5 ? 'Trop d’essais. Attendez une minute.' : 'Code faux. Réessayez.';
+};
+// Nouveau code : on le tape deux fois
+async function choisirCode(ancien) {
+  let neuf = '';
+  const ok = await demanderCode([
+    ...(ancien ? [{ titre: 'Code actuel', texte: 'Tapez le code de la corbeille.', ok: codeJuste }] : []),
+    { titre: 'Nouveau code', texte: '4 chiffres, les mêmes pour vous deux.', ok: async c => { neuf = c; return true; } },
+    { titre: 'Encore une fois', texte: 'Retapez le nouveau code.', ok: async c => {
+      if (c !== neuf) return 'Les deux codes sont différents.';
+      try {
+        const sel = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join(''), hash = await codeHash(c, sel);
+        await F.setDoc(F.doc(fs, 'config', 'corbeille'), { sel, hash, ts: Date.now(), user: nameOf(me), uid: me.uid });
+        codeCfg = { sel, hash }; return true;
+      } catch (e) { console.error(e); return 'Code pas enregistré. Vérifiez la connexion.'; }
+    } }
+  ]);
+  if (ok) { codeUi(); toast(ancien ? 'Code changé' : 'Code enregistré'); journal('Code de la corbeille', ancien ? 'Code changé' : 'Nouveau code'); }
+  return ok;
+}
+function codeUi() {
+  $('rvCode').textContent = codeCfg ? 'Activé' : 'À choisir';
+  $('cdEtat').textContent = codeCfg ? '••••' : 'Pas encore choisi'; $('cdChanger').textContent = codeCfg ? 'Changer le code' : 'Choisir le code';
+  $('cdOubli').classList.toggle('hidden', !codeCfg);
+}
+$('cdChanger').onclick = () => { haptic(); if (!codeLu) { toast('Pas de connexion', false); return; } choisirCode(!!codeCfg); };
+$('cdOubli').onclick = async () => { haptic(); if (await reauth('Code oublié : tapez le mot de passe de votre compte')) { try { localStorage.removeItem('codeFaux'); } catch {} choisirCode(false); } };
+async function effacerPourToujours(x) {
+  if (!codeLu) { toast('Pas de connexion', false); return; }
+  if (!codeCfg) {
+    if (!(await demander('Choisir un code d’abord ?', 'Un code de 4 chiffres protège la corbeille. Vous pourrez le changer dans Compte → Réglages.', 'Choisir', { icone: 'cadenas', ton: 'noir', non: 'Plus tard' }))) return;
+    if (!(await choisirCode(false))) return;
+  }
+  if (!(await demanderCode([{ titre: 'Effacer pour toujours ?', texte: `${x.titre || 'Cet élément'}\nOn ne pourra plus le restaurer.`, ok: codeJuste }], 'rouge'))) return;
+  try {
+    await F.deleteDoc(F.doc(fs, 'corbeille', x.id));
+    corb = corb.filter(c => c.id !== x.id);
+    toast('Effacé pour toujours'); journal('Effacé de la corbeille', `${x.type === 'op' ? 'Opération' : 'Commande'} : ${x.titre || ''}`.slice(0, 300));
+    const l = [...$('tList').querySelectorAll('[data-perdre]')].find(b => b.dataset.perdre === x.id)?.closest('.jrow');
+    if (l && !reduceMotion) { l.style.overflow = 'hidden'; await l.animate([{ height: l.offsetHeight + 'px', opacity: 1 }, { height: '0px', paddingTop: 0, paddingBottom: 0, opacity: 0 }], { duration: 220, easing: 'cubic-bezier(.23,1,.32,1)', fill: 'forwards' }).finished.catch(() => {}); }
+    if ($('tsheet').classList.contains('open')) openCorbeille();
+  } catch (e) { console.error(e); toast('Pas effacé. Réessayez.', false); }
+}
 
 // ---------- envoi programmé (client qui veut être livré dans quelques jours) ----------
 // La date choisie = jour de LIVRAISON. On envoie la veille (le samedi si la livraison est un lundi).
@@ -4304,6 +4388,48 @@ const demander = (titre, texte, oui, { icone = 'suppr', ton = 'rouge', non = 'An
   document.addEventListener('keydown', touche, true);
   document.body.appendChild(a); a.querySelector('.non').focus();
 });
+// Code Slots : quatre cases ; chaque étape vérifie son code. Renvoie true si tout est bon.
+const demanderCode = (etapes, ton = 'noir') => new Promise(res => {
+  const N = 4, avant = document.activeElement, a = document.createElement('div'); let k = 0, occupe = false, fini = false, vu = '';
+  a.className = 'alerte code ' + ton; a.setAttribute('role', 'dialog'); a.setAttribute('aria-modal', 'true');
+  a.innerHTML = `<div><span class="porte"><span class="tile"><svg viewBox="0 0 24 24">${GATE[ton === 'rouge' ? 'suppr' : 'cadenas']}</svg></span></span><h3></h3><p></p>
+    <div class="cs"><input type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="${N}"><div class="cs-c" aria-hidden="true">${'<span><i></i><b>•</b></span>'.repeat(N)}</div><div class="cs-v" aria-hidden="true"><svg viewBox="0 0 24 24"><path pathLength="1" d="M6 12.5l4 4L18 8"/></svg></div></div>
+    <div class="cs-m" role="alert"></div><button class="non">Annuler</button></div>`;
+  const q = x => a.querySelector(x), inp = q('input'), cs = q('.cs'), cases = [...a.querySelectorAll('.cs-c>span')];
+  const dessine = () => { const n = inp.value.length; cases.forEach((c, i) => { c.classList.toggle('plein', i < n); c.classList.toggle('la', i === n); }); };
+  const etape = () => { const e = etapes[k]; q('h3').textContent = e.titre; q('p').textContent = e.texte; inp.setAttribute('aria-label', e.titre); a.setAttribute('aria-label', e.titre); inp.value = vu = ''; dessine(); };
+  const dodo = ms => new Promise(f => setTimeout(f, reduceMotion ? ms / 3 : ms));
+  const fin = v => { if (fini) return; fini = true; document.removeEventListener('keydown', touche, true); a.classList.add('fin'); setTimeout(() => a.remove(), reduceMotion ? 0 : 380); if (avant && avant.isConnected) avant.focus({ preventScroll: true }); res(v); };
+  const touche = e => {
+    e.stopPropagation();
+    if (e.key === 'Escape') { e.preventDefault(); if (!occupe) fin(false); }
+    if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === inp ? q('.non') : inp).focus(); }
+  };
+  inp.addEventListener('input', async () => {
+    if (occupe) { inp.value = vu; return; }
+    inp.value = vu = inp.value.replace(/\D/g, '').slice(0, N); q('.cs-m').textContent = ''; dessine(); haptic();
+    if (vu.length < N) return;
+    occupe = true;
+    let r; try { [r] = await Promise.all([etapes[k].ok(vu), dodo(260)]); } catch (e) { console.error(e); r = 'Impossible de vérifier le code.'; }
+    if (r === true) {
+      cs.classList.add('bon'); await dodo(620);
+      if (++k >= etapes.length) { fin(true); return; }
+      cs.classList.remove('bon'); etape();
+    } else {
+      haptic(); cs.classList.add('faux'); q('.cs-m').textContent = r;
+      if (!reduceMotion) cs.animate([0, -7, 6, -4, 2, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 320, easing: 'ease-in-out' });
+      await dodo(420);
+      for (let i = N; i--;) { cases[i].classList.remove('plein'); await dodo(30); }   // les chiffres se vident de droite à gauche
+      cs.classList.remove('faux'); inp.value = vu = ''; dessine();
+    }
+    occupe = false;
+  });
+  inp.addEventListener('select', () => { const n = inp.value.length; if (inp.selectionStart !== n) inp.setSelectionRange(n, n); });
+  inp.addEventListener('focus', () => cs.classList.add('foc')); inp.addEventListener('blur', () => cs.classList.remove('foc'));
+  a.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('.non')) { if (!occupe) { haptic(); fin(false); } } else inp.focus(); });
+  document.addEventListener('keydown', touche, true);
+  document.body.appendChild(a); etape(); inp.focus();
+});
 // Time Wheel : la roue de l'heure (réglage du virement)
 (() => {
   const el = $('rRoue'), H = 36, N = 24, mod = n => ((n % N) + N) % N;
@@ -4549,7 +4675,7 @@ const demander = (titre, texte, oui, { icone = 'suppr', ton = 'rouge', non = 'An
   // pas d'ouverture de la commande (ni WhatsApp) juste après un glissement
   document.addEventListener('click', e => { if (Date.now() - fini < 350 && e.target.closest('.ocard')) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
-const APP_V = 'guvae-v105';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v106';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();

@@ -104,6 +104,14 @@ service cloud.firestore {
         && (!('shopifyImport' in request.resource.data) || request.resource.data.shopifyImport is bool)
         && request.resource.data.uid == request.auth.uid;
     }
+    // Code de la corbeille : seule l'empreinte est enregistrée
+    match /config/corbeille {
+      allow create, update: if autorise()
+        && request.resource.data.keys().hasOnly(['sel', 'hash', 'ts', 'user', 'uid'])
+        && request.resource.data.sel is string && request.resource.data.sel.size() == 32
+        && request.resource.data.hash is string && request.resource.data.hash.size() == 64
+        && request.resource.data.uid == request.auth.uid;
+    }
     // Prix d'achat moyen d'un sac, par couleur
     match /couts/{c} {
       allow read: if autorise();
