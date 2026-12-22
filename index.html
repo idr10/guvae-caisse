@@ -1127,8 +1127,7 @@ html.dark .ctx{background:rgba(44,44,46,.92);box-shadow:0 0 0 .5px rgba(255,255,
 .swb{position:absolute;z-index:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;overflow:hidden;border-radius:var(--r-card);color:#fff;font-size:calc(14px*var(--ts,1));font-weight:600;white-space:nowrap}
 .swb.suppr{background:#d70015}.swb.modif{background:#0066cc}
 .swb.pose{transition:width .38s var(--ease),left .38s var(--ease)}
-.swb svg{width:22px;height:22px;flex:none;stroke:currentColor;stroke-width:1.8;fill:none;transition:transform .2s var(--ease)}
-.swb.plein svg{transform:scale(1.2)}
+.swb svg{width:22px;height:22px;flex:none;stroke:currentColor;stroke-width:1.8;fill:none}
 .swb span{display:none}.swb.large span{display:inline}
 /* Question avant de supprimer */
 .alerte{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.35);animation:alF .2s}
@@ -2671,8 +2670,13 @@ function colisBadge(code) {
   const cls = estLivre(c) ? ' liv' : estRetour(c) ? ' ret' : '';
   return `<span class="sbadge${cls}">🚚 ${esc(c.libelle || c.statut || 'SENDIT')}</span>`;
 }
+// Une carte est en train de glisser : la liste ne se redessine qu'après (sinon le bouton disparaît sous le doigt)
+let glisse = null, aRedessiner = false;
+const finGlisse = s => { if (glisse !== s) return; glisse = null; if (aRedessiner) renderOrders(); };
 function renderOrders() {
   if (!$('olist')) return;
+  if (glisse) { aRedessiner = true; return; }
+  aRedessiner = false;
   const count = st => orders.filter(o => stLabel(o.statut) === st).length;
   $('cmdBadge').textContent = count('Nouveau'); $('cmdBadge').classList.toggle('hidden', !count('Nouveau'));
   $('cmdSub').textContent = orders.length + (orders.length === 1 ? ' commande' : ' commandes') + ' · synchronisées avec Google Sheets';
@@ -2737,6 +2741,7 @@ async function supprimerCommande(o) {
     ordersRecent = ordersRecent.filter(x => x.id !== o.id); ordersMain = ordersMain.filter(x => x.id !== o.id);
     orders = orders.filter(x => x.id !== o.id);
     if (oCur && oCur.id === o.id) closeOrder();
+    glisse = null;
     renderOrders(); renderTotals(); renderStock();
     toast('Commande supprimée · dans la corbeille');
     journal('Commande supprimée', `${o.nom || 'Commande'} · ${o.ville || ''} · ${o.couleur || ''}${o.senditCode ? ' · colis ' + o.senditCode + ' supprimé' : ''}`);
@@ -3975,7 +3980,7 @@ const demander = (titre, texte, oui) => new Promise(ok => {
   document.addEventListener('keydown', touche, true);
   document.body.appendChild(a); a.querySelector('.non').focus();
 });
-// Commandes : la carte suit le doigt. Un peu = le bouton reste visible ; loin = l'action part toute seule.
+// Commandes : la carte suit le doigt. Un peu = le bouton reste visible ; à 70 % = l'action part toute seule, sans lever le doigt.
 (() => {
   const L = 104, IC = { suppr: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', modif: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>' };
   let g = null, pose = null, fini = 0;
@@ -3986,7 +3991,7 @@ const demander = (titre, texte, oui) => new Promise(ok => {
     b.classList.toggle('large', l > 76);
   };
   const anime = (s, d) => { s.el.classList.add('pose'); s.b.classList.add('pose'); place(s, d); s.d = d; };
-  const ferme = s => { if (!s) return; if (pose === s) pose = null; anime(s, 0); setTimeout(() => { s.b.remove(); s.el.classList.remove('gl', 'pose'); s.el.style.transform = ''; }, reduceMotion ? 0 : 390); };
+  const ferme = s => { if (!s) return; if (pose === s) pose = null; anime(s, 0); setTimeout(() => { s.b.remove(); s.el.classList.remove('gl', 'pose'); s.el.style.transform = ''; finGlisse(s); }, reduceMotion ? 0 : 390); };
   const agir = async s => {
     const o = orders.find(x => x.id === s.el.dataset.oid); if (!o || s.pris) { if (!o) ferme(s); return; }
     if (s.sens > 0) { ferme(s); openEdit(o); return; }
@@ -3998,6 +4003,8 @@ const demander = (titre, texte, oui) => new Promise(ok => {
   document.addEventListener('pointerdown', e => {
     if (pose && !pose.b.contains(e.target)) { ferme(pose); fini = Date.now(); }
     if (e.pointerType === 'mouse' || !e.isPrimary) return;
+    if (g && g.b) ferme(g);
+    g = null;
     const el = e.target.closest && e.target.closest('.ocard[data-oid]'); if (!el || el.classList.contains('gl')) return;
     g = { el, id: e.pointerId, x: e.clientX, y: e.clientY, bord: e.clientX < 24, h: [] };
   }, { passive: true });
@@ -4013,28 +4020,28 @@ const demander = (titre, texte, oui) => new Promise(ok => {
       b.setAttribute('aria-label', k === 'suppr' ? 'Supprimer' : 'Modifier');
       b.style.top = g.el.offsetTop + 'px'; b.style.height = g.el.offsetHeight + 'px';
       b.onclick = ev => { ev.stopPropagation(); haptic(); agir(s); };
-      g.el.classList.remove('al-in', 'held'); g.el.classList.add('gl'); g.el.after(b);
+      g.el.classList.remove('al-in', 'held'); g.el.classList.add('gl'); g.el.after(b); glisse = g;
     }
-    const d = Math.max(0, (e.clientX - g.x) * g.sens), plein = d > g.el.offsetWidth * .5;
-    if (plein !== !!g.plein) { g.plein = plein; g.b.classList.toggle('plein', plein); haptic(); }
+    const d = Math.max(0, (e.clientX - g.x) * g.sens);
     g.d = d * g.sens; place(g, g.d);
     g.h.push([e.timeStamp, d]); g.h = g.h.filter(p => e.timeStamp - p[0] < 100);
+    // 70 % de la carte, ou le doigt arrivé au bord de l'écran
+    const bord = g.sens < 0 ? e.clientX < 20 : e.clientX > innerWidth - 20;
+    if (d >= g.el.offsetWidth * .7 || (bord && d > L)) { const s = g; g = null; fini = Date.now(); haptic(); agir(s); }
   }, { passive: true });
   const fin = e => {
     if (!g || e.pointerId !== g.id) return;
     const s = g; g = null; if (!s.b) return;
     fini = Date.now();
-    if (!s.el.isConnected) return;
     const a = s.h[0], b = s.h[s.h.length - 1], v = a && b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) * 1000 : 0, d = Math.abs(s.d || 0);
-    if (e.type === 'pointerup' && s.plein) agir(s);
-    else if (e.type === 'pointerup' && d + v * .1 > L / 2) { pose = s; anime(s, L * s.sens); }
+    if (d + (e.type === 'pointerup' ? v * .1 : 0) > L / 2) { pose = s; anime(s, L * s.sens); }
     else ferme(s);
   };
   document.addEventListener('pointerup', fin); document.addEventListener('pointercancel', fin);
   // pas d'ouverture de la commande (ni WhatsApp) juste après un glissement
   document.addEventListener('click', e => { if (Date.now() - fini < 350 && e.target.closest('.ocard')) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
-const APP_V = 'guvae-v98';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v99';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
