@@ -985,7 +985,7 @@ html.theme-anim,html.theme-anim *{transition:background-color .4s ease,color .4s
 /* =========================================================
    Animations inspirées de React Bits (reactbits.dev) — v92
    Copyright (c) 2026 David Haz — MIT + Commons Clause (usage dans une application)
-   Blur Text · Animated List · Glare Hover · Spotlight Card · Shiny Text · Count Up
+   Blur Text · Animated List · Glare Hover · Spotlight Card · Shiny Text · Count Up · Glass Surface
    ========================================================= */
 /* Blur Text : titres de page mot par mot */
 .bt-w{display:inline-block;white-space:pre;opacity:0;filter:blur(10px);transform:translateY(-10px);animation:btIn .7s cubic-bezier(.22,1,.36,1) forwards;animation-delay:calc(var(--w) * 90ms)}
@@ -1161,6 +1161,66 @@ html.gros .alerte .deux{grid-template-columns:1fr}
 @media (min-width:1024px){nav button::after{content:"";position:absolute;inset:-2px 0}}
 /* Animations réduites : fondus au lieu de déplacements */
 @media (prefers-reduced-motion:reduce){.ctx,.held{animation:none!important;transform:none!important}}
+
+/* ---- Verre (v101), d'après Glass Surface de React Bits : givre, bord éclairé en haut à gauche et en bas à droite (315°),
+   le bouton gonfle un peu sous le doigt et s'éclaire à l'endroit touché. Couleurs GUVAE gardées.
+   Pas de flou d'arrière-plan sur les boutons posés sur la page (rien à flouter, et la liste en a plus de 200) : seulement sur la barre. ---- */
+:root{--vr1:rgba(255,255,255,.75);--vr2:rgba(255,255,255,.1);--vr3:rgba(255,255,255,.45);--vlum:255,255,255;
+  --ressort:linear(0,.36 12%,.86 26%,1.07 38%,1.1 45%,1.05 58%,.99 74%,1)}
+.btn,.fbtn,.search .oadd,.alerte button{position:relative;border:0}
+.btn.dark{background:linear-gradient(160deg,rgba(18,18,22,.8),rgba(18,18,22,.94) 60%,rgba(18,18,22,.86))}
+.btn.green{background:linear-gradient(160deg,rgba(23,115,64,.9),#177340 60%,rgba(23,115,64,.93))}
+.btn.red,.btn.copper{background:linear-gradient(160deg,rgba(196,38,38,.92),#c42626 60%,rgba(196,38,38,.94))}
+.btn.light,.fbtn:not(.on),.alerte .non{background:linear-gradient(160deg,rgba(255,255,255,.95),rgba(255,255,255,.55) 55%,rgba(255,255,255,.85))}
+.alerte .non{background:linear-gradient(160deg,rgba(118,118,128,.1),rgba(118,118,128,.2) 55%,rgba(118,118,128,.12))}
+.btn.dark,.btn.green,.btn.red,.btn.copper{box-shadow:0 6px 18px rgba(18,18,22,.18)}
+.btn.light,.fbtn:not(.on){box-shadow:0 0 0 .5px rgba(60,60,67,.18),0 6px 18px rgba(18,18,22,.09)}
+/* bord de lumière */
+.btn::after,.fbtn::after,.alerte button::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.25px;pointer-events:none;
+  background:linear-gradient(135deg,var(--vr1),var(--vr2) 32%,var(--vr2) 68%,var(--vr3));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.btn.light,.fbtn:not(.on),.alerte .non{--vr1:#fff;--vr2:rgba(18,18,22,.05);--vr3:rgba(18,18,22,.14)}
+/* lumière sous le doigt */
+.btn::before,.fbtn::before,.alerte button::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .45s;
+  background:radial-gradient(90px circle at var(--gx,50%) var(--gy,50%),rgba(var(--vlum),.42),rgba(var(--vlum),.12) 60%,transparent)}
+.btn.light,.fbtn:not(.on),.alerte .non{--vlum:18,18,22}
+.btn.light::before,.fbtn:not(.on)::before,.alerte .non::before{background:radial-gradient(90px circle at var(--gx,50%) var(--gy,50%),rgba(18,18,22,.1),rgba(18,18,22,.03) 60%,transparent)}
+.vt::before{opacity:1!important;transition-duration:.08s!important}
+/* gonfle au toucher, revient avec un petit rebond */
+.btn,.fbtn,.oact a,.oact button,.alerte button{transition:transform .5s var(--ressort),filter .15s,opacity .15s}
+.btn.vt:not(:disabled),.fbtn.vt,.oact .vt,.alerte button.vt{transform:scale(1.035)!important;opacity:1;transition-duration:.14s,.15s,.15s}
+.fbtn.vt,.search .oadd.vt,.oact .call.vt{transform:scale(1.1)!important}
+/* petits boutons des commandes : même bord, sans calque en plus */
+.oact a,.oact button{box-shadow:inset 1px 1px 0 -.25px rgba(255,255,255,.95),inset -1px -1px 0 -.25px rgba(255,255,255,.6),0 0 0 .5px rgba(60,60,67,.12),0 2px 8px rgba(18,18,22,.06)}
+.oact .wa{background:linear-gradient(160deg,rgba(37,211,102,.1),rgba(37,211,102,.2) 60%,rgba(37,211,102,.13))}
+/* barre du bas : le contenu passe derrière le verre */
+@media (max-width:1023px){
+  nav{background:linear-gradient(160deg,rgba(255,255,255,.72),rgba(255,255,255,.56) 50%,rgba(255,255,255,.68));-webkit-backdrop-filter:blur(14px) saturate(190%);backdrop-filter:blur(14px) saturate(190%);border-color:transparent;
+    box-shadow:inset 1px 1px 0 -.25px #fff,inset -1px -1px 0 -.25px rgba(255,255,255,.8),0 0 0 .5px rgba(60,60,67,.14),0 8px 28px rgba(0,0,0,.14)}
+  nav button{transition:color .2s,transform .5s var(--ressort)}
+  nav button.vt{transform:scale(1.06);transition-duration:.2s,.14s}
+  nav button.on::before{box-shadow:inset .75px .75px 0 rgba(255,255,255,.7),inset -.75px -.75px 0 rgba(255,255,255,.4)}
+  nav button:not(.on),nav button.on{color:#3a3a40}nav button.on{color:var(--ink)}
+}
+/* sombre */
+html.dark .btn.dark{background:linear-gradient(160deg,#fff,#dcdce1 60%,#f0f0f3);--vr1:#fff;--vr2:rgba(18,18,22,.06);--vr3:rgba(18,18,22,.2);--vlum:18,18,22}
+html.dark .btn.dark::before{background:radial-gradient(90px circle at var(--gx,50%) var(--gy,50%),rgba(18,18,22,.16),transparent)}
+html.dark .btn.red{background:linear-gradient(160deg,rgba(201,48,44,.88),#c9302c 60%,rgba(201,48,44,.92))}
+html.dark .btn.light,html.dark .fbtn:not(.on),html.dark .alerte .non{background:linear-gradient(160deg,rgba(255,255,255,.17),rgba(255,255,255,.08) 55%,rgba(255,255,255,.13));box-shadow:0 6px 18px rgba(0,0,0,.35);
+  --vr1:rgba(255,255,255,.5);--vr2:rgba(255,255,255,.07);--vr3:rgba(255,255,255,.28)}
+html.dark .btn.light::before,html.dark .fbtn:not(.on)::before,html.dark .alerte .non::before{background:radial-gradient(90px circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.28),rgba(255,255,255,.08) 60%,transparent)}
+html.dark .oact a,html.dark .oact button{box-shadow:inset 1px 1px 0 -.25px rgba(255,255,255,.26),inset -1px -1px 0 -.25px rgba(255,255,255,.13)}
+@media (max-width:1023px){
+  html.dark nav{background:linear-gradient(160deg,rgba(58,58,62,.66),rgba(28,28,30,.62) 50%,rgba(44,44,48,.66));box-shadow:inset 1px 1px 0 -.25px rgba(255,255,255,.34),inset -1px -1px 0 -.25px rgba(255,255,255,.18),0 8px 28px rgba(0,0,0,.5)}
+  html.dark nav button:not(.on){color:#d1d1d6}html.dark nav button.on{color:#fff}
+  html.dark nav button.on::before{box-shadow:inset .75px .75px 0 rgba(255,255,255,.3),inset -.75px -.75px 0 rgba(255,255,255,.14)}
+  html.android nav{background:rgba(255,255,255,.98)}html.dark.android nav{background:#1e1e20}
+}
+@media (prefers-reduced-transparency:reduce){
+  nav{background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}html.dark nav{background:#1c1c1e!important}
+  .btn.dark{background:var(--ink)!important}.btn.light{background:var(--card)!important}
+}
+@media (prefers-reduced-motion:reduce){.btn.vt,.fbtn.vt,.oact .vt,.alerte button.vt,nav button.vt,.search .oadd.vt{transform:none!important}}
 </style>
 </head>
 <body>
@@ -3980,6 +4040,19 @@ const demander = (titre, texte, oui) => new Promise(ok => {
   document.addEventListener('keydown', touche, true);
   document.body.appendChild(a); a.querySelector('.non').focus();
 });
+// Verre : le bouton touché gonfle et s'éclaire sous le doigt
+(() => {
+  let b = null;
+  const lache = () => { if (b) b.classList.remove('vt'); b = null; };
+  document.addEventListener('pointerdown', e => {
+    lache();
+    const x = e.target.closest && e.target.closest('.btn,.fbtn,.oact a,.oact button,.alerte button,nav button'); if (!x || x.disabled) return;
+    const r = x.getBoundingClientRect(); x.style.setProperty('--gx', e.clientX - r.left + 'px'); x.style.setProperty('--gy', e.clientY - r.top + 'px');
+    b = x; x.classList.add('vt');
+  }, { passive: true });
+  document.addEventListener('pointermove', e => { if (b && !b.contains(document.elementFromPoint(e.clientX, e.clientY))) lache(); }, { passive: true });
+  ['pointerup', 'pointercancel', 'scroll'].forEach(t => document.addEventListener(t, () => setTimeout(lache, t === 'pointerup' ? 90 : 0), { passive: true, capture: true }));
+})();
 // Commandes : la carte suit le doigt. Un peu = le bouton reste visible ; à 70 % = l'action part toute seule, sans lever le doigt.
 (() => {
   const L = 104, IC = { suppr: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', modif: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>' };
@@ -4053,7 +4126,7 @@ const demander = (titre, texte, oui) => new Promise(ok => {
   // pas d'ouverture de la commande (ni WhatsApp) juste après un glissement
   document.addEventListener('click', e => { if (Date.now() - fini < 350 && e.target.closest('.ocard')) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
-const APP_V = 'guvae-v100';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v101';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
