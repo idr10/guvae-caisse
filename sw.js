@@ -13,9 +13,9 @@ self.addEventListener('notificationclick', e => {
   }));
 });
 
-const CACHE = 'guvae-v109';
+const CACHE = 'guvae-v110';
 const FIXE = 'guvae-fixe';   // SDK Firebase + polices : gardés d'une version de l'app à l'autre
-const FILES = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon.png', './logo-gl.png'];
+const FILES = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon.png', './logo-gl.png', './logo-guvae.webp'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));

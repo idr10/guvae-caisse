@@ -940,7 +940,7 @@ html.dark .amount input{color:var(--ink)}
 html.dark input[type=color]::-webkit-color-swatch{border-color:rgba(255,255,255,.2)}
 html.dark .chart .gl{border-color:rgba(255,255,255,.1)}
 html.dark .newc{border-color:rgba(255,255,255,.2)}
-html.dark .logo,html.dark .auth .logo{filter:invert(1)}
+
 html.dark .rhero img{box-shadow:0 0 0 .5px rgba(255,255,255,.15)}
 /* Apparence (Réglages) */
 .apx{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:18px 16px 16px!important}
@@ -1448,6 +1448,9 @@ html:not(.dark) .profile .avatar{color:#fff}
 .gc[data-etat=attend] .gc-s svg{animation:gcT 1s linear infinite}@keyframes gcT{to{transform:rotate(360deg)}}
 .gc:not([data-etat=libre]){cursor:default}
 @media (prefers-reduced-motion:reduce){.gc-c span{transition:none}.gc[data-etat=attend] .gc-s svg{animation:none}}
+/* Logo Guvae : un seul fichier, noir en clair, blanc cassé en sombre */
+.logo{aspect-ratio:2000/502;background:#000;-webkit-mask:url(logo-guvae.webp) center/contain no-repeat;mask:url(logo-guvae.webp) center/contain no-repeat;flex:none}
+html.dark .logo{background:#f2f2f2}.auth .logo{width:fit-content}.side-brand .logo{height:20px}
 </style>
 </head>
 <body>
@@ -1467,7 +1470,7 @@ html:not(.dark) .profile .avatar{color:#fff}
 <!-- ===== Connexion ===== -->
 <section id="login" class="auth hidden">
   <div class="card">
-    <img class="logo" src="https://guvae.com/cdn/shop/files/Guvae_logosite.png?width=400" alt="Guvae" onerror="this.outerHTML='<p class=wordmark style=text-align:center>Guvae</p>'">
+    <span class="logo" role="img" aria-label="Guvae"></span>
     <p class="sub">Gestion de caisse</p>
     <input class="field" id="lu" placeholder="Nom (ex : oussama)" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
     <input class="field" id="lp" type="password" placeholder="Mot de passe" autocomplete="current-password">
@@ -1477,7 +1480,7 @@ html:not(.dark) .profile .avatar{color:#fff}
 </section>
 
 <section id="lock" class="hidden" aria-label="Application verrouillée">
-  <img class="logo" src="https://guvae.com/cdn/shop/files/Guvae_logosite.png?width=400" alt="Guvae" onerror="this.outerHTML='<p class=wordmark>Guvae</p>'">
+  <span class="logo" role="img" aria-label="Guvae"></span>
   <span class="fid"><svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9v1.5M15 9v1.5M12 9v4h-1M9.5 16a3.5 3.5 0 0 0 5 0"/></svg></span>
   <p id="lockMsg" role="status">Application verrouillée</p>
   <div class="cs" id="lkCs" aria-hidden="true"><div class="cs-c"><span><i></i><b></b></span><span><i></i><b></b></span><span><i></i><b></b></span><span><i></i><b></b></span></div><div class="cs-v"><svg viewBox="0 0 24 24"><path pathLength="1" d="M6 12.5l4 4L18 8"/></svg></div></div>
@@ -1685,7 +1688,7 @@ html:not(.dark) .profile .avatar{color:#fff}
   </main>
 
   <nav aria-label="Menu principal">
-    <div class="side-brand"><img src="https://guvae.com/cdn/shop/files/Guvae_logosite.png?width=400" alt="Guvae" onerror="this.outerHTML='<span class=wordmark>Guvae</span>'"><small>Caisse</small></div>
+    <div class="side-brand"><span class="logo" role="img" aria-label="Guvae"></span><small>Caisse</small></div>
     <div class="side-label">Menu</div>
     <button data-go="home" class="on"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg><span>Accueil</span></button>
     <button data-go="cmd"><i class="navbadge hidden" id="cmdBadge"></i><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/></svg><span>Commandes</span></button>
@@ -4907,7 +4910,7 @@ const roue = (id, inp, vals, court, lu) => {
   // pas d'ouverture de la commande (ni WhatsApp) juste après un glissement
   document.addEventListener('click', e => { if (Date.now() - fini < 350 && e.target.closest('.ocard')) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
-const APP_V = 'guvae-v109';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v110';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
