@@ -980,7 +980,7 @@ html.theme-anim,html.theme-anim *{transition:background-color .4s ease,color .4s
    Copyright (c) 2026 David Haz — MIT + Commons Clause (usage dans une application)
    Blur Text · Animated List · Spotlight Card · Shiny Text · Count Up · Glass Surface ·
    Rubber Segment · Status Mark · Swipe Toast · Squish Switch · Spring Check · Bell Toggle ·
-   Glass Icons · Context Meter · Activity Ribbon · Rewrite Diff · Agent Gate · Time Wheel · Sling Button · Swipe Row · Jelly Radio · Code Slots · Magic Bento
+   Glass Icons · Context Meter · Activity Ribbon · Rewrite Diff · Agent Gate · Time Wheel · Sling Button · Swipe Row · Jelly Radio · Code Slots · Magic Bento · Slide Commit
    ========================================================= */
 /* Blur Text : titres de page mot par mot */
 .bt-w{display:inline-block;white-space:pre;opacity:0;filter:blur(10px);transform:translateY(-10px);animation:btIn .7s cubic-bezier(.22,1,.36,1) forwards;animation-delay:calc(var(--w) * 90ms)}
@@ -1436,6 +1436,18 @@ html:not(.dark) .apx .mock.light{background:#fff;box-shadow:inset 0 0 0 1px rgba
 html:not(.dark) .search label{background:var(--mb-w);box-shadow:inset 0 0 0 1px rgba(24,24,27,.08)}
 html:not(.dark) :is(.valeur,.snd-grid>div:not(.snd-net),#oDetails){background:rgba(24,24,27,.025);box-shadow:inset 0 0 0 1px rgba(24,24,27,.06)}
 html:not(.dark) .profile .avatar{color:#fff}
+/* Slide Commit : confirmer une suppression */
+.glisse-d{display:grid;gap:10px}
+.gc{position:relative;height:56px;border-radius:28px;background:rgba(118,118,128,.16);box-shadow:inset 0 0 0 1px rgba(118,118,128,.1),inset 0 2px 4px rgba(0,0,0,.04);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.gc.tenu{cursor:grabbing}.gc-l{position:absolute;inset:0 44px 0 56px;display:grid;place-items:center;font-size:min(calc(15px*var(--ts,1)),18px);font-weight:500;color:var(--muted);opacity:var(--dit,1);white-space:nowrap;pointer-events:none}
+.gc-f{position:absolute;right:18px;top:18px;width:20px;height:20px;fill:none;stroke:#d70015;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:var(--dit,1);pointer-events:none}html.dark .gc-f{stroke:#ff6961}
+.gc-c{position:absolute;inset:4px;background:#d70015;color:#fff;outline:0;transform-origin:0 50%}.gc:has(:focus-visible){outline:2px solid var(--ink);outline-offset:3px}
+.gc-c span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;transform:translateX(var(--m,0));font-size:min(calc(15px*var(--ts,1)),18px);font-weight:600;transition:opacity .2s,filter .2s;pointer-events:none}
+.gc-c svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.gc-s,.gc-d{opacity:0;filter:blur(2px)}.gc[data-etat=attend] .gc-i,.gc[data-etat=fait] .gc-i{opacity:0;filter:blur(2px)}.gc[data-etat=attend] .gc-s,.gc[data-etat=fait] .gc-d{opacity:1;filter:none}
+.gc[data-etat=attend] .gc-s svg{animation:gcT 1s linear infinite}@keyframes gcT{to{transform:rotate(360deg)}}
+.gc:not([data-etat=libre]){cursor:default}
+@media (prefers-reduced-motion:reduce){.gc-c span{transition:none}.gc[data-etat=attend] .gc-s svg{animation:none}}
 </style>
 </head>
 <body>
@@ -4494,51 +4506,103 @@ majTaille();
   // pas de « clic » juste après un appui long, un glissement ou la fermeture du menu
   document.addEventListener('click', e => { if (Math.abs(Date.now() - bloque) < 350 && !(menu && menu.contains(e.target))) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
+// Slide Commit : on glisse la poignée jusqu'au bout pour confirmer une suppression.
+// confirme() : true, ou autre chose (la poignée revient). Au clavier : flèches, ou Fin.
+const glisseHtml = (texte, fait) => `<div class="gc" data-etat="libre"><span class="gc-l" aria-hidden="true">${esc(texte)}</span><svg class="gc-f" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 6 6-6 6" opacity=".3"/><path d="m13 6 6 6-6 6" opacity=".65"/></svg>
+  <div class="gc-c oui" role="slider" tabindex="0" aria-label="${esc(texte)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="gc-i"><svg viewBox="0 0 24 24">${GATE.suppr}</svg></span><span class="gc-s"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" opacity=".3"/><path d="M12 3a9 9 0 0 1 9 9"/></svg></span><span class="gc-d"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4L18 8"/></svg>${esc(fait)}</span></div></div>`;
+const glisseActive = (el, confirme) => {
+  const c = el.querySelector('.gc-c'), P = 48; let x = 0, large = P, raf = 0, g = null;
+  const T = () => Math.max(1, el.clientWidth - 8 - P), etat = v => el.dataset.etat = v;
+  const dessine = () => {
+    const t = T(), v = Math.max(0, Math.min(t, x)), bord = Math.min(t + P, v + large), q = 1 - Math.min(.08, Math.max(0, -x) / 110);
+    c.style.clipPath = `inset(0 ${t + P - bord}px 0 ${v}px round 24px)`; c.style.transform = q < 1 ? `scale(${q},${1 / q})` : ''; c.style.setProperty('--m', (v + bord) / 2 - (t + P) / 2 + 'px');
+    el.style.setProperty('--dit', Math.max(0, 1 - v / (t * .55))); c.setAttribute('aria-valuenow', Math.round(v / t * 100));
+  };
+  const ressort = (but, vit, amorti, fin) => {   // but : [x, largeur de la poignée]
+    cancelAnimationFrame(raf); if (reduceMotion) { [x, large] = but; dessine(); fin && fin(); return; }
+    let vx = vit, vl = 0, av = performance.now();
+    const pas = now => { let dt = Math.max(0, Math.min(.04, (now - av) / 1000)); av = now;
+      for (; dt > 0; dt -= .004) { const h = Math.min(.004, dt); vx += (-644 * (x - but[0]) - 50.8 * amorti * vx) * h; x += vx * h; vl += (-644 * (large - but[1]) - 50.8 * vl) * h; large += vl * h; }
+      if (Math.abs(x - but[0]) + Math.abs(large - but[1]) < .3 && Math.abs(vx) + Math.abs(vl) < 6) { [x, large] = but; dessine(); fin && fin(); return; } dessine(); raf = requestAnimationFrame(pas); };
+    raf = requestAnimationFrame(pas);
+  };
+  const retour = (v = 0) => ressort([0, P], Math.min(0, v), .62);
+  const valide = async () => {
+    if (el.dataset.etat !== 'libre') return; cancelAnimationFrame(raf); x = T(); dessine(); haptic(); etat('attend');
+    let k; try { [k] = await Promise.all([confirme(), new Promise(f => setTimeout(f, 180))]); } catch (e) { console.error(e); }
+    if (k !== true) { etat('libre'); retour(); return false; }
+    etat('fait'); large = P; ressort([0, T() + P], 0, 1);          // la poignée s'étale sur toute la piste
+    if (!reduceMotion) el.animate([{ transform: 'none' }, { transform: 'scale(.974)', offset: .62 }, { transform: 'none' }], { duration: 460, delay: 100, easing: 'cubic-bezier(.23,1,.32,1)' });
+    return true;
+  };
+  el.addEventListener('pointerdown', e => {
+    if (e.button || !e.isPrimary || g || el.dataset.etat !== 'libre') return; e.stopPropagation(); cancelAnimationFrame(raf);
+    g = { id: e.pointerId, x0: e.clientX - Math.max(0, x), bouge: false, h: [[e.timeStamp, x]] }; el.classList.add('tenu'); try { el.setPointerCapture(e.pointerId); } catch {}
+  });
+  el.addEventListener('pointermove', e => { if (!g || e.pointerId !== g.id) return; const n = Math.max(0, Math.min(T(), e.clientX - g.x0)); if (Math.abs(n - x) > .5) g.bouge = true; if (n >= T() && x < T()) haptic(); x = n; g.h.push([e.timeStamp, n]); if (g.h.length > 4) g.h.shift(); dessine(); });
+  const lache = e => { if (!g || e.pointerId !== g.id) return; const s = g, a = s.h[0], b = s.h[s.h.length - 1]; g = null; el.classList.remove('tenu');
+    if (e.type === 'pointerup' && s.bouge && x >= T() * .96) el.dispatchEvent(new Event('valide')); else retour((b[1] - a[1]) / Math.max(8, b[0] - a[0]) * 1000); };
+  el.addEventListener('pointerup', lache); el.addEventListener('pointercancel', lache); el.addEventListener('valide', valide);
+  const touche = e => {
+    const n = { ArrowRight: x + T() / 10, ArrowUp: x + T() / 10, ArrowLeft: x - T() / 10, ArrowDown: x - T() / 10, Home: 0, End: T() }[e.key];
+    if (n === undefined || g || el.dataset.etat !== 'libre') return; e.preventDefault(); cancelAnimationFrame(raf); x = Math.max(0, Math.min(T(), n)); dessine(); if (x >= T() - .5) valide();
+  };
+  dessine(); return touche;
+};
 // Question oui / non, façon iPhone. Renvoie true si « oui ».
 // Agent Gate : icône + sceau ; le sceau se marque selon la réponse
 const GATE = { suppr: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', sortie: '<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>', sac: '<path d="M6 8h12l-1 12H7z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
   cloche: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>', cadenas: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', envoi: '<path d="M12 19V5M6 11l6-6 6 6"/>', regle: '<path d="M12 4 3 20h18zM12 10v4M12 17v.1"/>' };
 const demander = (titre, texte, oui, { icone = 'suppr', ton = 'rouge', non = 'Annuler' } = {}) => new Promise(ok => {
-  const avant = document.activeElement, a = document.createElement('div');
+  const avant = document.activeElement, a = document.createElement('div'), glisseSuppr = icone === 'suppr' && ton === 'rouge';
   a.className = 'alerte ' + ton; a.setAttribute('role', 'alertdialog'); a.setAttribute('aria-modal', 'true'); a.setAttribute('aria-label', titre);
   a.innerHTML = `<div><span class="porte"><span class="tile"><svg viewBox="0 0 24 24">${GATE[icone]}</svg></span><span class="sceau" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="q" d="M9 9.5a3 3 0 1 1 4.2 2.7c-.8.4-1.2.9-1.2 1.8M12 17v.1"/><path class="v" pathLength="1" d="M7 12.5l3.4 3.4L17 9"/><path class="x" pathLength="1" d="M8 8l8 8M16 8l-8 8"/></svg></span></span>
-    <h3>${esc(titre)}</h3><p>${esc(texte)}</p><div class="deux"><button class="non">${esc(non)}</button><button class="oui">${esc(oui)}</button></div></div>`;
-  let fini = false;
+    <h3>${esc(titre)}</h3><p>${esc(texte)}</p>${glisseSuppr ? `<div class="glisse-d">${glisseHtml('Glissez pour supprimer', 'Confirmé')}<button class="non">${esc(non)}</button></div>` : `<div class="deux"><button class="non">${esc(non)}</button><button class="oui">${esc(oui)}</button></div>`}</div>`;
+  let fini = false, gc = null;
   const fin = v => { if (fini) return; fini = true; document.removeEventListener('keydown', touche, true); a.classList.add('fin', v ? 'accepte' : 'refuse'); setTimeout(() => a.remove(), reduceMotion ? 0 : 380); if (avant && avant.isConnected) avant.focus({ preventScroll: true }); ok(v); };
   const touche = e => {
     e.stopPropagation();
-    if (e.key === 'Escape') { e.preventDefault(); fin(false); }
+    if (e.key === 'Escape') { e.preventDefault(); if (!gc || a.querySelector('.gc').dataset.etat === 'libre') fin(false); }
+    if (gc && document.activeElement.classList.contains('gc-c')) gc(e);
     if (e.key === 'Tab') { e.preventDefault(); a.querySelector(document.activeElement.classList.contains('non') ? '.oui' : '.non').focus(); }
   };
   a.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('button'); if (b) { haptic(); fin(b.classList.contains('oui')); } });
   document.addEventListener('keydown', touche, true);
   document.body.appendChild(a); a.querySelector('.non').focus();
+  if (glisseSuppr) gc = glisseActive(a.querySelector('.gc'), async () => { a.querySelector('.non').disabled = true; setTimeout(() => fin(true), reduceMotion ? 300 : 760); return true; });
 });
 // Fenêtre de saisie de l'app (mot de passe, prix…) à la place de celle du navigateur.
 // Renvoie la liste des valeurs, ou null. verifie(valeurs) : true, un message, ou [message, numéro du champ].
 const demanderTexte = ({ titre, texte = '', oui = 'OK', icone = 'cadenas', ton = 'noir', champs, verifie }) => new Promise(res => {
-  const avant = document.activeElement, a = document.createElement('div'); let fini = false, occupe = false;
+  const avant = document.activeElement, a = document.createElement('div'), glisseSuppr = icone === 'suppr' && ton === 'rouge'; let fini = false, occupe = false, gc = null;
   a.className = 'alerte saisie ' + ton; a.setAttribute('role', 'dialog'); a.setAttribute('aria-modal', 'true'); a.setAttribute('aria-label', titre);
   a.innerHTML = `<div><span class="porte"><span class="tile"><svg viewBox="0 0 24 24">${GATE[icone]}</svg></span></span><h3>${esc(titre)}</h3><p>${esc(texte)}</p><form novalidate>${champs.map(c =>
     `<label class="sz"><input class="field" type="${c.secret ? 'password' : 'text'}" ${c.mode ? `inputmode="${c.mode}"` : ''} autocomplete="${c.secret || 'off'}" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${esc(c.label)}" aria-label="${esc(c.label)}" value="${esc(c.valeur || '')}">${c.secret ? '<button type="button" class="oeil" aria-label="Afficher le mot de passe" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/><path class="b" pathLength="1" d="M4 4l16 16"/></svg></button>' : ''}</label>`).join('')}
-    <div class="cs-m" role="alert"></div><div class="deux"><button type="button" class="non">Annuler</button><button type="submit" class="oui">${esc(oui)}</button></div></form></div>`;
+    <div class="cs-m" role="alert"></div>${glisseSuppr ? `<div class="glisse-d">${glisseHtml('Glissez pour supprimer', 'Confirmé')}<button type="button" class="non">Annuler</button></div>` : `<div class="deux"><button type="button" class="non">Annuler</button><button type="submit" class="oui">${esc(oui)}</button></div>`}</form></div>`;
   const ins = [...a.querySelectorAll('input')], msg = a.querySelector('.cs-m'), ouiB = a.querySelector('.oui');
   const fin = v => { if (fini) return; fini = true; document.removeEventListener('keydown', touche, true); a.classList.add('fin'); setTimeout(() => a.remove(), reduceMotion ? 0 : 380); if (avant && avant.isConnected) avant.focus({ preventScroll: true }); res(v); };
   const touche = e => {
     e.stopPropagation();
     if (e.key === 'Escape') { e.preventDefault(); if (!occupe) fin(null); }
-    if (e.key === 'Tab') { e.preventDefault(); const l = [...a.querySelectorAll('input,button')], i = l.indexOf(document.activeElement); l[(i + (e.shiftKey ? l.length - 1 : 1)) % l.length].focus(); }
+    if (gc && document.activeElement.classList.contains('gc-c')) gc(e);
+    if (e.key === 'Tab') { e.preventDefault(); const l = [...a.querySelectorAll('input,button,.gc-c')], i = l.indexOf(document.activeElement); l[(i + (e.shiftKey ? l.length - 1 : 1)) % l.length].focus(); }
   };
   const faux = (m, i) => { haptic(); msg.textContent = m; const x = ins[i] || ins[0]; x.classList.add('mal'); x.focus(); if (x.value) x.select();
     if (!reduceMotion) x.parentNode.animate([0, -7, 6, -4, 2, 0].map(d => ({ transform: `translateX(${d}px)` })), { duration: 320, easing: 'ease-in-out' }); };
   a.querySelector('form').addEventListener('submit', async e => {
-    e.preventDefault(); if (occupe) return; const v = ins.map(x => x.value);
+    e.preventDefault(); if (occupe || glisseSuppr) return; const v = ins.map(x => x.value);
     if (champs.some(c => c.secret)) { const i = v.findIndex(x => !x); if (i >= 0) { if (document.activeElement !== ins[i] && ins.indexOf(document.activeElement) >= 0) { ins[i].focus(); return; } faux('Remplissez ce champ.', i); return; } }
     haptic(); if (!verifie) { fin(v); return; }
     occupe = true; ouiB.disabled = true; ouiB.textContent = 'Un instant…'; msg.textContent = '';
     let k; try { k = await verifie(v); } catch (er) { console.error(er); k = 'Impossible pour le moment.'; }
     occupe = false; ouiB.disabled = false; ouiB.textContent = oui;
     if (k === true) fin(v); else Array.isArray(k) ? faux(...k) : faux(k, 0);
+  });
+  if (glisseSuppr) gc = glisseActive(a.querySelector('.gc'), async () => {   // le mot de passe est vérifié quand la poignée arrive au bout
+    const v = ins.map(x => x.value), i = v.findIndex(x => !x); if (i >= 0) { faux('Tapez d’abord votre mot de passe.', i); return false; }
+    occupe = true; msg.textContent = ''; let k; try { k = await verifie(v); } catch (er) { console.error(er); k = 'Impossible pour le moment.'; } occupe = false;
+    if (k !== true) { Array.isArray(k) ? faux(...k) : faux(k, 0); return false; }
+    occupe = true; setTimeout(() => fin(v), reduceMotion ? 300 : 700); return true;
   });
   a.addEventListener('input', () => { msg.textContent = ''; ins.forEach(x => x.classList.remove('mal')); });
   a.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('.non')) { if (!occupe) { haptic(); fin(null); } return; }
@@ -4843,7 +4907,7 @@ const roue = (id, inp, vals, court, lu) => {
   // pas d'ouverture de la commande (ni WhatsApp) juste après un glissement
   document.addEventListener('click', e => { if (Date.now() - fini < 350 && e.target.closest('.ocard')) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
-const APP_V = 'guvae-v108';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v109';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
