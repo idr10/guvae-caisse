@@ -3004,7 +3004,7 @@ async function effacerPourToujours(x) {
     corb = corb.filter(c => c.id !== x.id);
     toast('Effacé pour toujours'); journal('Effacé de la corbeille', `${x.type === 'op' ? 'Opération' : 'Commande'} : ${x.titre || ''}`.slice(0, 300));
     const l = [...$('tList').querySelectorAll('[data-perdre]')].find(b => b.dataset.perdre === x.id)?.closest('.jrow');
-    if (l && !reduceMotion) { l.style.overflow = 'hidden'; await l.animate([{ height: l.offsetHeight + 'px', opacity: 1 }, { height: '0px', paddingTop: 0, paddingBottom: 0, opacity: 0 }], { duration: 220, easing: 'cubic-bezier(.23,1,.32,1)', fill: 'forwards' }).finished.catch(() => {}); }
+    if (l && !reduceMotion) { l.style.overflow = 'hidden'; l.animate([{ height: l.offsetHeight + 'px', opacity: 1 }, { height: '0px', paddingTop: 0, paddingBottom: 0, opacity: 0 }], { duration: 220, easing: 'cubic-bezier(.23,1,.32,1)', fill: 'forwards' }); await new Promise(f => setTimeout(f, 220)); }
     if (l) { const c = l.parentNode; l.remove(); if (!c.children.length) { if (c.previousElementSibling) c.previousElementSibling.remove(); c.remove(); } }
     if (!corb.length) $('tList').innerHTML = EMPTY('Corbeille vide', 'Les éléments supprimés apparaîtront ici.');
   } catch (e) { console.error(e); toast('Pas effacé. Réessayez.', false); }
@@ -4619,7 +4619,7 @@ const demanderCode = (etapes, ton = 'noir') => new Promise(res => {
       if (reduceMotion || !s.el.isConnected) return;
       const h = s.el.offsetHeight, gap = parseFloat(getComputedStyle(s.el.parentNode).rowGap) || 0, k = { duration: 220, easing: 'cubic-bezier(.23,1,.32,1)', fill: 'forwards' };
       s.b.animate([{ height: h + 'px', opacity: 1 }, { height: '0px', opacity: 0 }], k); s.el.style.minHeight = 0; s.el.style.overflow = 'hidden';
-      return s.el.animate([{ height: h + 'px', marginBottom: '0px' }, { height: '0px', paddingTop: '0px', paddingBottom: '0px', marginBottom: -gap + 'px' }], k).finished.catch(() => {});
+      s.el.animate([{ height: h + 'px', marginBottom: '0px' }, { height: '0px', paddingTop: '0px', paddingBottom: '0px', marginBottom: -gap + 'px' }], k); return new Promise(f => setTimeout(f, 220));
     };
     if (!(await supprimerCommande(o))) { s.pris = false; s.b.disabled = false; s.b.querySelector('span').textContent = 'Supprimer'; ferme(s); }
   };
