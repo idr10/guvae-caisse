@@ -980,7 +980,7 @@ html.theme-anim,html.theme-anim *{transition:background-color .4s ease,color .4s
    Copyright (c) 2026 David Haz — MIT + Commons Clause (usage dans une application)
    Blur Text · Animated List · Spotlight Card · Shiny Text · Count Up · Glass Surface ·
    Rubber Segment · Status Mark · Swipe Toast · Squish Switch · Spring Check · Bell Toggle ·
-   Glass Icons · Context Meter · Activity Ribbon · Rewrite Diff · Agent Gate · Time Wheel · Sling Button
+   Glass Icons · Context Meter · Activity Ribbon · Rewrite Diff · Agent Gate · Time Wheel · Sling Button · Swipe Row · Jelly Radio
    ========================================================= */
 /* Blur Text : titres de page mot par mot */
 .bt-w{display:inline-block;white-space:pre;opacity:0;filter:blur(10px);transform:translateY(-10px);animation:btIn .7s cubic-bezier(.22,1,.36,1) forwards;animation-delay:calc(var(--w) * 90ms)}
@@ -1114,11 +1114,13 @@ html.dark .ctx{background:rgba(44,44,46,.92);box-shadow:0 0 0 .5px rgba(255,255,
 .ocard[data-oid]{touch-action:pan-y pinch-zoom}
 .ocard.gl{position:relative;z-index:1;opacity:1!important;transition:none}
 .ocard.gl.pose{transition:transform .38s var(--ease)}
-.swb{position:absolute;z-index:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;overflow:hidden;border-radius:var(--r-card);color:#fff;font-size:calc(14px*var(--ts,1));font-weight:600;white-space:nowrap}
+.swb{position:absolute;z-index:0;overflow:hidden;border-radius:var(--r-card);color:#fff;font-size:calc(12px*var(--ts,1));font-weight:600;white-space:nowrap}
 .swb.suppr{background:#d70015}.swb.modif{background:#0066cc}
-.swb.pose{transition:width .38s var(--ease),left .38s var(--ease)}
-.swb svg{width:22px;height:22px;flex:none;stroke:currentColor;stroke-width:1.8;fill:none}
-.swb span{display:none}.swb.large span{display:inline}
+.swb.pose{transition:clip-path .38s var(--ease)}
+.swb .gly{position:absolute;top:0;bottom:0;width:88px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-style:normal}
+.swb.suppr .gly{right:0}.swb.modif .gly{left:0}.swb.arme .gly{transition:transform .2s cubic-bezier(.23,1,.32,1)}.swb.pose .gly{transition:transform .38s var(--ease)}
+.swb svg{width:22px;height:22px;flex:none;stroke:currentColor;stroke-width:1.8;fill:none}.swb.arme svg{scale:1.18;transition:scale .3s var(--ressort)}
+.swb:active .gly svg{scale:.9}
 /* Question avant de supprimer */
 .alerte{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.35);animation:alF .2s}
 .alerte>div{width:min(320px,100%);max-height:100%;overflow:auto;padding:20px 16px 16px;border-radius:26px;background:var(--card);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3);animation:ctxIn .25s cubic-bezier(.2,.9,.25,1)}
@@ -1349,6 +1351,21 @@ html.dark .roue{background:#1c1c1e}html.dark .roue .sel{background:#48484a}
 .fr .arc{fill:none;stroke:var(--in);stroke-width:3;stroke-linecap:round}.fr .vise{fill:var(--in)}.arme .el{stroke:var(--in);stroke-width:4}.arme .arc{stroke-width:4.5}
 .eclat{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--in);pointer-events:none}
 @media (prefers-reduced-motion:reduce){line[data-o],.toast .meche{animation:none!important}.tile::before,.pli,.cm-b i,.sceau,.cm-chev{transition:none!important}}
+/* Swipe Row : opérations — deux cases pleine hauteur, la ligne glisse avec le doigt */
+.list{overflow:clip}
+.item>:not(.acts){transition:translate .35s var(--ease)}
+.item:has(>.acts)>:not(.acts){translate:calc(-1*var(--dx,176px)) 0}.item:has(>.acts.glisse)>:not(.acts){transition:none}
+.acts{top:5px;bottom:5px;transform:none;gap:0;border-radius:14px;overflow:hidden;animation:actsIn .35s var(--ease)}
+@keyframes actsIn{from{transform:translateX(176px)}}
+.acts button,.item .acts .del{width:84px;height:100%;min-height:44px;padding:0;border-radius:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:calc(12px*var(--ts,1));font-weight:600;color:#fff}
+.acts .edit,html.dark .acts .edit{background:#0066cc;color:#fff}.item .acts .del,html.dark .item .acts .del{background:#d70015}
+.acts svg,html.dark .acts .edit svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;transition:scale .3s var(--ressort)}.acts button:active svg{scale:.88}
+/* Bell Toggle */
+.bt{position:relative;display:inline-flex;align-items:center;gap:7px;flex:none;height:36px;padding:0 14px 0 13px;border-radius:40px;background:rgba(118,118,128,.14);color:var(--ink);font-size:calc(13px*var(--ts,1));white-space:nowrap;overflow:hidden;transition:background .2s,color .2s}
+.bt b{font-weight:600}.bt-c{position:relative;width:17px;height:17px;flex:none}.bt-c svg{display:block;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bt .o{position:absolute;top:-3px;width:11px;height:11px;opacity:0;stroke-width:1.6}.bt .g{right:calc(100% - 3px);transform-origin:100% 100%}.bt .d{left:calc(100% - 3px);transform-origin:0 100%}
+.bt[data-on="1"]{background:var(--ink);color:var(--card)}
+@media (prefers-reduced-motion:reduce){.item>:not(.acts){transition:none}.acts{animation:none}}
 </style>
 </head>
 <body>
@@ -1563,7 +1580,7 @@ html.dark .roue{background:#1c1c1e}html.dark .roue .sel{background:#48484a}
         <span class="t">Face ID<br><small style="color:var(--muted);font-size:calc(12px*var(--ts,1))">Demandé à l'ouverture de l'application</small></span><span class="pill flat" id="fidPill">Désactivé</span></button></div>
       <div class="group-label rv">Notifications</div>
       <div class="card rv"><button class="row" id="notifBtn"><span class="tile"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span>
-        <span class="t">Notifications<br><small id="notifSub" style="color:var(--muted);font-size:calc(12px*var(--ts,1))">Stock bas et opérations de l'autre utilisateur</small></span><span class="pill flat" id="notifPill">Désactivées</span></button></div>
+        <span class="t">Notifications<br><small id="notifSub" style="color:var(--muted);font-size:calc(12px*var(--ts,1))">Stock bas et opérations de l'autre utilisateur</small></span><span class="bt" id="notifPill"><span class="bt-c"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><svg class="o g" viewBox="0 0 14 14"><path d="M14 8a6 6 0 0 0-6 6M14 4A10 10 0 0 0 4 14"/></svg><svg class="o d" viewBox="0 0 14 14"><path d="M0 8a6 6 0 0 1 6 6M0 4a10 10 0 0 1 10 10"/></svg></span><b id="notifTxt">Activer</b></span></button></div>
       <div class="group-label rv">Application</div>
       <div class="card rv"><button class="row" id="rBtn"><span class="tile"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></span>
         <span class="t">Réglages<br><small style="color:var(--muted);font-size:calc(12px*var(--ts,1))">Produits Shopify, modèles, stock, notifications…</small></span><b class="sbadge hidden" id="rBadge">Nouveau</b><span class="chev">›</span></button></div>
@@ -3011,6 +3028,7 @@ async function supprimerCommande(o) {
     const r = await callScriptJson({ action: 'supprimer', id: o.id });
     if (!r || !r.ok) { toast(r && r.erreur ? r.erreur : 'Suppression impossible', false); return false; }
     ordersRecent = ordersRecent.filter(x => x.id !== o.id); ordersMain = ordersMain.filter(x => x.id !== o.id);
+    if (glisse && glisse.replie && glisse.el.dataset.oid === o.id) await glisse.replie();
     orders = orders.filter(x => x.id !== o.id);
     if (oCur && oCur.id === o.id) closeOrder();
     glisse = null;
@@ -3798,7 +3816,7 @@ document.addEventListener('click', async e => {
   const it = e.target.closest('.item');
   const had = it && it.querySelector('.acts');
   document.querySelectorAll('.item .acts').forEach(x => x.remove());
-  if (it && !had) it.insertAdjacentHTML('beforeend', '<div class="acts"><button class="edit">Modifier</button><button class="del">Supprimer</button></div>');
+  if (it && !had) it.insertAdjacentHTML('beforeend', '<div class="acts"><button class="edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg>Modifier</button><button class="del"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>Supprimer</button></div>');
 });
 
 // ---------- feuille d'ajout ----------
@@ -4068,8 +4086,15 @@ async function messaging() {
   return MSG = { M, m };
 }
 function notifUi(on, msg) {
-  $('notifPill').className = 'pill ' + (on ? 'up' : 'flat');
-  $('notifPill').textContent = on ? 'Activées' : 'Désactivées';
+  const p = $('notifPill'), t = $('notifTxt'), l0 = p.offsetWidth, v = on ? 'Activées' : 'Activer';
+  if (t.textContent !== v) {
+    t.textContent = v;
+    if (l0 && !reduceMotion) {   // la pastille change de largeur, le mot se fond dans l'autre
+      p.animate([{ width: l0 + 'px' }, { width: p.offsetWidth + 'px' }], { duration: 300, easing: 'cubic-bezier(.23,1,.32,1)' });
+      t.animate([{ opacity: 0, filter: 'blur(2px)', transform: `translateY(${on ? 4 : -4}px)` }, { opacity: 1, filter: 'none', transform: 'none' }], { duration: 220 });
+    }
+  }
+  p.dataset.on = on ? '1' : '0'; $('notifBtn').setAttribute('aria-pressed', !!on);
   $('notifSub').textContent = msg || 'Stock bas et opérations de l\'autre utilisateur';
 }
 async function abonner(silencieux) {
@@ -4235,11 +4260,11 @@ majTaille();
       clearTimeout(g.d); annuler();
       if (!g.el.dataset.id || dx > 0 || Math.abs(dx) < Math.abs(dy) * 1.2 || g.el.querySelector('.acts')) { g = null; return; }
       document.querySelectorAll('.item .acts').forEach(x => x.remove());
-      g.el.insertAdjacentHTML('beforeend', '<div class="acts glisse"><button class="edit">Modifier</button><button class="del">Supprimer</button></div>');
-      g.acts = g.el.querySelector('.acts'); g.w = g.acts.offsetWidth + 8; g.x -= 10; g.h = [[g.t0, 0]]; g.el.style.overflow = 'hidden';
+      g.el.insertAdjacentHTML('beforeend', '<div class="acts glisse"><button class="edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg>Modifier</button><button class="del"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>Supprimer</button></div>');
+      g.acts = g.el.querySelector('.acts'); g.w = g.acts.offsetWidth + 8; g.x -= 10; g.h = [[g.t0, 0]];
     }
     let d = g.x - e.clientX; if (d > g.w) d = g.w + (d - g.w) * .25;                    // au bout : résiste
-    g.cur = Math.max(0, d); g.acts.style.transform = `translate(${g.w - g.cur}px,-50%)`;
+    g.cur = Math.max(0, d); g.acts.style.transform = `translateX(${Math.max(0, g.w - g.cur)}px)`; g.el.style.setProperty('--dx', g.cur + 'px');
     g.h.push([e.timeStamp, d]); g.h = g.h.filter(p => e.timeStamp - p[0] < 100);
   }, { passive: true });
   const fin = e => {
@@ -4248,9 +4273,9 @@ majTaille();
     if (g.acts) {
       const a = g.h[0], b = g.h[g.h.length - 1], v = a && b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) * 1000 : 0;
       const { acts, el, w } = g, garde = e.type === 'pointerup' && (g.cur || 0) + proj(v) > w / 2;
-      acts.classList.replace('glisse', 'pose'); acts.style.transform = garde ? 'translate(0,-50%)' : `translate(${w}px,-50%)`;
+      acts.classList.replace('glisse', 'pose'); acts.style.transform = garde ? 'none' : `translateX(${w}px)`; if (garde) el.style.removeProperty('--dx'); else el.style.setProperty('--dx', '0px');
       bloque = Date.now(); if (garde) haptic();
-      setTimeout(() => { if (!garde) acts.remove(); el.style.overflow = ''; }, reduceMotion ? 0 : 360);
+      setTimeout(() => { if (!garde) { acts.remove(); el.style.removeProperty('--dx'); } }, reduceMotion ? 0 : 360);
     } else if (bloque > Date.now()) bloque = Date.now();
     g = null;
   };
@@ -4381,7 +4406,33 @@ const demander = (titre, texte, oui, { icone = 'suppr', ton = 'rouge', non = 'An
     for (let i = 0; i < n; i++) k.push({ transform: `rotate(${amp * (1 - i / n) * (i % 2 ? 1 : -1)}deg)`, offset: 1 - Math.pow(1 - (i + 2 / 3) / (n + 1), .6), easing: 'cubic-bezier(.77,0,.175,1)' });
     k.push({ transform: 'rotate(0)' }); el.animate(k, { duration });
   };
-  $('notifBtn').addEventListener('click', () => sonne($('notifBtn').querySelector('.tile svg'), 17, 5, 820));
+  new MutationObserver(l => { const p = $('notifPill'); if (p.dataset.on !== '1' || l[0].oldValue === '1' || !p.offsetWidth || reduceMotion) return;
+    sonne(p.querySelector('svg'), 17, 5, 820); const o = p.querySelectorAll('.o');
+    for (let k = 0; k < 5; k++) o[k % 2].animate([{ opacity: 0, transform: 'scale(.55)' }, { opacity: .9 * (1 - k / 5), offset: .3 }, { opacity: 0, transform: 'scale(1.25)' }], { duration: 380, delay: (1 - Math.pow(1 - (k + 2 / 3) / 6, .6)) * 820, easing: 'ease-out' });
+  }).observe($('notifPill'), { attributes: true, attributeFilter: ['data-on'], attributeOldValue: true });
+  // Jelly Radio : le choix gonfle comme de la gelée et pousse ses voisins
+  const gelee = (box, gonfle, pousse) => {
+    let avant = [], sel = -1;
+    const pose = anime => {
+      const l = [...box.children]; if (!l.length || !box.offsetWidth) return;
+      const i = l.findIndex(x => x.classList.contains('on')), a = l[i], change = i !== sel;
+      const but = l.map((x, j) => {
+        if (i < 0) return [0, 1]; if (j === i) return [0, 1 + gonfle];
+        const rang = Math.abs(x.offsetTop - a.offsetTop) < 8, loin = Math.abs(j - i);
+        return [rang ? Math.sign(x.offsetLeft - a.offsetLeft) * (a.offsetWidth * gonfle / 2 + pousse) * (loin < 2 ? 1 : .72) : 0, 1 - .035 / Math.max(1, loin)];
+      });
+      l.forEach((x, j) => {
+        const [t, e] = but[j], [t0, e0] = avant[j] || [0, 1], d = e - e0; x.style.translate = t + 'px 0'; x.style.scale = e;
+        if (!anime || !change || reduceMotion || (Math.abs(d) < .001 && Math.abs(t - t0) < .5)) return;
+        x.animate([{ translate: t0 + 'px 0', scale: e0 }, { translate: t + (t - t0) * .22 + 'px 0', scale: `${e + d * .6} ${e - d * .15}`, offset: .38 }, { translate: t - (t - t0) * .06 + 'px 0', scale: `${e - d * .22} ${e + d * .28}`, offset: .66 }, { translate: t + 'px 0', scale: e }],
+          { duration: 480, delay: Math.min(5, Math.abs(j - i)) * 22, fill: 'backwards', easing: 'ease-out' });
+      });
+      avant = but; sel = i;
+    };
+    new MutationObserver(() => pose(true)).observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    new ResizeObserver(() => pose(false)).observe(box); pose(false);
+  };
+  [['oStatus', .05, 1], ['oEnvoi', .09, 2], ['eQte', .1, 3], ['motifs', .04, 1], ['oChips', .08, 2], ['fCat', .09, 2], ['fUser', .09, 2]].forEach(([id, g, p]) => $(id) && gelee($(id), g, p));
   let nb = null;
   new MutationObserver(() => { const n = +$('cmdBadge').textContent || 0; if (nb !== null && n > nb) sonne(document.querySelector('nav [data-go=cmd] svg'), 12, 4, 600); nb = n; }).observe($('cmdBadge'), { childList: true });
   // Status Mark : le bouton qu'on vient de toucher montre un arc qui tourne tant qu'il travaille
@@ -4419,13 +4470,15 @@ const demander = (titre, texte, oui, { icone = 'suppr', ton = 'rouge', non = 'An
 })();
 // Commandes : la carte suit le doigt. Un peu = le bouton reste visible ; à 70 % = l'action part toute seule, sans lever le doigt.
 (() => {
-  const L = 104, IC = { suppr: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', modif: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>' };
+  const L = 88, IC = { suppr: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', modif: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>' };
   let g = null, pose = null, fini = 0;
   const place = (s, d) => {   // d < 0 : vers la gauche
-    const l = Math.max(0, Math.abs(d) - 8), { el, b } = s;
+    const { el, b } = s, W = el.offsetWidth, ex = Math.min(W, Math.abs(d)), c = Math.max(0, W - ex - 24), v = s.sens;
     el.style.transform = d ? `translateX(${d}px)` : '';
-    b.style.width = l + 'px'; b.style.left = (el.offsetLeft + (d < 0 ? el.offsetWidth - l : 0)) + 'px';
-    b.classList.toggle('large', l > 76);
+    b.style.width = W + 'px'; b.style.left = el.offsetLeft + 'px';
+    b.style.clipPath = v < 0 ? `inset(0 0 0 ${c}px)` : `inset(0 ${c}px 0 0)`;             // seule la partie découverte se voit et se touche
+    const arme = ex > W * .5; b.classList.toggle('arme', arme);                               // passé la moitié : l'icône vient coller à la carte
+    b.firstElementChild.style.transform = `translateX(${v * (ex >= W ? (W - L) / 2 : arme ? ex - L : Math.min(0, ex - L))}px)`;
   };
   const anime = (s, d) => { s.el.classList.add('pose'); s.b.classList.add('pose'); place(s, d); s.d = d; };
   const ferme = s => { if (!s) return; if (pose === s) pose = null; anime(s, 0); clearTimeout(s.t); s.t = setTimeout(() => { s.b.remove(); s.el.classList.remove('gl', 'pose'); s.el.style.transform = ''; finGlisse(s); }, reduceMotion ? 0 : 390); };
@@ -4435,7 +4488,13 @@ const demander = (titre, texte, oui, { icone = 'suppr', ton = 'rouge', non = 'An
     s.pris = true; pose = null; anime(s, -L);
     if (!(await demander(`Supprimer la commande de ${o.nom || 'ce client'} ?`, msgSuppr(o), 'Supprimer'))) { s.pris = false; ferme(s); return; }
     anime(s, -(s.el.offsetWidth + 8)); s.b.disabled = true; s.b.querySelector('span').textContent = 'Suppression…';
-    if (!(await supprimerCommande(o))) { s.pris = false; ferme(s); }
+    s.replie = () => {   // supprimée : la ligne se referme sur elle-même
+      if (reduceMotion || !s.el.isConnected) return;
+      const h = s.el.offsetHeight, gap = parseFloat(getComputedStyle(s.el.parentNode).rowGap) || 0, k = { duration: 220, easing: 'cubic-bezier(.23,1,.32,1)', fill: 'forwards' };
+      s.b.animate([{ height: h + 'px', opacity: 1 }, { height: '0px', opacity: 0 }], k); s.el.style.minHeight = 0; s.el.style.overflow = 'hidden';
+      return s.el.animate([{ height: h + 'px', marginBottom: '0px' }, { height: '0px', paddingTop: '0px', paddingBottom: '0px', marginBottom: -gap + 'px' }], k).finished.catch(() => {});
+    };
+    if (!(await supprimerCommande(o))) { s.pris = false; s.b.disabled = false; s.b.querySelector('span').textContent = 'Supprimer'; ferme(s); }
   };
   document.addEventListener('pointerdown', e => {
     if (pose && !pose.b.contains(e.target) && !pose.el.contains(e.target)) { ferme(pose); fini = Date.now(); }
@@ -4462,7 +4521,7 @@ const demander = (titre, texte, oui, { icone = 'suppr', ton = 'rouge', non = 'An
       if (document.querySelector('.ctx') || !g.el.isConnected || Math.abs(dx) < Math.abs(dy) || (dx > 0 && g.bord)) { g = null; return; }   // défilement, menu ouvert, ou « retour » du système
       g.sens = Math.sign(dx); g.x += 10 * g.sens; g.h = [[g.t0, 0]];   // geste rapide : la distance déjà faite compte
       const k = g.sens < 0 ? 'suppr' : 'modif', b = g.b = document.createElement('button'), s = g;
-      b.className = 'swb ' + k; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg><span>${k === 'suppr' ? 'Supprimer' : 'Modifier'}</span>`;
+      b.className = 'swb ' + k; b.innerHTML = `<i class="gly"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg><span>${k === 'suppr' ? 'Supprimer' : 'Modifier'}</span></i>`;
       b.setAttribute('aria-label', k === 'suppr' ? 'Supprimer' : 'Modifier');
       b.style.top = g.el.offsetTop + 'px'; b.style.height = g.el.offsetHeight + 'px';
       b.onclick = ev => { ev.stopPropagation(); haptic(); agir(s); };
@@ -4490,7 +4549,7 @@ const demander = (titre, texte, oui, { icone = 'suppr', ton = 'rouge', non = 'An
   // pas d'ouverture de la commande (ni WhatsApp) juste après un glissement
   document.addEventListener('click', e => { if (Date.now() - fini < 350 && e.target.closest('.ocard')) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
-const APP_V = 'guvae-v104';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v105';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
