@@ -1000,14 +1000,17 @@ html.theme-anim,html.theme-anim *{transition:background-color .4s ease,color .4s
 .hero .glare.go::before{opacity:1;animation:glare 1.1s cubic-bezier(.45,.05,.35,1) both}
 .hero .glare.go.tard::before{animation-delay:.45s}
 @keyframes glare{from{transform:translateX(-140%) skewX(-18deg)}to{transform:translateX(240%) skewX(-18deg)}}
-/* Spotlight Card : lumière qui suit la souris (ordinateur) */
-@media (hover:hover) and (pointer:fine){
-  .stat,.ocard{position:relative;overflow:hidden}
-  .stat::before,.ocard::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .35s;z-index:0;
-    background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(18,18,22,.06),transparent 60%)}
-  html.dark .stat::before,html.dark .ocard::before{background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.08),transparent 60%)}
-  .stat:hover::before,.ocard:hover::before{opacity:1}
-}
+/* Spotlight Card : une lumière douce suit le doigt ou la souris, éclaire le bord et touche les cartes voisines */
+:root{--sl:24,24,27;--sfill:.075;--sedge:.5;--sbord:rgba(24,24,27,.1);--somb:0 1px 2px rgba(24,24,27,.04),0 18px 40px -20px rgba(24,24,27,.16)}
+html.dark{--sl:255,255,255;--sfill:.17;--sedge:.6;--sbord:rgba(255,255,255,.09);--somb:0 24px 48px -24px rgba(0,0,0,.6)}
+.view .card{box-shadow:inset 0 0 0 1px var(--sbord),var(--somb)}
+html.dark .view .card{background-color:#111}
+.view .card>.row:not(:active),html.dark .view .card>.row:not(:active){background:transparent}
+.view .card::before,.view .card::after,.hero .spot::before,.hero .spot::after{content:"";display:block;position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0}
+.view .card::before,.hero .spot::before{z-index:-1;opacity:calc(var(--sp,0)*var(--sfill));background:radial-gradient(circle calc(240px*var(--sf,1)) at var(--sx,50%) var(--sy,50%),rgba(var(--sl),1) 0%,rgba(var(--sl),1) 14.0%,rgba(var(--sl),0.972) 21.1%,rgba(var(--sl),0.894) 28.3%,rgba(var(--sl),0.778) 35.5%,rgba(var(--sl),0.642) 42.6%,rgba(var(--sl),0.5) 49.8%,rgba(var(--sl),0.368) 57.0%,rgba(var(--sl),0.253) 64.2%,rgba(var(--sl),0.16) 71.3%,rgba(var(--sl),0.0902) 78.5%,rgba(var(--sl),0.0413) 85.7%,rgba(var(--sl),0.0119) 92.8%,rgba(var(--sl),0) 100.0%)}
+.view .card::after,.hero .spot::after{z-index:1;padding:1px;opacity:calc(var(--sp,0)*var(--sedge));background:radial-gradient(circle calc(150px*var(--sf,1)) at var(--sx,50%) var(--sy,50%),rgba(var(--sl),1) 0%,rgba(var(--sl),1) 0.0%,rgba(var(--sl),0.969) 8.3%,rgba(var(--sl),0.88) 16.7%,rgba(var(--sl),0.75) 25.0%,rgba(var(--sl),0.599) 33.3%,rgba(var(--sl),0.448) 41.7%,rgba(var(--sl),0.312) 50.0%,rgba(var(--sl),0.201) 58.3%,rgba(var(--sl),0.118) 66.7%,rgba(var(--sl),0.0618) 75.0%,rgba(var(--sl),0.0273) 83.3%,rgba(var(--sl),0.00852) 91.7%,rgba(var(--sl),0) 100.0%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.hero .spot{position:absolute;inset:0;border-radius:inherit;pointer-events:none;--sl:255,255,255;--sfill:.2;--sedge:.8}
 /* Shiny Text : reflet sur l'étiquette « Nouveau » */
 .spill.s-nouveau{background-image:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.75) 50%,transparent 65%);background-size:250% 100%;background-repeat:no-repeat;animation:shiny 3s linear infinite}
 html.dark .spill.s-nouveau{background-image:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.18) 50%,transparent 65%)}
@@ -1266,7 +1269,7 @@ html.dark .oact a,html.dark .oact button{box-shadow:inset 1px 1px 0 -.25px rgba(
       <div class="page-head rv"><div><h1 id="hello">Tableau de bord</h1><p id="today"></p></div></div>
 
       <div class="stack home-grid">
-        <div class="hero a-hero rv"><span class="glare" aria-hidden="true"></span>
+        <div class="hero a-hero rv"><span class="glare" aria-hidden="true"></span><span class="spot" aria-hidden="true"></span>
           <div class="top">
             <span class="tile"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/></svg></span>
           </div>
@@ -1799,13 +1802,44 @@ function glareHero(v) {
 document.querySelector('.hero .glare')?.addEventListener('animationend', e => e.currentTarget.classList.remove('go', 'tard'));
 document.querySelector('.hero.a-hero')?.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') glareHero(); });
 document.querySelector('.hero.a-hero')?.addEventListener('click', () => glareHero());
-// Spotlight Card : la lumière suit la souris sur les cartes (ordinateur)
-document.addEventListener('pointermove', e => {
-  if (e.pointerType !== 'mouse') return;
-  const c = e.target.closest && e.target.closest('.stat,.ocard'); if (!c) return;
-  const r = c.getBoundingClientRect();
-  c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
-}, { passive: true });
+// Spotlight Card : la lumière suit le doigt ou la souris ; les cartes à moins de 80 px s'éclairent aussi
+(() => {
+  const etats = new Map(), pt = { x: 0, y: 0, on: false, bas: false };
+  let raf = 0, avant = 0;
+  const lire = c => { const r = c.getBoundingClientRect(); return r.width && r.bottom > -80 && r.top < innerHeight + 80 ? r : null; };
+  const image = t => {
+    raf = 0; const dt = Math.min(.05, Math.max(.001, (t - avant) / 1000)); avant = t;
+    const vus = pt.on ? [...document.querySelectorAll('.view .card,.hero')] : [];
+    const l = [...new Set([...vus, ...etats.keys()])].map(c => [c, c.isConnected ? lire(c) : null]);   // d'abord lire, ensuite écrire
+    let encore = false;
+    for (const [c, r] of l) {
+      let e = etats.get(c);
+      if (!r) { etats.delete(c); continue; }
+      const x = pt.x - r.left, y = pt.y - r.top, loin = Math.hypot(Math.max(0, -x, x - r.width), Math.max(0, -y, y - r.height));
+      const but = pt.on ? (loin ? Math.max(0, 1 - loin / 80) ** 2 : 1) : 0;
+      if (!e) { if (!but) continue; etats.set(c, e = { x, y, p: 0, f: 0 }); }
+      const suit = reduceMotion ? 1 : 1 - Math.exp(-dt / .08);
+      if (pt.on) { e.x += (x - e.x) * suit; e.y += (y - e.y) * suit; }
+      e.p += (but - e.p) * (reduceMotion ? 1 : 1 - Math.exp(-dt / (but > e.p ? .1 : .32)));
+      const appui = pt.bas && !loin && !reduceMotion ? 1 : 0; e.f += (appui - e.f) * (1 - Math.exp(-dt / (appui ? .05 : .28)));
+      if (Math.abs(but - e.p) < .004) e.p = but; if (Math.abs(appui - e.f) < .004) e.f = appui;
+      const st = (c.classList.contains('hero') ? c.querySelector('.spot') || c : c).style;
+      st.setProperty('--sx', e.x.toFixed(1) + 'px'); st.setProperty('--sy', e.y.toFixed(1) + 'px');
+      st.setProperty('--sp', (e.p * (1 + .7 * e.f)).toFixed(3)); st.setProperty('--sf', (1 + .2 * e.f).toFixed(3));
+      if (e.p !== but || e.f !== appui || (pt.on && Math.hypot(x - e.x, y - e.y) > .3)) encore = true;
+      else if (!e.p) etats.delete(c);
+    }
+    if (encore) reveille();
+  };
+  const reveille = () => { if (!raf) { if (performance.now() - avant > 100) avant = performance.now(); raf = requestAnimationFrame(image); } };
+  const va = e => { if (e.pointerType !== 'mouse' && !pt.bas) return; pt.x = e.clientX; pt.y = e.clientY; pt.on = true; reveille(); };
+  document.addEventListener('pointermove', va, { passive: true });
+  document.addEventListener('pointerdown', e => { if (!e.isPrimary) return; pt.bas = true; va(e); }, { passive: true });
+  const leve = e => { pt.bas = false; if (e.pointerType !== 'mouse') pt.on = false; reveille(); };
+  document.addEventListener('pointerup', leve, { passive: true }); document.addEventListener('pointercancel', leve, { passive: true });
+  document.addEventListener('pointerout', e => { if (!e.relatedTarget) { pt.on = false; reveille(); } }, { passive: true });
+  addEventListener('scroll', () => { if (pt.on) reveille(); }, { passive: true, capture: true });
+})();
 // Animation d'apparition des cartes de la vue
 function reveal(v) {
   const els = [...$('v-' + v).querySelectorAll('.rv')];
