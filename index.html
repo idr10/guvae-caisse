@@ -1082,6 +1082,19 @@ html.gros .spill,html.gros .pill,html.gros .sbadge,html.gros .st-chips button,ht
 html.gros .st-chips button b{height:auto;min-height:18px}
 html.gros .sheet-head{grid-template-columns:auto 1fr auto;gap:8px}
 @media (max-width:699px){html.gros .a-stats,html.gros .ostats{grid-template-columns:1fr!important}html.gros .donut-wrap{flex-direction:column}}
+@media (max-width:699px){html.gros .sum3,html.gros .t-rate{grid-template-columns:1fr!important}}
+html.gros .ocard .o2{white-space:normal}
+.search label{min-width:0}
+/* Lisibilité : étiquettes trop pâles */
+.s-annule{color:#ad1c1c}
+html.dark{--out:#ff6961;--danger:#ff6961}
+html.dark .btn.red,html.dark .item .del,html.dark .acts .del{background:#c9302c}
+.navbadge{background:#d70015}
+html.dark .s-annule{color:#ff8078}
+html.dark .oact .wa{color:#4fdc86}
+html.dark .spill.s-nouveau{background-color:rgba(255,255,255,.12);color:#d1d1d6}
+html.dark .snd-grid .snd-net span{color:rgba(0,0,0,.65)}
+.ev-row button,.ev-row label{height:44px;padding:0 14px}
 /* Accessibilité : « Augmenter le contraste » */
 @media (prefers-contrast:more){
   html:not(.dark){--muted:#48484a;--line:#8e8e93;--sep:#8e8e93;--input:#6e6e73;--in:#0b5a2c;--out:#a30f0f;--danger:#a30f0f;--accent:#7a3d17}
@@ -1113,7 +1126,7 @@ html.dark .ctx{background:rgba(44,44,46,.92);box-shadow:0 0 0 .5px rgba(255,255,
   .ctx{border-radius:12px;padding:5px}.ctx button,.ctx a{min-height:32px;padding:4px 10px;border-radius:7px}
   .item[data-id],.crow[data-colis],.row,.srow{transition:background .15s,box-shadow .15s}
   .item[data-id]:hover,.crow[data-colis]:hover{background:rgba(118,118,128,.08);box-shadow:-8px 0 0 rgba(118,118,128,.08),8px 0 0 rgba(118,118,128,.08)}
-  .row:hover,.srow:hover{background-color:rgba(118,118,128,.08)}
+  .row:hover,.srow:hover{box-shadow:inset 0 0 0 200px rgba(118,118,128,.08)}
   .btn,.fbtn,.oact a,.oact button{transition:filter .15s,transform .2s var(--ease)}
   .btn:not(:disabled):hover,.oact a:hover,.oact button:hover{filter:brightness(.94)}
   .btn.dark:not(:disabled):hover{filter:brightness(1.5)}html.dark .btn:not(:disabled):hover{filter:brightness(1.12)}
