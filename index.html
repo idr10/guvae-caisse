@@ -985,7 +985,7 @@ html.theme-anim,html.theme-anim *{transition:background-color .4s ease,color .4s
 /* =========================================================
    Animations inspirées de React Bits (reactbits.dev) — v92
    Copyright (c) 2026 David Haz — MIT + Commons Clause (usage dans une application)
-   Blur Text · Animated List · Click Spark · Glare Hover · Spotlight Card · Shiny Text · Count Up
+   Blur Text · Animated List · Glare Hover · Spotlight Card · Shiny Text · Count Up
    ========================================================= */
 /* Blur Text : titres de page mot par mot */
 .bt-w{display:inline-block;white-space:pre;opacity:0;filter:blur(10px);transform:translateY(-10px);animation:btIn .7s cubic-bezier(.22,1,.36,1) forwards;animation-delay:calc(var(--w) * 90ms)}
@@ -993,14 +993,13 @@ html.theme-anim,html.theme-anim *{transition:background-color .4s ease,color .4s
 /* Animated List : cartes de commandes qui arrivent une à une */
 .al-in{opacity:0;transform:scale(.92) translateY(10px);animation:alIn .45s cubic-bezier(.22,1,.36,1) forwards;animation-delay:calc(min(var(--k),10) * 45ms)}
 @keyframes alIn{to{opacity:1;transform:none}}
-/* Click Spark : étincelles au toucher des boutons */
-#sparks{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999}
 /* Glare Hover : reflet qui traverse la carte du solde */
 .hero .glare{position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;overflow:hidden}
-.hero .glare::before{content:"";position:absolute;top:-50%;left:-60%;width:40%;height:200%;transform:rotate(-30deg) translateX(-150%);
-  background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent)}
-.hero .glare.go::before{animation:glare .9s cubic-bezier(.4,0,.2,1)}
-@keyframes glare{to{transform:rotate(-30deg) translateX(560%)}}
+.hero .glare::before{content:"";position:absolute;top:0;bottom:0;left:0;width:50%;opacity:0;transform:translateX(-140%) skewX(-18deg);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.05) 25%,rgba(255,255,255,.2) 50%,rgba(255,255,255,.05) 75%,transparent)}
+.hero .glare.go::before{opacity:1;animation:glare 1.1s cubic-bezier(.45,.05,.35,1) both}
+.hero .glare.go.tard::before{animation-delay:.45s}
+@keyframes glare{from{transform:translateX(-140%) skewX(-18deg)}to{transform:translateX(240%) skewX(-18deg)}}
 /* Spotlight Card : lumière qui suit la souris (ordinateur) */
 @media (hover:hover) and (pointer:fine){
   .stat,.ocard{position:relative;overflow:hidden}
@@ -1710,11 +1709,13 @@ function blurEl(h) {
 // Glare Hover : un reflet traverse la carte du solde (à l'ouverture, au survol et au toucher)
 function glareHero(v) {
   if (reduceMotion || (v && v !== 'home')) return;
-  const g = document.querySelector('.hero .glare'); if (!g) return;
-  g.classList.remove('go'); void g.offsetWidth; g.classList.add('go');
+  const g = document.querySelector('.hero .glare'); if (!g || g.classList.contains('go')) return;   // un passage en cours va jusqu'au bout
+  g.classList.toggle('tard', !!v);                                                                   // à l'ouverture : attendre que la carte soit apparue
+  g.classList.add('go');
 }
-document.querySelector('.hero.a-hero')?.addEventListener('pointerenter', () => glareHero());
-document.querySelector('.hero.a-hero')?.addEventListener('pointerdown', () => glareHero());
+document.querySelector('.hero .glare')?.addEventListener('animationend', e => e.currentTarget.classList.remove('go', 'tard'));
+document.querySelector('.hero.a-hero')?.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') glareHero(); });
+document.querySelector('.hero.a-hero')?.addEventListener('click', () => glareHero());
 // Spotlight Card : la lumière suit la souris sur les cartes (ordinateur)
 document.addEventListener('pointermove', e => {
   if (e.pointerType !== 'mouse') return;
@@ -1722,33 +1723,6 @@ document.addEventListener('pointermove', e => {
   const r = c.getBoundingClientRect();
   c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
 }, { passive: true });
-// Click Spark : petites étincelles qui partent du doigt sur les boutons
-(() => {
-  if (reduceMotion) return;
-  const cv = document.createElement('canvas'); cv.id = 'sparks'; document.body.appendChild(cv);
-  const ctx = cv.getContext('2d'); let sparks = [], raf = 0;
-  const size = () => { const d = devicePixelRatio || 1; cv.width = innerWidth * d; cv.height = innerHeight * d; ctx.setTransform(d, 0, 0, d, 0, 0); };
-  size(); addEventListener('resize', size);
-  const ease = t => 1 - Math.pow(1 - t, 3);   // ease-out de Click Spark
-  const draw = now => {
-    ctx.clearRect(0, 0, innerWidth, innerHeight);
-    sparks = sparks.filter(s => {
-      const t = (now - s.t0) / 450; if (t >= 1) return false;
-      const e = ease(t), dist = e * 26, len = 10 * (1 - e);
-      const x1 = s.x + dist * Math.cos(s.a), y1 = s.y + dist * Math.sin(s.a);
-      ctx.strokeStyle = s.c; ctx.lineWidth = 2; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 + len * Math.cos(s.a), y1 + len * Math.sin(s.a)); ctx.stroke();
-      return true;
-    });
-    raf = sparks.length ? requestAnimationFrame(draw) : 0;
-  };
-  document.addEventListener('pointerdown', e => {
-    if (!e.target.closest || !e.target.closest('.btn,.oadd,.fab,nav button,.chips button,.seg button,.oact a,.oact button')) return;
-    const c = document.documentElement.classList.contains('dark') ? '#fff' : '#121216', t0 = performance.now();
-    for (let i = 0; i < 8; i++) sparks.push({ x: e.clientX, y: e.clientY, a: (2 * Math.PI * i) / 8, t0, c });
-    if (!raf) raf = requestAnimationFrame(draw);
-  }, { passive: true });
-})();
 // Animation d'apparition des cartes de la vue
 function reveal(v) {
   const els = [...$('v-' + v).querySelectorAll('.rv')];
@@ -3956,7 +3930,7 @@ majTaille();
   // pas de « clic » juste après un appui long, un glissement ou la fermeture du menu
   document.addEventListener('click', e => { if (Math.abs(Date.now() - bloque) < 350 && !(menu && menu.contains(e.target))) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
-const APP_V = 'guvae-v96';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v97';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
