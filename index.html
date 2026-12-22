@@ -3005,7 +3005,8 @@ async function effacerPourToujours(x) {
     toast('Effacé pour toujours'); journal('Effacé de la corbeille', `${x.type === 'op' ? 'Opération' : 'Commande'} : ${x.titre || ''}`.slice(0, 300));
     const l = [...$('tList').querySelectorAll('[data-perdre]')].find(b => b.dataset.perdre === x.id)?.closest('.jrow');
     if (l && !reduceMotion) { l.style.overflow = 'hidden'; await l.animate([{ height: l.offsetHeight + 'px', opacity: 1 }, { height: '0px', paddingTop: 0, paddingBottom: 0, opacity: 0 }], { duration: 220, easing: 'cubic-bezier(.23,1,.32,1)', fill: 'forwards' }).finished.catch(() => {}); }
-    if ($('tsheet').classList.contains('open')) openCorbeille();
+    if (l) { const c = l.parentNode; l.remove(); if (!c.children.length) { if (c.previousElementSibling) c.previousElementSibling.remove(); c.remove(); } }
+    if (!corb.length) $('tList').innerHTML = EMPTY('Corbeille vide', 'Les éléments supprimés apparaîtront ici.');
   } catch (e) { console.error(e); toast('Pas effacé. Réessayez.', false); }
 }
 
