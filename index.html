@@ -1384,6 +1384,20 @@ html.dark .roue{background:#1c1c1e}html.dark .roue .sel{background:#48484a}
 .cs-m{min-height:20px;margin:10px 0 12px;font-size:calc(13px*var(--ts,1));color:#d70015}html.dark .cs-m{color:#ff6961}
 #tList .jrow .del{display:grid;place-items:center;margin:0 -8px 0 -6px;align-self:center}#tList .del svg{width:19px;height:19px;fill:none;stroke:var(--danger);stroke-width:1.8}
 @media (prefers-reduced-motion:reduce){.cs *{transition:none!important;animation:none!important}}
+/* Code d'entrée : l'écran verrouillé avec son pavé */
+#lock .cs,#lock .pave{display:none}#lock.code .fid,#lock.code #lockBtn{display:none}
+#lock.code{gap:0;background:var(--page);overflow:auto;padding:max(24px,env(safe-area-inset-top)) 24px max(20px,env(safe-area-inset-bottom))}html.dark #lock.code{background:#000}
+#lock.code #lockMsg{margin:26px 0 16px;font-size:calc(16px*var(--ts,1));color:var(--ink);min-height:24px}#lock.code #lockMsg.err{color:#d70015}html.dark #lock.code #lockMsg.err{color:#ff6961}
+#lock.code .cs{display:block;flex:none}#lock.code .cs-c .la{background:color-mix(in srgb,var(--ink) 11%,var(--card))}#lock.code .cs-c .la i{width:1.5px;height:24px;opacity:1;animation:csBat 1s linear infinite}
+#lock.code .pave{display:grid;grid-template-columns:repeat(3,74px);gap:14px 22px;margin:30px 0 16px;flex:none}
+.pave button{position:relative;height:74px;border-radius:50%;font-size:30px;font-weight:500;color:var(--ink);background:linear-gradient(160deg,rgba(255,255,255,.95),rgba(255,255,255,.6) 55%,rgba(255,255,255,.88));box-shadow:inset 0 0 0 1px rgba(18,18,22,.06),0 6px 18px rgba(18,18,22,.08);display:grid;place-items:center;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .45s var(--ressort),filter .15s}
+html.dark .pave button{background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.08) 55%,rgba(255,255,255,.14));box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.pave button:active{transform:scale(.92);filter:brightness(.9);transition-duration:.08s}html.dark .pave button:active{filter:brightness(1.6)}
+.pave .nu,html.dark .pave .nu{background:none;box-shadow:none}.pave svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#lock:not(.avecfid) [data-t=fid]{visibility:hidden}
+@media (max-height:640px){#lock.code .pave{grid-template-columns:repeat(3,62px);gap:9px 20px;margin:18px 0 10px}.pave button{height:62px;font-size:26px}#lock.code #lockMsg{margin:14px 0 10px}}
+@media (prefers-reduced-motion:reduce){.pave button{transition:none}}
+#entBtn .tile{--g1:#8f8df5;--g2:#4a47b8}
 </style>
 </head>
 <body>
@@ -1415,7 +1429,9 @@ html.dark .roue{background:#1c1c1e}html.dark .roue .sel{background:#48484a}
 <section id="lock" class="hidden" aria-label="Application verrouillée">
   <img class="logo" src="https://guvae.com/cdn/shop/files/Guvae_logosite.png?width=400" alt="Guvae" onerror="this.outerHTML='<p class=wordmark>Guvae</p>'">
   <span class="fid"><svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9v1.5M15 9v1.5M12 9v4h-1M9.5 16a3.5 3.5 0 0 0 5 0"/></svg></span>
-  <p id="lockMsg">Application verrouillée</p>
+  <p id="lockMsg" role="status">Application verrouillée</p>
+  <div class="cs" id="lkCs" aria-hidden="true"><div class="cs-c"><span><i></i><b></b></span><span><i></i><b></b></span><span><i></i><b></b></span><span><i></i><b></b></span></div><div class="cs-v"><svg viewBox="0 0 24 24"><path pathLength="1" d="M6 12.5l4 4L18 8"/></svg></div></div>
+  <div class="pave" id="lkPave" role="group" aria-label="Code d’entrée"><button data-t="1">1</button><button data-t="2">2</button><button data-t="3">3</button><button data-t="4">4</button><button data-t="5">5</button><button data-t="6">6</button><button data-t="7">7</button><button data-t="8">8</button><button data-t="9">9</button><button data-t="fid" class="nu" aria-label="Face ID"><svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9v1.5M15 9v1.5M12 9v4h-1M9.5 16a3.5 3.5 0 0 0 5 0"/></svg></button><button data-t="0">0</button><button data-t="suppr" class="nu" aria-label="Effacer le dernier chiffre"><svg viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7zM12.5 9.5l5 5M17.5 9.5l-5 5"/></svg></button></div>
   <button class="btn dark press" id="lockBtn">Déverrouiller avec Face ID</button>
   <button class="link" id="lockOut">Se connecter avec le mot de passe</button>
 </section>
@@ -1594,6 +1610,8 @@ html.dark .roue{background:#1c1c1e}html.dark .roue .sel{background:#48484a}
       <div class="card profile rv"><span class="avatar" id="pInitial"></span><div><b id="pName"></b><span id="pMail"></span></div></div>
       <div class="group-label rv">Sécurité</div>
       <div class="card rv"><button class="row" id="chgPass"><span class="tile"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="t">Changer le mot de passe</span><span class="chev">›</span></button>
+        <button class="row" id="entBtn"><span class="tile"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="3"/><path d="M8 12v.1M12 12v.1M16 12v.1"/></svg></span>
+        <span class="t">Code d’entrée<br><small style="color:var(--muted);font-size:calc(12px*var(--ts,1))">Demandé à l'ouverture de l'application</small></span><span class="pill flat" id="entPill">Désactivé</span></button>
         <button class="row hidden" id="fidBtn"><span class="tile"><svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9v1.5M15 9v1.5M12 9v4h-1M9.5 16a3.5 3.5 0 0 0 5 0"/></svg></span>
         <span class="t">Face ID<br><small style="color:var(--muted);font-size:calc(12px*var(--ts,1))">Demandé à l'ouverture de l'application</small></span><span class="pill flat" id="fidPill">Désactivé</span></button></div>
       <div class="group-label rv">Notifications</div>
@@ -1764,7 +1782,7 @@ html.dark .roue{background:#1c1c1e}html.dark .roue .sel{background:#48484a}
       <h4 class="rgl">Ventes</h4>
       <div class="card sgroup"><button class="srow" data-rgo="stock"><span class="sico" style="background:#007aff"><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/></svg></span><span class="sl">Commandes et stock</span><span class="sv" id="rvStock"></span><span class="chev">›</span></button><button class="srow" data-rgo="virement"><span class="sico" style="background:#5856d6"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span><span class="sl">Virement SENDIT</span><span class="sv" id="rvVirement"></span><span class="chev">›</span></button><button class="srow" data-rgo="caisse"><span class="sico" style="background:#30b0c7"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg></span><span class="sl">Motifs de la caisse</span><span class="sv" id="rvCaisse"></span><span class="chev">›</span></button></div>
       <h4 class="rgl">Application</h4>
-      <div class="card sgroup"><button class="srow" data-rgo="apparence"><span class="sico" style="background:#5e5ce6"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></span><span class="sl">Apparence</span><span class="sv" id="rvApparence"></span><span class="chev">›</span></button><button class="srow" data-rgo="notif"><span class="sico" style="background:#ff3b30"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><span class="sl">Notifications</span><span class="sv" id="rvNotif"></span><span class="chev">›</span></button><button class="srow" data-rgo="secu"><span class="sico" style="background:#8e8e93"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg></span><span class="sl">Face ID</span><span class="sv" id="rvSecu"></span><span class="chev">›</span></button><button class="srow" data-rgo="code"><span class="sico" style="background:#d70015"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></span><span class="sl">Code de la corbeille</span><span class="sv" id="rvCode"></span><span class="chev">›</span></button></div>
+      <div class="card sgroup"><button class="srow" data-rgo="apparence"><span class="sico" style="background:#5e5ce6"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></span><span class="sl">Apparence</span><span class="sv" id="rvApparence"></span><span class="chev">›</span></button><button class="srow" data-rgo="notif"><span class="sico" style="background:#ff3b30"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><span class="sl">Notifications</span><span class="sv" id="rvNotif"></span><span class="chev">›</span></button><button class="srow" data-rgo="secu"><span class="sico" style="background:#8e8e93"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg></span><span class="sl">Code d’entrée</span><span class="sv" id="rvSecu"></span><span class="chev">›</span></button><button class="srow" data-rgo="code"><span class="sico" style="background:#d70015"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></span><span class="sl">Code de la corbeille</span><span class="sv" id="rvCode"></span><span class="chev">›</span></button></div>
       <p class="rfoot">Chaque changement est enregistré tout de suite et noté dans le journal.</p>
     </div>
     <div class="rpage" data-page="produits" data-title="Produits Shopify">
@@ -1822,8 +1840,12 @@ html.dark .roue{background:#1c1c1e}html.dark .roue .sel{background:#48484a}
       <button class="btn dark block press" id="cdChanger" style="margin-top:12px">Choisir le code</button>
       <button class="btn light block press hidden" id="cdOubli" style="margin-top:10px">Code oublié ?</button>
     </div>
-    <div class="rpage" data-page="secu" data-title="Face ID">
-      <div class="card"><div class="rline"><div class="t">Redemander Face ID après<small>Minutes hors de l’application (0 = à chaque fois)</small></div><input class="num" id="rFid" type="text" inputmode="numeric" data-min="0" data-max="120" data-err="Face ID : entre 0 et 120 minutes"></div></div>
+    <div class="rpage" data-page="secu" data-title="Code d’entrée">
+      <p class="rnote">Demandé à l’ouverture de l’app, sur ce téléphone seulement. Chacun choisit le sien.</p>
+      <div class="card"><div class="rline"><div class="t">Code</div><span class="sv" id="entEtat" style="letter-spacing:.12em;font-weight:600"></span></div></div>
+      <button class="btn dark block press" id="entChanger" style="margin-top:12px">Choisir le code</button>
+      <button class="btn light block press hidden" id="entRetirer" style="margin-top:10px">Désactiver le code</button>
+      <div class="card" style="margin-top:22px"><div class="rline"><div class="t">Redemander après<small>Minutes hors de l’application (0 = à chaque fois). Pour le code et Face ID, sur les deux téléphones</small></div><input class="num" id="rFid" type="text" inputmode="numeric" data-min="0" data-max="120" data-err="Redemander : entre 0 et 120 minutes"></div></div>
     </div>
   </div>
 </div>
@@ -2046,7 +2068,7 @@ A.onAuthStateChanged(auth, user => {
   $('pInitial').textContent = name[0] || '?';
   $('pName').textContent = name; $('pMail').textContent = user.email;
   $('sideAv').textContent = name[0] || '?'; $('sideName').textContent = name;
-  if (fidActif()) verrouiller();   // Face ID : écran verrouillé avant d'afficher les données
+  if (verrouActif()) verrouiller();   // code ou Face ID : écran verrouillé avant d'afficher les données
   show('app'); go('home');
   initNotifs(); fidUi();
   unsubX.push(F.onSnapshot(F.doc(fs, 'config', 'corbeille'), d => { codeLu = true; codeCfg = d.exists() ? d.data() : null; codeUi(); }, err => console.error('code', err)));
@@ -2617,7 +2639,7 @@ function rRenderRoot(nbCouleurs) {
   $('rAuto').checked = th === 'auto'; $('rApx').classList.toggle('auto', th === 'auto');
   const actuel = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
   $('rApx').querySelectorAll('[data-theme]').forEach(b => b.classList.toggle('on', b.dataset.theme === actuel));
-  v('rvSecu', Number(rTmp.faceIdMin) === 0 ? 'À chaque fois' : `${esc(rTmp.faceIdMin)} min`);
+  entUi();
   const sh = shopifyMeta, sd = senditMeta, ct = catMeta;
   const ligne = (etat, nom, txt) => `<div class="cline"><i class="${etat}"></i><b>${nom}</b><span>${esc(txt)}</span></div>`;
   $('rConn').innerHTML =
@@ -2959,29 +2981,34 @@ const codeHash = async (code, sel) => {
   return [...new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(sel), iterations: 150000 }, k, 256))].map(x => x.toString(16).padStart(2, '0')).join('');
 };
 // Cinq codes faux de suite : une minute d'attente
-const codeJuste = async code => {
-  let f = {}; try { f = JSON.parse(localStorage.getItem('codeFaux') || '{}'); } catch {}
-  const garde = v => { try { localStorage.setItem('codeFaux', JSON.stringify(v)); } catch {} };
+const codeJuste = code => verifCode(code, codeCfg, 'codeFaux');
+const verifCode = async (code, cfg, cle) => {
+  let f = {}; try { f = JSON.parse(localStorage.getItem(cle) || '{}'); } catch {}
+  const garde = v => { try { localStorage.setItem(cle, JSON.stringify(v)); } catch {} };
   if (f.n >= 5 && Date.now() - f.t < 60e3) return `Trop d’essais. Attendez ${Math.ceil((60e3 - Date.now() + f.t) / 1000)} s.`;
-  if (await codeHash(code, codeCfg.sel) === codeCfg.hash) { garde({}); return true; }
+  if (await codeHash(code, cfg.sel) === cfg.hash) { garde({}); return true; }
   const n = (f.n >= 5 ? 0 : f.n || 0) + 1; garde({ n, t: Date.now() });
   return n >= 5 ? 'Trop d’essais. Attendez une minute.' : 'Code faux. Réessayez.';
 };
-// Nouveau code : on le tape deux fois
-async function choisirCode(ancien) {
+const nouveauSel = () => [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join('');
+// Nouveau code : on le tape deux fois. etapeAncien : vérifie d'abord le code actuel ; garde({ sel, hash }) l'enregistre.
+function nouveauCode(etapeAncien, texte, garde) {
   let neuf = '';
-  const ok = await demanderCode([
-    ...(ancien ? [{ titre: 'Code actuel', texte: 'Tapez le code de la corbeille.', ok: codeJuste }] : []),
-    { titre: 'Nouveau code', texte: '4 chiffres, les mêmes pour vous deux.', ok: async c => { neuf = c; return true; } },
+  return demanderCode([
+    ...(etapeAncien ? [etapeAncien] : []),
+    { titre: 'Nouveau code', texte, ok: async c => { neuf = c; return true; } },
     { titre: 'Encore une fois', texte: 'Retapez le nouveau code.', ok: async c => {
       if (c !== neuf) return 'Les deux codes sont différents.';
       try {
-        const sel = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join(''), hash = await codeHash(c, sel);
-        await F.setDoc(F.doc(fs, 'config', 'corbeille'), { sel, hash, ts: Date.now(), user: nameOf(me), uid: me.uid });
-        codeCfg = { sel, hash }; return true;
+        const sel = nouveauSel(); await garde({ sel, hash: await codeHash(c, sel) }); return true;
       } catch (e) { console.error(e); return 'Code pas enregistré. Vérifiez la connexion.'; }
     } }
   ]);
+}
+async function choisirCode(ancien) {
+  const ok = await nouveauCode(ancien ? { titre: 'Code actuel', texte: 'Tapez le code de la corbeille.', ok: codeJuste } : null, '4 chiffres, les mêmes pour vous deux.', async c => {
+    await F.setDoc(F.doc(fs, 'config', 'corbeille'), { ...c, ts: Date.now(), user: nameOf(me), uid: me.uid }); codeCfg = c;
+  });
   if (ok) { codeUi(); toast(ancien ? 'Code changé' : 'Code enregistré'); journal('Code de la corbeille', ancien ? 'Code changé' : 'Nouveau code'); }
   return ok;
 }
@@ -4082,7 +4109,7 @@ $('logout').onclick = async () => {
     try { const { M, m } = await messaging(); await M.deleteToken(m); } catch {}
     try { localStorage.removeItem(NOTIF_KEY); } catch {}
   }
-  fidOublier();
+  fidOublier(); entOublier();
   await A.signOut(auth);
   try { await F.terminate(fs); await F.clearIndexedDbPersistence(fs); } catch {}
   location.reload();
@@ -4101,20 +4128,73 @@ let verrouille = false, cacheDepuis = 0, fidEnCours = false;
 async function fidDispo() {
   try { return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch { return false; }
 }
+// Code d'entrée : 4 chiffres, propre à ce téléphone (seule son empreinte est gardée)
+const ENT_KEY = 'guvae-code-entree';
+const entLire = () => { try { return JSON.parse(localStorage.getItem(ENT_KEY) || 'null'); } catch { return null; } };
+const entActif = () => { const c = entLire(); return !!(c && me && c.uid === me.uid); };
+const entOublier = () => { try { localStorage.removeItem(ENT_KEY); localStorage.removeItem('entFaux'); } catch {} };
+const verrouActif = () => fidActif() || entActif();
+const entJuste = c => verifCode(c, entLire(), 'entFaux');
+function entUi() {
+  const on = entActif();
+  $('entEtat').textContent = on ? '••••' : 'Pas encore choisi'; $('entChanger').textContent = on ? 'Changer le code' : 'Choisir le code';
+  $('entRetirer').classList.toggle('hidden', !on); $('rvSecu').textContent = on ? 'Activé' : 'À choisir';
+  $('entPill').className = 'pill ' + (on ? 'up' : 'flat'); $('entPill').textContent = on ? 'Activé' : 'Désactivé';
+}
+$('entChanger').onclick = async () => {
+  haptic(); const on = entActif();
+  const ok = await nouveauCode(on ? { titre: 'Code actuel', texte: 'Tapez le code d’entrée actuel.', ok: entJuste } : null, '4 chiffres, demandés à l’ouverture de l’app.', c => localStorage.setItem(ENT_KEY, JSON.stringify({ ...c, uid: me.uid })));
+  if (ok) { try { localStorage.removeItem('entFaux'); } catch {} entUi(); toast(on ? 'Code changé' : 'Code d’entrée activé'); }
+};
+$('entRetirer').onclick = async () => {
+  haptic(); if (!(await demanderCode([{ titre: 'Désactiver le code ?', texte: 'Tapez le code actuel.\nL’app s’ouvrira sans code sur ce téléphone.', ok: entJuste }]))) return;
+  entOublier(); entUi(); toast('Code d’entrée désactivé');
+};
+$('entBtn').onclick = () => { haptic(); openReglages(); rGo('secu'); };
 async function fidUi() {
+  entUi();
   const ok = await fidDispo();
   $('fidBtn').classList.toggle('hidden', !ok);
   const on = fidActif();
   $('fidPill').className = 'pill ' + (on ? 'up' : 'flat'); $('fidPill').textContent = on ? 'Activé' : 'Désactivé';
 }
+const messageVerrou = () => entActif() ? 'Tapez votre code' : 'Application verrouillée';
 function verrouiller() {
-  verrouille = true; $('lock').classList.remove('hidden'); $('app').inert = true; $('lockMsg').textContent = 'Application verrouillée';
+  verrouille = true; $('lock').classList.remove('hidden'); $('app').inert = true; $('lockMsg').textContent = messageVerrou(); $('lockMsg').classList.remove('err');
+  $('lock').classList.toggle('code', entActif()); $('lock').classList.toggle('avecfid', fidActif()); lkVide();
   document.activeElement && document.activeElement.blur && document.activeElement.blur();
-  if (!document.hidden) setTimeout(deverrouiller, 250);   // Face ID se lance tout seul ; sinon le bouton
+  if (!document.hidden && fidActif()) setTimeout(deverrouiller, 250);   // Face ID se lance tout seul ; sinon le bouton ou le code
 }
+function ouvrirVerrou() {
+  verrouille = false; cacheDepuis = 0; $('app').inert = false; const l = $('lock');
+  if (!reduceMotion && !document.hidden) l.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.06)' }], { duration: 260, easing: 'cubic-bezier(.23,1,.32,1)', fill: 'forwards' });
+  setTimeout(() => { l.getAnimations().forEach(x => x.cancel()); if (!verrouille) l.classList.add('hidden'); }, reduceMotion ? 0 : 260);
+}
+// Pavé du code d'entrée
+let lkVu = '', lkOccupe = false;
+const lkDessine = () => $('lkCs').querySelectorAll('.cs-c>span').forEach((c, i) => { c.classList.toggle('plein', i < lkVu.length); c.classList.toggle('la', i === lkVu.length); });
+function lkVide() { lkVu = ''; $('lkCs').classList.remove('bon', 'faux'); lkDessine(); }
+async function lkTouche(t) {
+  if (!verrouille || lkOccupe || !entActif()) return;
+  if (t === 'fid') { deverrouiller(); return; }
+  if (t === 'suppr') lkVu = lkVu.slice(0, -1); else lkVu += t;
+  haptic(); lkDessine(); if (lkVu.length < 4) return;
+  lkOccupe = true; const cs = $('lkCs'), dodo = ms => new Promise(f => setTimeout(f, reduceMotion ? ms / 3 : ms));
+  let v; try { [v] = await Promise.all([entJuste(lkVu), dodo(200)]); } catch (e) { console.error(e); v = 'Impossible de vérifier le code.'; }
+  if (v === true) { cs.classList.add('bon'); $('lockMsg').classList.remove('err'); await dodo(480); lkOccupe = false; if (verrouille) ouvrirVerrou(); return; }
+  haptic(); cs.classList.add('faux'); $('lockMsg').textContent = v; $('lockMsg').classList.add('err');
+  if (!reduceMotion) cs.animate([0, -7, 6, -4, 2, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 320, easing: 'ease-in-out' });
+  await dodo(520); lkVide(); lkOccupe = false;
+}
+$('lkPave').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) lkTouche(b.dataset.t); });
+document.addEventListener('keydown', e => {   // clavier du PC
+  if (!verrouille || !entActif() || document.querySelector('.alerte')) return;
+  if (/^[0-9]$/.test(e.key) || e.key === 'Backspace') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat || e.key === 'Backspace') lkTouche(e.key === 'Backspace' ? 'suppr' : e.key); }
+}, true);
 async function deverrouiller() {
   if (!verrouille || fidEnCours) return;
-  const f = fidLire(); if (!f) { verrouille = false; $('lock').classList.add('hidden'); $('app').inert = false; return; }
+  if (!fidActif()) { if (!entActif()) ouvrirVerrou(); return; }
+  const f = fidLire();
   fidEnCours = true;
   try {
     const r = await navigator.credentials.get({ publicKey: {
@@ -4122,18 +4202,18 @@ async function deverrouiller() {
       allowCredentials: [{ type: 'public-key', id: unb64u(f.id), transports: ['internal', 'hybrid'] }] } });
     const flags = new Uint8Array(r.response.authenticatorData)[32];
     if (!(flags & 4)) throw new Error('uv');   // Face ID / code réellement vérifié
-    verrouille = false; $('lock').classList.add('hidden'); $('app').inert = false; cacheDepuis = 0;
+    if (verrouille) ouvrirVerrou();
   } catch (e) {
-    $('lockMsg').textContent = e && e.name === 'NotAllowedError' ? 'Touchez le bouton pour réessayer' : 'Face ID indisponible — réessayez ou utilisez le mot de passe';
+    $('lockMsg').textContent = entActif() ? messageVerrou() : e && e.name === 'NotAllowedError' ? 'Touchez le bouton pour réessayer' : 'Face ID indisponible — réessayez ou utilisez le mot de passe';
   } finally { fidEnCours = false; }
 }
 $('lockBtn').onclick = () => { haptic(); deverrouiller(); };
 $('lockOut').onclick = async () => {
-  if (!(await demander('Entrer avec le mot de passe ?', 'Vous serez déconnecté et Face ID sera à réactiver.', 'Continuer', { icone: 'cadenas', ton: 'noir' }))) return;
-  fidOublier(); await A.signOut(auth); location.reload();
+  if (!(await demander('Entrer avec le mot de passe ?', 'Vous serez déconnecté. Le code d’entrée et Face ID seront à remettre.', 'Continuer', { icone: 'cadenas', ton: 'noir' }))) return;
+  fidOublier(); entOublier(); await A.signOut(auth); location.reload();
 };
 document.addEventListener('visibilitychange', () => {
-  if (!fidActif()) return;
+  if (!verrouActif()) return;
   if (document.hidden) { if (!verrouille) cacheDepuis = Date.now(); return; }
   if (verrouille) { setTimeout(deverrouiller, 250); return; }
   if (cacheDepuis && Date.now() - cacheDepuis >= FID_DELAI) verrouiller();
@@ -4142,7 +4222,7 @@ document.addEventListener('visibilitychange', () => {
 $('fidBtn').onclick = async () => {
   haptic();
   if (fidActif()) {
-    if (!(await demander('Désactiver Face ID ?', 'L’app s’ouvrira sans vérification sur ce téléphone.', 'Désactiver', { icone: 'cadenas' }))) return;
+    if (!(await demander('Désactiver Face ID ?', entActif() ? 'L’app demandera seulement le code.' : 'L’app s’ouvrira sans vérification sur ce téléphone.', 'Désactiver', { icone: 'cadenas' }))) return;
     fidOublier(); fidUi(); toast('Face ID désactivé'); return;
   }
   try {
@@ -4676,7 +4756,7 @@ const demanderCode = (etapes, ton = 'noir') => new Promise(res => {
   // pas d'ouverture de la commande (ni WhatsApp) juste après un glissement
   document.addEventListener('click', e => { if (Date.now() - fini < 350 && e.target.closest('.ocard')) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
-const APP_V = 'guvae-v106';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v107';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
