@@ -1461,8 +1461,9 @@ html.dark .auth .field{background:#2c2c2e}
 .bn-p{margin:0 18px}.bn-pr{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(118,118,128,.16)}.bn-pr:last-child{border:0}.bn-pr .t{flex:1;min-width:0}.bn-pr .t b{font-weight:600;font-size:calc(15px*var(--ts,1))}.bn-pr .swatch{flex:none}
 .bn-prix{flex:none;min-height:44px;padding:0 14px;display:inline-flex;align-items:center;border-radius:40px;font-size:calc(13px*var(--ts,1));font-weight:600;white-space:nowrap;color:var(--ink)}button.bn-prix{background:rgba(118,118,128,.14)}button.bn-prix.a-mettre{background:var(--ink);color:var(--card)}
 .bn-note{margin:8px 18px 0;font-size:calc(12px*var(--ts,1));color:var(--muted);line-height:1.4}.bn-note:empty{display:none}
-.ocard .oact.trois{grid-template-columns:auto 1fr 1fr 1fr;gap:6px}
-@media (max-width:413px){.oact.trois .wa svg{display:none}}
+/* Fiche commande : envoyer le lien de suivi */
+.osheet .oact.suivi{margin:-6px 0 18px}.osheet .oact.suivi a{height:46px;font-size:calc(14px*var(--ts,1))}
+html.gros .osheet .oact.suivi a{height:auto;min-height:50px}
 </style>
 </head>
 <body>
@@ -1797,6 +1798,7 @@ html.dark .auth .field{background:#2c2c2e}
   <div class="sheet-head"><button class="cancel" id="oCancel">Fermer</button><span></span><button class="cancel" id="oEdit" style="text-align:right;color:var(--ink);font-weight:600">Modifier</button></div>
   <h3 id="oName"></h3>
   <div class="od" id="oDetails"></div>
+  <div class="oact suivi hidden" id="oSuivi"><a class="wa" target="_blank" rel="noopener"></a></div>
   <div class="field-label" id="lbStatut">Statut</div>
   <div class="st-grid" id="oStatus" role="group" aria-labelledby="lbStatut"></div>
   <div class="field-label" id="lbEnvoi" style="margin-top:16px">Livraison souhaitée <span style="font-weight:400">(rappel la veille pour envoyer)</span></div>
@@ -2682,7 +2684,7 @@ ${lienSuivi(o)}
 شكراً على ثقتك فينا 🙏`;
 // Le lien existe quand le script a créé la fiche ; inutile une fois la commande livrée ou annulée
 const suiviPret = o => !!(o.wa && o.suivi && stLabel(o.statut) === 'Confirmé' && !colis.some(c => c.code === o.senditCode && estLivre(c)));
-// Juste après la confirmation : on propose d'envoyer le lien (attend la fiche quelques secondes, sinon le bouton reste sur la carte)
+// Juste après la confirmation : on propose d'envoyer le lien (attend la fiche quelques secondes, sinon le bouton est dans la fiche de la commande)
 function proposerSuivi(id) {
   const fin = Date.now() + 12e3, t = setInterval(async () => {
     const o = orders.find(x => x.id === id);
@@ -3206,9 +3208,8 @@ function orderCard(o) {
       <div class="o2">${[o.ville, qteTxt(o) + o.couleur, o.prix ? fmt(o.prix) + ' DH' : ''].filter(Boolean).map(esc).join(' · ')}</div></div>
       <span class="spill ${stClass(o.statut)}">${esc(stLabel(o.statut))}</span></div>
     <div class="o3"><span>${esc(o.date || '')}</span>${envoiTag(o)}${sync}${o.senditCode ? colisBadge(o.senditCode) : ''}</div>
-    ${o.wa ? `<div class="oact${suiviPret(o) ? ' trois' : ''}">
+    ${o.wa ? `<div class="oact">
       <a class="call" href="tel:+${o.wa}" aria-label="Appeler">${PHONE}</a>
-      ${suiviPret(o) ? `<a class="wa" href="${esc(waLink(o, msgSuivi(o)))}" target="_blank" rel="noopener">${WA}Suivi</a>` : ''}
       <a class="wa" href="${waLink(o, msgLivraison(o))}" target="_blank" rel="noopener">${WA}Livraison</a>
       <a class="wa" href="${waLink(o, msgFeedback(o))}" target="_blank" rel="noopener">${WA}Feedback</a></div>` : ''}
   </div>`;
@@ -3261,6 +3262,9 @@ function openOrder(o) {
   $('oName').textContent = o.nom || 'Commande';
   $('oDetails').innerHTML = [['Téléphone', telLocal(o.tel)], ['Ville', o.senditVille || o.ville], ['Adresse', o.adresse], ['Article', o.couleur], ['Quantité', Number(o.qte) > 1 ? String(o.qte) : ''], ['Prix', o.prix ? fmt(o.prix) + ' DH' : ''], ['Date', o.date], ['Colis SENDIT', o.senditCode ? o.senditCode + ((c => c ? ' · ' + (c.libelle || c.statut) : '')(colis.find(x => x.code === o.senditCode))) : ''], ['Livraison', o.livraison === 'main' ? 'Par vous (sans SENDIT)' : '']]
     .filter(([, v]) => v).map(([k, v]) => `<div><span>${k}</span><span>${esc(v)}</span></div>`).join('');
+  const pret = suiviPret(o), sl = $('oSuivi').firstElementChild;
+  $('oSuivi').classList.toggle('hidden', !pret);
+  if (pret) { sl.href = waLink(o, msgSuivi(o)); sl.innerHTML = WA + 'Envoyer le lien de suivi'; } else sl.removeAttribute('href');
   drawOrderPick();
   $('oErr').textContent = '';
   $('scrim').classList.add('open'); $('osheet').classList.add('open');
@@ -5006,7 +5010,7 @@ const roue = (id, inp, vals, court, lu) => {
   // pas d'ouverture de la commande (ni WhatsApp) juste après un glissement
   document.addEventListener('click', e => { if (Date.now() - fini < 350 && e.target.closest('.ocard')) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
-const APP_V = 'guvae-v113';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v114';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
