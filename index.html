@@ -1462,8 +1462,9 @@ html.dark .auth .field{background:#2c2c2e}
 .bn-prix{flex:none;min-height:44px;padding:0 14px;display:inline-flex;align-items:center;border-radius:40px;font-size:calc(13px*var(--ts,1));font-weight:600;white-space:nowrap;color:var(--ink)}button.bn-prix{background:rgba(118,118,128,.14)}button.bn-prix.a-mettre{background:var(--ink);color:var(--card)}
 .bn-note{margin:8px 18px 0;font-size:calc(12px*var(--ts,1));color:var(--muted);line-height:1.4}.bn-note:empty{display:none}
 /* Fiche commande : envoyer le lien de suivi */
-.osheet .oact.suivi{margin:-6px 0 18px}.osheet .oact.suivi a{height:46px;font-size:calc(14px*var(--ts,1))}
-html.gros .osheet .oact.suivi a{height:auto;min-height:50px}
+.osheet .oact.suivi{margin:-6px 0 18px}.osheet .oact.suivi button{width:100%;height:46px;font-size:calc(14px*var(--ts,1))}
+html.gros .osheet .oact.suivi button{height:auto;min-height:50px}
+.alerte .choix .non{grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -1798,7 +1799,7 @@ html.gros .osheet .oact.suivi a{height:auto;min-height:50px}
   <div class="sheet-head"><button class="cancel" id="oCancel">Fermer</button><span></span><button class="cancel" id="oEdit" style="text-align:right;color:var(--ink);font-weight:600">Modifier</button></div>
   <h3 id="oName"></h3>
   <div class="od" id="oDetails"></div>
-  <div class="oact suivi hidden" id="oSuivi"><a class="wa" target="_blank" rel="noopener"></a></div>
+  <div class="oact suivi hidden" id="oSuivi"><button type="button" class="wa"></button></div>
   <div class="field-label" id="lbStatut">Statut</div>
   <div class="st-grid" id="oStatus" role="group" aria-labelledby="lbStatut"></div>
   <div class="field-label" id="lbEnvoi" style="margin-top:16px">Livraison souhaitée <span style="font-weight:400">(rappel la veille pour envoyer)</span></div>
@@ -2674,24 +2675,35 @@ const msgFeedback = o => `السلام لالة ${o.nom} 🌸
 عافاك عطينا رأيك فيه، وإلا قدرتي صيفطي لينا تصويرة 📸
 الرأي ديالك كيهمنا بزاف،
 شكراً على ثقتك فينا 🙏`;
-const lienSuivi = o => 'https://guvae.com/pages/suivi?c=' + encodeURIComponent(o.suivi);
-const msgSuivi = o => `السلام لالة ${o.nom} 🌸 معاك سلمى من Guvae.
+const lienSuivi = (o, l) => `https://guvae.com${l === 'ar' ? '/ar' : ''}/pages/suivi?c=` + encodeURIComponent(o.suivi);
+const msgSuivi = (o, l) => l === 'fr' ? `Bonjour ${o.nom} 🌸 C’est Salma de Guvae.
+Votre commande est confirmée 👜🤍
+
+Suivez votre commande à tout moment ici :
+${lienSuivi(o, 'fr')}
+
+Merci pour votre confiance 🙏` : `السلام لالة ${o.nom} 🌸 معاك سلمى من Guvae.
 الطلبية ديالك تأكدات 👜🤍
 
 من هاد الرابط تقدري تشوفي فين وصلات الطلبية ديالك فأي وقت:
-${lienSuivi(o)}
+${lienSuivi(o, 'ar')}
 
 شكراً على ثقتك فينا 🙏`;
 // Le lien existe quand le script a créé la fiche ; inutile une fois la commande livrée ou annulée
 const suiviPret = o => !!(o.wa && o.suivi && stLabel(o.statut) === 'Confirmé' && !colis.some(c => c.code === o.senditCode && estLivre(c)));
+// Langue du message et de la page, choisie à chaque envoi
+async function envoyerSuivi(o, non = 'Annuler') {
+  const l = await demander('Envoyer le lien de suivi', `Dans quelle langue pour ${o.nom || 'la cliente'} ?`, '', { icone: 'envoi', ton: 'noir', non, choix: [['ar', 'العربية'], ['fr', 'Français']] });
+  if (l) window.open(waLink(o, msgSuivi(o, l)), '_blank', 'noopener');
+}
 // Juste après la confirmation : on propose d'envoyer le lien (attend la fiche quelques secondes, sinon le bouton est dans la fiche de la commande)
 function proposerSuivi(id) {
-  const fin = Date.now() + 12e3, t = setInterval(async () => {
+  const fin = Date.now() + 12e3, t = setInterval(() => {
     const o = orders.find(x => x.id === id);
     if (Date.now() > fin) { clearInterval(t); return; }
     if (!o || !suiviPret(o) || document.querySelector('.sheet.open,.alerte')) return;
     clearInterval(t);
-    if (await demander('Envoyer le lien de suivi ?', `${o.nom || 'La cliente'} pourra voir où en est sa commande.`, 'WhatsApp', { icone: 'envoi', ton: 'noir', non: 'Plus tard' })) window.open(waLink(o, msgSuivi(o)), '_blank', 'noopener');
+    envoyerSuivi(o, 'Plus tard');
   }, 400);
 }
 const WA = '<svg viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1-.5-1.5-1-2-2l1-1-1-2z"/></svg>';
@@ -3262,9 +3274,8 @@ function openOrder(o) {
   $('oName').textContent = o.nom || 'Commande';
   $('oDetails').innerHTML = [['Téléphone', telLocal(o.tel)], ['Ville', o.senditVille || o.ville], ['Adresse', o.adresse], ['Article', o.couleur], ['Quantité', Number(o.qte) > 1 ? String(o.qte) : ''], ['Prix', o.prix ? fmt(o.prix) + ' DH' : ''], ['Date', o.date], ['Colis SENDIT', o.senditCode ? o.senditCode + ((c => c ? ' · ' + (c.libelle || c.statut) : '')(colis.find(x => x.code === o.senditCode))) : ''], ['Livraison', o.livraison === 'main' ? 'Par vous (sans SENDIT)' : '']]
     .filter(([, v]) => v).map(([k, v]) => `<div><span>${k}</span><span>${esc(v)}</span></div>`).join('');
-  const pret = suiviPret(o), sl = $('oSuivi').firstElementChild;
-  $('oSuivi').classList.toggle('hidden', !pret);
-  if (pret) { sl.href = waLink(o, msgSuivi(o)); sl.innerHTML = WA + 'Envoyer le lien de suivi'; } else sl.removeAttribute('href');
+  $('oSuivi').classList.toggle('hidden', !suiviPret(o));
+  $('oSuivi').firstElementChild.innerHTML = WA + 'Envoyer le lien de suivi';
   drawOrderPick();
   $('oErr').textContent = '';
   $('scrim').classList.add('open'); $('osheet').classList.add('open');
@@ -3326,6 +3337,7 @@ function saveEnvoi(o, jour) {
 }
 
 $('oCancel').onclick = closeOrder;
+$('oSuivi').firstElementChild.onclick = () => { if (oCur) { haptic(); envoyerSuivi(oCur); } };
 function saveOrderStatus(o, pick, silent) {
   const maj = { statut: pick.statut, tentative: pick.tentative, appEdit: true, appEditAt: Date.now(), appEditBy: nameOf(me) };
   if (pick.livraison !== undefined) maj.livraison = pick.livraison;
@@ -4525,7 +4537,7 @@ majTaille();
     if (el.dataset.oid) {
       const o = orders.find(x => x.id === el.dataset.oid); if (!o) return null;
       return [['Ouvrir', 'ouvrir', () => openOrder(o)], ['Modifier', 'modif', () => openEdit(o)],
-        ...(o.wa ? [null, ['Appeler', 'tel', 'tel:+' + o.wa], ...(suiviPret(o) ? [['WhatsApp · Suivi', 'msg', waLink(o, msgSuivi(o))], ['Copier le lien de suivi', 'copie', () => navigator.clipboard.writeText(lienSuivi(o)).then(() => toast('Lien copié'), () => toast('Copie impossible', false))]] : []), ['WhatsApp · Livraison', 'msg', waLink(o, msgLivraison(o))], ['WhatsApp · Feedback', 'msg', waLink(o, msgFeedback(o))],
+        ...(o.wa ? [null, ['Appeler', 'tel', 'tel:+' + o.wa], ...(suiviPret(o) ? [['WhatsApp · Suivi', 'msg', () => envoyerSuivi(o)], ['Copier le lien de suivi', 'copie', () => navigator.clipboard.writeText(lienSuivi(o)).then(() => toast('Lien copié'), () => toast('Copie impossible', false))]] : []), ['WhatsApp · Livraison', 'msg', waLink(o, msgLivraison(o))], ['WhatsApp · Feedback', 'msg', waLink(o, msgFeedback(o))],
           ['Copier le numéro', 'copie', () => navigator.clipboard.writeText('+' + o.wa).then(() => toast('Numéro copié'), () => toast('Copie impossible', false))]] : [])];
     }
     const lance = k => { if (!el.querySelector('.acts')) el.click(); el.querySelector('.acts .' + k)?.click(); };
@@ -4656,20 +4668,21 @@ const glisseActive = (el, confirme) => {
 // Agent Gate : icône + sceau ; le sceau se marque selon la réponse
 const GATE = { suppr: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', sortie: '<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>', sac: '<path d="M6 8h12l-1 12H7z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
   cloche: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>', cadenas: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', envoi: '<path d="M12 19V5M6 11l6-6 6 6"/>', regle: '<path d="M12 4 3 20h18zM12 10v4M12 17v.1"/>' };
-const demander = (titre, texte, oui, { icone = 'suppr', ton = 'rouge', non = 'Annuler' } = {}) => new Promise(ok => {
+const demander = (titre, texte, oui, { icone = 'suppr', ton = 'rouge', non = 'Annuler', choix = null } = {}) => new Promise(ok => {   // choix : [[valeur, texte]…] → renvoie la valeur
   const avant = document.activeElement, a = document.createElement('div'), glisseSuppr = icone === 'suppr' && ton === 'rouge';
   a.className = 'alerte ' + ton; a.setAttribute('role', 'alertdialog'); a.setAttribute('aria-modal', 'true'); a.setAttribute('aria-label', titre);
   a.innerHTML = `<div><span class="porte"><span class="tile"><svg viewBox="0 0 24 24">${GATE[icone]}</svg></span><span class="sceau" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="q" d="M9 9.5a3 3 0 1 1 4.2 2.7c-.8.4-1.2.9-1.2 1.8M12 17v.1"/><path class="v" pathLength="1" d="M7 12.5l3.4 3.4L17 9"/><path class="x" pathLength="1" d="M8 8l8 8M16 8l-8 8"/></svg></span></span>
-    <h3>${esc(titre)}</h3><p>${esc(texte)}</p>${glisseSuppr ? `<div class="glisse-d">${glisseHtml('Glissez pour supprimer', 'Confirmé')}<button class="non">${esc(non)}</button></div>` : `<div class="deux"><button class="non">${esc(non)}</button><button class="oui">${esc(oui)}</button></div>`}</div>`;
+    <h3>${esc(titre)}</h3><p>${esc(texte)}</p>${glisseSuppr ? `<div class="glisse-d">${glisseHtml('Glissez pour supprimer', 'Confirmé')}<button class="non">${esc(non)}</button></div>` : choix ? `<div class="deux choix">${choix.map(([v, t]) => `<button class="oui" data-v="${esc(v)}" lang="${esc(v)}">${esc(t)}</button>`).join('')}<button class="non">${esc(non)}</button></div>` : `<div class="deux"><button class="non">${esc(non)}</button><button class="oui">${esc(oui)}</button></div>`}</div>`;
   let fini = false, gc = null;
   const fin = v => { if (fini) return; fini = true; document.removeEventListener('keydown', touche, true); a.classList.add('fin', v ? 'accepte' : 'refuse'); setTimeout(() => a.remove(), reduceMotion ? 0 : 380); if (avant && avant.isConnected) avant.focus({ preventScroll: true }); ok(v); };
   const touche = e => {
     e.stopPropagation();
     if (e.key === 'Escape') { e.preventDefault(); if (!gc || a.querySelector('.gc').dataset.etat === 'libre') fin(false); }
     if (gc && document.activeElement.classList.contains('gc-c')) gc(e);
-    if (e.key === 'Tab') { e.preventDefault(); a.querySelector(document.activeElement.classList.contains('non') ? '.oui' : '.non').focus(); }
+    if (e.key === 'Tab' && choix) { e.preventDefault(); const l = [...a.querySelectorAll('button')]; l[(l.indexOf(document.activeElement) + (e.shiftKey ? l.length - 1 : 1)) % l.length].focus(); }
+    else if (e.key === 'Tab') { e.preventDefault(); a.querySelector(document.activeElement.classList.contains('non') ? '.oui' : '.non').focus(); }
   };
-  a.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('button'); if (b) { haptic(); fin(b.classList.contains('oui')); } });
+  a.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('button'); if (b) { haptic(); fin(b.classList.contains('oui') && (b.dataset.v || true)); } });
   document.addEventListener('keydown', touche, true);
   document.body.appendChild(a); a.querySelector('.non').focus();
   if (glisseSuppr) gc = glisseActive(a.querySelector('.gc'), async () => { a.querySelector('.non').disabled = true; setTimeout(() => fin(true), reduceMotion ? 300 : 760); return true; });
@@ -5010,7 +5023,7 @@ const roue = (id, inp, vals, court, lu) => {
   // pas d'ouverture de la commande (ni WhatsApp) juste après un glissement
   document.addEventListener('click', e => { if (Date.now() - fini < 350 && e.target.closest('.ocard')) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
-const APP_V = 'guvae-v114';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v115';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
