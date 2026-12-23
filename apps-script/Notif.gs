@@ -600,3 +600,79 @@ function listeCouleursFeuille_(liste) {
 }
 /** Test manuel : lit le catalogue Shopify maintenant. */
 function testCatalogue() { Logger.log(JSON.stringify(catalogue_(true))); }
+
+/* ---------------- Renommer un modèle ----------------
+ * Le nom d'un modèle fait partie du nom de ses articles (« Charm · Unique ») : le stock, les commandes, les colis,
+ * les prix d'achat et la feuille changent ensemble, sinon le stock et les commandes ne se retrouvent plus.
+ * Sans effet si on le relance. Le journal d'activité garde l'ancien nom (historique). */
+function renommerModele_(ancien, nouveau, essai) {
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    const p = PropertiesService.getScriptProperties(), K = sansAccent_(ancien), pre = K + SEP_MODELE;
+    const change = a => sansAccent_(a).indexOf(pre) === 0 ? nouveau + String(a).trim().slice(String(ancien).length) : null;
+    CFG_ = null;
+    const modeles = modeles_().map(m => Object.assign({}, m));
+    let i = modeles.findIndex((m, j) => j > 0 && sansAccent_(m.nom) === K);
+    if (i < 0) i = modeles.findIndex((m, j) => j > 0 && m.nom === nouveau);
+    if (i < 0) throw new Error('Modèle « ' + ancien + ' » introuvable');
+    if (modeles.some((m, j) => j !== i && sansAccent_(m.nom) === sansAccent_(nouveau))) throw new Error('« ' + nouveau + ' » existe déjà');
+    modeles[i].nom = nouveau;
+    // l'ancien nom seul ne sert plus à reconnaître ce modèle (sinon un futur « Charm … » serait confondu avec lui)
+    modeles[i].mots = [sansAccent_(nouveau)].concat(String(modeles[i].mots || '').split(',').map(x => x.trim())).filter((x, j, l) => x && sansAccent_(x) !== K && l.indexOf(x) === j).join(', ').slice(0, 120);
+    const recle = o => { const r = {}; Object.keys(o || {}).forEach(k => { const n = change(k); r[n ? sansAccent_(n) : k] = o[k]; }); return r; };
+    let couleurs = {}; try { couleurs = JSON.parse(cfg_().couleurs || '{}') || {}; } catch (e) {}
+    couleurs = recle(couleurs); Object.keys(couleurs).forEach(k => { const n = change(couleurs[k] && couleurs[k].nom); if (n) couleurs[k] = Object.assign({}, couleurs[k], { nom: n }); });
+
+    const writes = [{ update: { name: DOC_('config/app'), fields: versChamps_({ modeles: JSON.stringify(modeles), couleurs: JSON.stringify(couleurs) }) }, updateMask: { fieldPaths: ['modeles', 'couleurs'] }, currentDocument: { exists: true } }];
+    const n = {};
+    ['stockMoves', 'orders', 'colis', 'couts'].forEach(col => {
+      n[col] = 0; let page = '';
+      do {
+        const r = appel_('get', BASE + '/' + col + '?pageSize=300' + (col === 'couts' ? '' : '&mask.fieldPaths=couleur') + (page ? '&pageToken=' + encodeURIComponent(page) : ''));
+        (r.documents || []).forEach(d => {
+          const f = depuisChamps_(d.fields || {}), a = change(f.couleur); if (!a) return;
+          n[col]++;
+          if (col === 'couts') {   // la clé du document est le nom de l'article
+            writes.push({ update: { name: DOC_('couts/' + sansAccent_(a)), fields: Object.assign({}, d.fields, versChamps_({ couleur: a })) } });
+            if (d.name !== DOC_('couts/' + sansAccent_(a))) writes.push({ delete: d.name });
+          } else writes.push({ update: { name: d.name, fields: versChamps_({ couleur: a }) }, updateMask: { fieldPaths: ['couleur'] }, currentDocument: { exists: true } });
+        });
+        page = r.nextPageToken || '';
+      } while (page);
+    });
+    if (writes.length > 480) throw new Error('Trop de documents : ' + writes.length);
+
+    const sh = SpreadsheetApp.getActive().getSheetByName(SHEET), COL = colonnes_(sh), nb = sh.getLastRow() - 1, cells = [];
+    if (nb > 0) ['modele', 'couleur'].forEach(c => {
+      if (!COL[c]) return;
+      sh.getRange(2, COL[c], nb, 1).getDisplayValues().forEach((v, j) => {
+        const x = c === 'modele' && sansAccent_(v[0]) === K ? nouveau : change(v[0]);
+        if (x) cells.push([j + 2, COL[c], x]);
+      });
+    });
+    n.feuille = cells.length;
+    if (essai) return n;
+
+    cells.forEach(c => sh.getRange(c[0], c[1]).setValue(c[2]));
+    SpreadsheetApp.flush();
+    commit_(writes);   // tout ou rien
+    CFG_ = null; cacheVider_('colisB');
+    const json = (k, f) => { const t = p.getProperty(k); if (t) p.setProperty(k, JSON.stringify(f(JSON.parse(t)))); };
+    json('shopify_dernier', recle);
+    json('catalogue_articles', l => l.map(a => change(a) || a));
+    json('catalogue_modeles', l => l.map(x => sansAccent_(x.m) === K ? Object.assign({}, x, { m: nouveau }) : x));
+    Object.keys(p.getProperties()).filter(k => k.indexOf('stockbas_' + pre) === 0).forEach(k => {
+      p.setProperty('stockbas_' + sansAccent_(change(k.slice(9))), p.getProperty(k)); p.deleteProperty(k);
+    });
+    journaliser_('Shopify', 'Modèle renommé', ancien + ' → ' + nouveau);
+    return n;
+  } finally { lock.releaseLock(); }
+}
+/** Essai : compte seulement ce qui changerait. */
+function essaiRenommerCharm() { Logger.log('Changerait : ' + JSON.stringify(renommerModele_('Charm', 'Charm Capybara', true))); }
+/** « Charm » s'appelle « Charm Capybara » sur le site (23/12/2026). */
+function renommerCharm() {
+  Logger.log('Renommé : ' + JSON.stringify(renommerModele_('Charm', 'Charm Capybara')));
+  synchroniser();                                          // feuille → commandes et pages de suivi
+  Logger.log('Catalogue : ' + JSON.stringify(catalogue_(true)));
+}
