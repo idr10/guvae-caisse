@@ -37,6 +37,9 @@ function etapeSuivi_(o, statutColis) {
   return { etape: SUIVI_ETAPES[k] || 2, alerte: k === 'UNREACHABLE' ? 'injoignable' : k === 'POSTPONED' ? 'reportee' : '' };
 }
 
+/** Nom montré à la cliente : « Charm · Unique » (produit sans couleur) → « Charm ». */
+const articleSuivi_ = c => String(c || '').split(SEP_MODELE).filter(x => x.trim() && x.trim() !== 'Unique').join(SEP_MODELE);
+
 /** Lit plusieurs documents d'un coup → { identifiant: champs }. */
 function lireDocs_(noms) {
   const out = {};
@@ -59,7 +62,7 @@ function ecrireSuivis_(commandes, statuts) {
   ids.forEach(id => {
     const o = commandes[id], e = etapeSuivi_(o, statuts[o.senditCode]);
     if (!e) return;
-    const code = suiviCode_(id), fiche = { etape: e.etape, alerte: e.alerte, couleur: String(o.couleur || ''), ville: String(o.senditVille || o.ville || '') };
+    const code = suiviCode_(id), fiche = { etape: e.etape, alerte: e.alerte, couleur: articleSuivi_(o.couleur), ville: String(o.senditVille || o.ville || '') };
     const h = md5_(JSON.stringify(fiche));
     if (o.suivi === code && o.suiviH === h) return;
     fiche.maj = Date.now();
