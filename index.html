@@ -621,8 +621,8 @@ nav button::before{background:linear-gradient(135deg,rgba(18,18,22,.95),rgba(18,
   /* Totaux */
   #totSum>.seg{display:inline-flex;width:440px;margin-right:var(--gap);vertical-align:middle}
   #pdfBtn{display:inline-flex;width:auto;padding:0 26px;vertical-align:middle}
-  .tot-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"io io" "rate rate" "snd snd" "tin tout";align-items:stretch}
-  .t-io{grid-area:io}.t-rate{grid-area:rate}.t-snd{grid-area:snd}
+  .tot-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"io io" "ben ben" "rate rate" "snd snd" "tin tout";align-items:stretch}
+  .t-io{grid-area:io}.t-ben{grid-area:ben}.t-rate{grid-area:rate}.t-snd{grid-area:snd}
   .snd-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
   .sum3{padding:20px 8px}
   .sum3 b{font-size:calc(28px*var(--tsl,1))}
@@ -1452,6 +1452,15 @@ html:not(.dark) .profile .avatar{color:#fff}
 .logo{aspect-ratio:2000/502;background:#000;-webkit-mask:url(logo-guvae.webp) center/contain no-repeat;mask:url(logo-guvae.webp) center/contain no-repeat;flex:none}
 html.dark .logo{background:#f2f2f2}.auth .logo{width:fit-content}.side-brand .logo{height:20px}
 html.dark .auth .field{background:#2c2c2e}
+/* Bénéfice */
+.t-ben{padding-bottom:16px}.t-ben .ch{align-items:flex-start}
+.bn-etat{font-size:calc(12px*var(--ts,1));font-weight:600;padding:4px 10px;border-radius:40px;background:rgba(118,118,128,.14);color:var(--muted);white-space:nowrap}.bn-etat:empty{display:none}.bn-etat.alerte-b{color:var(--out)}
+.bn-tete{padding:10px 18px 4px}.bn-tete b{display:block;font-size:calc(34px*var(--tsl,1));font-weight:600;line-height:1.15}.bn-tete small,.bn-l small,.bn-pr small{display:block;font-size:calc(12.5px*var(--ts,1));color:var(--muted);font-weight:400;line-height:1.35}
+.bn-l{margin:8px 18px 0}.bn-l>div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(118,118,128,.16);font-size:calc(15px*var(--ts,1))}.bn-l b{font-weight:600;white-space:nowrap}
+.bn-h{margin:14px 18px 2px;font-size:calc(13px*var(--ts,1));font-weight:600;color:var(--muted)}
+.bn-p{margin:0 18px}.bn-pr{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(118,118,128,.16)}.bn-pr:last-child{border:0}.bn-pr .t{flex:1;min-width:0}.bn-pr .t b{font-weight:600;font-size:calc(15px*var(--ts,1))}.bn-pr .swatch{flex:none}
+.bn-prix{flex:none;min-height:44px;padding:0 14px;display:inline-flex;align-items:center;border-radius:40px;font-size:calc(13px*var(--ts,1));font-weight:600;white-space:nowrap;color:var(--ink)}button.bn-prix{background:rgba(118,118,128,.14)}button.bn-prix.a-mettre{background:var(--ink);color:var(--card)}
+.bn-note{margin:8px 18px 0;font-size:calc(12px*var(--ts,1));color:var(--muted);line-height:1.4}.bn-note:empty{display:none}
 </style>
 </head>
 <body>
@@ -1627,6 +1636,14 @@ html.dark .auth .field{background:#2c2c2e}
           <div><span>Entrées</span><b class="num" style="color:var(--in)" id="tIn">0</b><small id="tInN"></small></div>
           <div><span>Sorties</span><b class="num" style="color:var(--out)" id="tOut">0</b><small id="tOutN"></small></div>
           <div><span>Résultat</span><b class="num" id="tNet">0</b><small>DH</small></div>
+        </div>
+        <div class="card t-ben rv">
+          <div class="ch"><div><h2>Bénéfice</h2><p id="bnSub"></p></div><span class="bn-etat" id="bnEtat"></span></div>
+          <div class="bn-tete"><b class="num" id="bnNet">—</b><small id="bnMoy"></small></div>
+          <div class="bn-l" id="bnLignes"></div>
+          <h3 class="bn-h">Par produit</h3>
+          <div class="bn-p" id="bnProd"></div>
+          <p class="bn-note" id="bnNote"></p>
         </div>
         <div class="t-rate">
           <div class="card cm cmz rv" id="rCM"><button class="cm-tete" id="rCMb" aria-expanded="false" aria-controls="rCMl">
@@ -2148,12 +2165,12 @@ A.onAuthStateChanged(auth, user => {
   unsubM = F.onSnapshot(F.query(F.collection(fs, 'orders'), F.where('livraison', '==', 'main')), snap => {
     ordersMain = snap.docs.map(d => ({ id: d.id, ...d.data() })); mergeOrders();
   }, err => console.error('orders main', err));
-  unsubX.push(F.onSnapshot(F.collection(fs, 'colis'), snap => { colis = snap.docs.map(d => ({ id: d.id, ...d.data() })); colisOk = true; renderStock(); renderSendit(); renderPay(); renderOrders(); checkPayAsk(); }, err => console.error('colis', err)));
+  unsubX.push(F.onSnapshot(F.collection(fs, 'colis'), snap => { colis = snap.docs.map(d => ({ id: d.id, ...d.data() })); colisOk = true; renderStock(); renderSendit(); renderBenefice(); renderPay(); renderOrders(); checkPayAsk(); }, err => console.error('colis', err)));
   unsubX.push(F.onSnapshot(F.query(F.collection(fs, 'stockMoves'), F.orderBy('ts', 'desc')), snap => { moves = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderStock(); }, err => console.error('stock', err)));
   unsubX.push(F.onSnapshot(F.doc(fs, 'meta', 'sendit'), d => { senditMeta = d.exists() ? d.data() : null; renderStock(); }, () => {}));
   unsubX.push(F.onSnapshot(F.doc(fs, 'meta', 'shopify'), d => { shopifyMeta = d.exists() ? d.data() : null; renderStock(); }, () => {}));
   unsubX.push(F.onSnapshot(F.doc(fs, 'meta', 'catalogue'), d => appliquerCatalogue(d.exists() ? d.data() : null), () => {}));
-  unsubX.push(F.onSnapshot(F.collection(fs, 'couts'), snap => { couts = {}; snap.docs.forEach(x => { const v = x.data(); couts[x.id] = +v.prix; }); renderStock(); }, () => {}));
+  unsubX.push(F.onSnapshot(F.collection(fs, 'couts'), snap => { couts = {}; snap.docs.forEach(x => { const v = x.data(); couts[x.id] = +v.prix; }); renderStock(); renderBenefice(); }, () => {}));
   unsubX.push(F.onSnapshot(F.doc(fs, 'meta', 'villes'), d => { try { villes = d.exists() ? JSON.parse(d.data().liste || '[]') : []; } catch { villes = []; } }, () => {}));
 });
 
@@ -2549,8 +2566,60 @@ function renderSendit() {
 }
 ['sdFrom', 'sdTo'].forEach(id => $(id).addEventListener('change', renderSendit));
 $('sdToggle').onclick = () => { haptic(); const h = $('sdList').classList.toggle('hidden'); $('sdToggle').textContent = h ? 'Voir les colis livrés' : 'Masquer les colis'; };
+// ---------- bénéfice : ventes livrées − achat − SENDIT − ADS − autres sorties ----------
+/** Un colis livré = un sac sorti (même règle que le stock). Les commandes livrées à la main s'ajoutent. « Marchandise » n'est pas retirée : l'achat est déjà compté sac par sac. */
+function calculBenefice(ym) {
+  const debut = ops.reduce((m, o) => o.date && o.date < m ? o.date : m, '9999');   // avant le début de la caisse, ADS et dépenses sont inconnus
+  const dans = j => j >= debut && (!ym || j.startsWith(ym)), tel9 = t => String(t || '').replace(/\D/g, '').slice(-9);
+  const parTel = {}; orders.forEach(o => { const t = tel9(o.tel); if (t.length === 9 && o.livraison !== 'main') (parTel[t] = parTel[t] || []).push(o); });
+  const prod = {}, pris = new Set(), b = { ventes: 0, achat: 0, frais: 0, n: 0, echanges: 0, sansFrais: 0, debut };
+  const vend = (couleur, q, montant, frais) => {
+    const k = keyOf(couleur), x = prod[k] = prod[k] || { k, nom: couleur ? cap(couleur) : '', n: 0, ventes: 0, frais: 0, prix: new Set() };
+    x.n += q; x.ventes += montant; x.frais += frais; if (montant > 0) x.prix.add(Math.round(montant / q * 100) / 100);
+    b.n += q; b.ventes += montant; b.frais += frais;
+  };
+  const jours = new Set();
+  colis.forEach(c => {
+    if (!estLivre(c) || !livTs(c)) return;
+    // la commande du colis : même téléphone, passée avant lui (1 jour de marge), la plus récente
+    const o = (parTel[c.tel9] || []).filter(o => !pris.has(o.id) && (+o.ts || 0) <= (+c.ts || 0) + 864e5).sort((x, y) => (+y.ts || 0) - (+x.ts || 0))[0]; if (o) pris.add(o.id);
+    if (!dans(isoDay(livTs(c)))) return;
+    const couleur = c.couleur || (o && o.couleur) || '', q = o && keyOf(o.couleur) === keyOf(couleur) ? Math.max(1, +o.qte || 1) : 1, m = +c.montant || 0;
+    jours.add(payDateOf(c)); if (m <= 0) b.echanges++; if (c.frais == null) b.sansFrais++;
+    vend(couleur, q, m, +c.frais || 0);
+  });
+  b.frais += jours.size * FRAIS_VIREMENT;
+  orders.forEach(o => { if (o.livraison === 'main' && norm(o.statut).trim() === 'livre' && o.ts && dans(isoDay(+o.ts))) vend(o.couleur || '', Math.max(1, +o.qte || 1), +o.prix || 0, 0); });
+  b.prod = Object.values(prod).sort((x, y) => y.n - x.n);
+  // prix d'achat propre à chaque produit ; égal à un prix de vente = sans doute saisi par erreur
+  b.prod.forEach(x => { const c = x.k ? couts[x.k] : undefined; x.cout = c >= 0 ? c : null; x.doute = c > 0 && x.prix.has(c); });
+  const surs = b.prod.filter(x => x.k && !modeleOf(x.nom) && x.cout != null && !x.doute), ns = surs.reduce((t, x) => t + x.n, 0);
+  b.prod.forEach(x => { if (!x.k && ns) { x.cout = surs.reduce((t, y) => t + y.cout * y.n, 0) / ns; x.estime = true; } });   // couleur jamais notée : prix moyen
+  b.manque = b.prod.filter(x => x.cout == null || x.doute);
+  b.achat = b.prod.reduce((t, x) => t + (x.cout || 0) * x.n, 0);
+  const { t } = totalsOf(ops.filter(o => o.date && dans(o.date))); b.ads = t.ads[0]; b.autres = t.autreOut[0];
+  b.net = b.manque.length ? null : b.ventes - b.achat - b.frais - b.ads - b.autres;
+  return b;
+}
+function renderBenefice() {
+  if (!$('bnNet')) return;
+  const ym = tPeriod === 'month' ? monthKey(0) : tPeriod === 'prev' ? monthKey(-1) : null, b = calculBenefice(ym), jour = d => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+  const partiel = b.debut !== '9999' && (!ym || (b.debut.startsWith(ym) && b.debut.slice(8) !== '01'));
+  $('bnSub').textContent = partiel ? `Depuis le ${jour(b.debut)}, début de la caisse` : cap(monthName(ym || monthKey(0)));
+  $('bnEtat').textContent = b.net == null && b.n ? 'Incomplet' : ym === monthKey(0) ? 'Provisoire' : ''; $('bnEtat').className = 'bn-etat' + (b.net == null && b.n ? ' alerte-b' : '');
+  $('bnNet').textContent = b.net == null || !b.n ? '—' : signed(Math.round(b.net)) + ' DH';
+  $('bnNet').style.color = b.net == null || !b.n ? '' : b.net < 0 ? 'var(--out)' : 'var(--in)';
+  $('bnMoy').textContent = !b.n ? 'Aucune vente livrée' : b.net == null ? 'Mettez le bon prix d’achat ci-dessous pour voir le bénéfice.' : `${signed(Math.round(b.net / b.n))} DH par sac · ${b.n} sac${b.n > 1 ? 's' : ''} livré${b.n > 1 ? 's' : ''}`;
+  const L = (nom, v, plus, sous) => `<div><span>${nom}${sous ? `<small>${sous}</small>` : ''}</span><b class="num">${v == null ? '—' : (plus || !v ? '' : '−') + fmt(Math.round(v)) + ' DH'}</b></div>`;
+  $('bnLignes').innerHTML = L('Ventes livrées', b.ventes, true) + L('Achat des sacs vendus', b.manque.length ? null : b.achat) + L('Frais SENDIT', b.frais) + L('ADS', b.ads, false, b.n && b.ads ? `${fmt(Math.round(b.ads / b.n))} DH par sac` : '') + L('Autres sorties', b.autres);
+  $('bnProd').innerHTML = b.prod.length ? b.prod.map(x => {
+    const bon = x.cout != null && !x.doute, marge = bon ? (x.ventes - x.frais) / x.n - x.cout : 0;
+    return `<div class="bn-pr"><span class="swatch" style="background:${x.k ? swatchOf(x.nom) : 'var(--muted)'}"></span><div class="t"><b>${esc(x.nom || 'Couleur non notée')}</b><small>${x.n} vendu${x.n > 1 ? 's' : ''}${bon ? ` · ${signed(Math.round(marge))} DH par sac avant ADS` : x.doute ? ' · achat = prix de vente ?' : x.k ? ' · prix d’achat manquant' : ''}</small></div>
+      ${x.k ? `<button class="bn-prix press${bon ? '' : ' a-mettre'}" data-cout="${esc(x.nom)}" aria-label="Prix d’achat ${esc(x.nom)}">${bon ? 'Achat ' + fmt(x.cout) + ' DH' : x.doute ? 'Corriger ' + fmt(x.cout) + ' DH' : 'Mettre le prix'}</button>` : `<span class="bn-prix">${x.estime ? '≈ ' + fmt(Math.round(x.cout)) + ' DH' : '—'}</span>`}</div>`; }).join('') : EMPTY('Aucune vente', 'Rien de livré sur cette période.');
+  $('bnNote').textContent = [ym === monthKey(0) ? 'Le mois n’est pas fini : le chiffre change avec les livraisons et les ADS notées.' : '', b.prod.some(x => !x.k) ? 'Couleur non notée : prix d’achat moyen.' : '', b.echanges ? `${b.echanges} colis à 0 DH ou remboursé${b.echanges > 1 ? 's' : ''} : le sac est compté comme sorti.` : '', b.sansFrais ? `Frais SENDIT pas encore reçus pour ${b.sansFrais} colis.` : ''].filter(Boolean).join(' ');
+}
 function renderTotals(fresh) {
-  renderSendit();
+  renderSendit(); renderBenefice();
   const ym = tPeriod === 'month' ? monthKey(0) : tPeriod === 'prev' ? monthKey(-1) : null;
   const list = ym ? inMonth(ops, ym) : ops;
   $('totSub').textContent = ym ? cap(monthName(ym)) : 'Depuis le début';
@@ -3662,7 +3731,7 @@ function setCout(couleur, prix, log = true) {
   F.setDoc(F.doc(fs, 'couts', keyOf(couleur)), { couleur, prix, ts: Date.now(), user: nameOf(me) })
     .catch(err => toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Prix non enregistré', false));
   if (log) journal('Prix d’achat', `${couleur} : ${fmt(prix)} DH/sac`);
-  renderStock();
+  renderStock(); renderBenefice();
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-cout]'); if (!b) return;
@@ -4911,7 +4980,7 @@ const roue = (id, inp, vals, court, lu) => {
   // pas d'ouverture de la commande (ni WhatsApp) juste après un glissement
   document.addEventListener('click', e => { if (Date.now() - fini < 350 && e.target.closest('.ocard')) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
-const APP_V = 'guvae-v110';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v111';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
