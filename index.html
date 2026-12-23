@@ -2597,7 +2597,10 @@ function calculBenefice(ym) {
   b.prod.forEach(x => { if (!x.k && ns) { x.cout = surs.reduce((t, y) => t + y.cout * y.n, 0) / ns; x.estime = true; } });   // couleur jamais notée : prix moyen
   b.manque = b.prod.filter(x => x.cout == null || x.doute);
   b.achat = b.prod.reduce((t, x) => t + (x.cout || 0) * x.n, 0);
-  const { t } = totalsOf(ops.filter(o => o.date && dans(o.date))); b.ads = t.ads[0]; b.autres = t.autreOut[0];
+  // le prix d'achat d'un sac comprend tout (cuir, travail, carton, sérigraphie) : cette marchandise n'est pas retirée une 2e fois, même notée dans « Autre »
+  const l = ops.filter(o => o.date && dans(o.date)), { t } = totalsOf(l);
+  b.dejaCompte = l.filter(o => categoryOf(o) === 'autreOut' && /\b(jeld|cuir|charme?s?|cartons?|serigraphie|marchandise|sal3a)\b/.test(norm(o.motif))).reduce((x, o) => x + (+o.montant || 0), 0);
+  b.ads = t.ads[0]; b.autres = t.autreOut[0] - b.dejaCompte;
   b.net = b.manque.length ? null : b.ventes - b.achat - b.frais - b.ads - b.autres;
   return b;
 }
@@ -2616,7 +2619,7 @@ function renderBenefice() {
     const bon = x.cout != null && !x.doute, marge = bon ? (x.ventes - x.frais) / x.n - x.cout : 0;
     return `<div class="bn-pr"><span class="swatch" style="background:${x.k ? swatchOf(x.nom) : 'var(--muted)'}"></span><div class="t"><b>${esc(x.nom || 'Couleur non notée')}</b><small>${x.n} vendu${x.n > 1 ? 's' : ''}${bon ? ` · ${signed(Math.round(marge))} DH par sac avant ADS` : x.doute ? ' · achat = prix de vente ?' : x.k ? ' · prix d’achat manquant' : ''}</small></div>
       ${x.k ? `<button class="bn-prix press${bon ? '' : ' a-mettre'}" data-cout="${esc(x.nom)}" aria-label="Prix d’achat ${esc(x.nom)}">${bon ? 'Achat ' + fmt(x.cout) + ' DH' : x.doute ? 'Corriger ' + fmt(x.cout) + ' DH' : 'Mettre le prix'}</button>` : `<span class="bn-prix">${x.estime ? '≈ ' + fmt(Math.round(x.cout)) + ' DH' : '—'}</span>`}</div>`; }).join('') : EMPTY('Aucune vente', 'Rien de livré sur cette période.');
-  $('bnNote').textContent = [ym === monthKey(0) ? 'Le mois n’est pas fini : le chiffre change avec les livraisons et les ADS notées.' : '', b.prod.some(x => !x.k) ? 'Couleur non notée : prix d’achat moyen.' : '', b.echanges ? `${b.echanges} colis à 0 DH ou remboursé${b.echanges > 1 ? 's' : ''} : le sac est compté comme sorti.` : '', b.sansFrais ? `Frais SENDIT pas encore reçus pour ${b.sansFrais} colis.` : ''].filter(Boolean).join(' ');
+  $('bnNote').textContent = [ym === monthKey(0) ? 'Le mois n’est pas fini : le chiffre change avec les livraisons et les ADS notées.' : '', b.prod.some(x => !x.k) ? 'Couleur non notée : prix d’achat moyen.' : '', b.dejaCompte ? `Marchandise notée dans « Autre » (${fmt(b.dejaCompte)} DH) : pas retirée ici, elle est déjà dans le prix d’achat.` : '', b.echanges ? `${b.echanges} colis à 0 DH ou remboursé${b.echanges > 1 ? 's' : ''} : le sac est compté comme sorti.` : '', b.sansFrais ? `Frais SENDIT pas encore reçus pour ${b.sansFrais} colis.` : ''].filter(Boolean).join(' ');
 }
 function renderTotals(fresh) {
   renderSendit(); renderBenefice();
@@ -4980,7 +4983,7 @@ const roue = (id, inp, vals, court, lu) => {
   // pas d'ouverture de la commande (ni WhatsApp) juste après un glissement
   document.addEventListener('click', e => { if (Date.now() - fini < 350 && e.target.closest('.ocard')) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
-const APP_V = 'guvae-v111';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v112';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
