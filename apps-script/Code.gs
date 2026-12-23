@@ -177,8 +177,12 @@ function synchroniser() {
       }
       writes.push({ update: { name: docName_(r.id), fields: versChamps_(champs) }, updateMask: { fieldPaths: Object.keys(champs) } });
     });
-    Object.keys(existants).forEach(id => { if (!vus[id]) writes.push({ delete: docName_(id) }); });
+    const disparues = Object.keys(existants).filter(id => !vus[id]);
+    disparues.forEach(id => writes.push({ delete: docName_(id) }));
     for (let i = 0; i < writes.length; i += 400) commit_(writes.slice(i, i + 400));
+    // Page de suivi des clientes (guvae.com)
+    suivre_(writes.filter(w => w.update).map(w => w.update.name.split('/').pop()));
+    oublierSuivis_(disparues);
     const h = {}; rows.forEach(r => { const ex = existants[r.id]; h[r.id] = ex && ex.appEdit ? ex.h : r.h; });
     cacheEcrire_('orders', h);
     props.setProperty('hash', empreinte);

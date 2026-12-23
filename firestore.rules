@@ -40,6 +40,11 @@ service cloud.firestore {
         && request.resource.data.couleur is string && request.resource.data.couleur.size() <= 40
         && (!('recu' in request.resource.data) || request.resource.data.recu is bool);
     }
+    // Page de suivi des clientes (guvae.com) : on lit une fiche si on connaît son code ; impossible de lister.
+    // Fiches ecrites par le script : etape, alerte, couleur, ville, date. Aucune donnee personnelle.
+    match /suivi/{code} {
+      allow get: if true;
+    }
     // Mouvements de stock (ajouts / corrections) : on ajoute, on ne modifie pas et on ne supprime pas.
     match /stockMoves/{id} {
       allow read: if autorise();

@@ -207,6 +207,16 @@ function statutsCommandes_(colis, codes) {
     });
   }
   for (let i = 0; i < writes.length; i += 400) commit_(writes.slice(i, i + 400));
+  // Page de suivi des clientes : le colis a bougé
+  if (codes && suiviActif_()) {
+    try {
+      const l = {}, statuts = {};
+      writes.forEach(w => { const d = docs.find(x => x.name === w.update.name); d.fields = Object.assign({}, d.fields, w.update.fields); });
+      docs.forEach(d => l[d.name.split('/').pop()] = depuisChamps_(d.fields || {}));
+      colis.forEach(c => { if (c && c.code) statuts[c.code] = c.status; });
+      ecrireSuivis_(l, statuts);
+    } catch (e) { Logger.log('Suivi : ' + e); }
+  }
   return { maj: writes.some(w => w.updateMask.fieldPaths.indexOf('statut') >= 0), noms };
 }
 
@@ -430,6 +440,7 @@ function supprimerCommande_(corps, u) {
     }
     // 3) L'application
     commit_([{ delete: docName_(id) }]);
+    oublierSuivis_([id]);
     cacheVider_('orders');
     PropertiesService.getScriptProperties().deleteProperty('hash');
   } finally { lock.releaseLock(); }
@@ -640,6 +651,7 @@ function creerColis_(corps, u) {
   commit_([{ update: { name: 'projects/' + PROJECT + '/databases/(default)/documents/orders/' + id,
     fields: versChamps_({ senditCode: code, senditVille: ville, senditAt: Date.now(), senditPar: String(u.email).split('@')[0] }) },
     updateMask: { fieldPaths: ['senditCode', 'senditVille', 'senditAt', 'senditPar'] } }]);
+  suivre_([id], { statut: 'Confirmé' });   // le lien de suivi est prêt tout de suite (l'app confirme juste après)
   // Ville écrite aussi dans la feuille (colonne « Ville »)
   try {
     const sh = SpreadsheetApp.getActive().getSheetByName(SHEET), COL = colonnes_(sh);

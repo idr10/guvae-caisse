@@ -1461,6 +1461,8 @@ html.dark .auth .field{background:#2c2c2e}
 .bn-p{margin:0 18px}.bn-pr{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(118,118,128,.16)}.bn-pr:last-child{border:0}.bn-pr .t{flex:1;min-width:0}.bn-pr .t b{font-weight:600;font-size:calc(15px*var(--ts,1))}.bn-pr .swatch{flex:none}
 .bn-prix{flex:none;min-height:44px;padding:0 14px;display:inline-flex;align-items:center;border-radius:40px;font-size:calc(13px*var(--ts,1));font-weight:600;white-space:nowrap;color:var(--ink)}button.bn-prix{background:rgba(118,118,128,.14)}button.bn-prix.a-mettre{background:var(--ink);color:var(--card)}
 .bn-note{margin:8px 18px 0;font-size:calc(12px*var(--ts,1));color:var(--muted);line-height:1.4}.bn-note:empty{display:none}
+.ocard .oact.trois{grid-template-columns:auto 1fr 1fr 1fr;gap:6px}
+@media (max-width:389px){.oact.trois .wa svg{display:none}}
 </style>
 </head>
 <body>
@@ -2670,6 +2672,26 @@ const msgFeedback = o => `السلام لالة ${o.nom} 🌸
 عافاك عطينا رأيك فيه، وإلا قدرتي صيفطي لينا تصويرة 📸
 الرأي ديالك كيهمنا بزاف،
 شكراً على ثقتك فينا 🙏`;
+const lienSuivi = o => 'https://guvae.com/pages/suivi?c=' + encodeURIComponent(o.suivi);
+const msgSuivi = o => `السلام لالة ${o.nom} 🌸 معاك سلمى من Guvae.
+الطلبية ديالك تأكدات 👜🤍
+
+من هاد الرابط تقدري تشوفي فين وصلات الطلبية ديالك فأي وقت:
+${lienSuivi(o)}
+
+شكراً على ثقتك فينا 🙏`;
+// Le lien existe quand le script a créé la fiche ; inutile une fois la commande livrée ou annulée
+const suiviPret = o => !!(o.wa && o.suivi && stLabel(o.statut) === 'Confirmé' && !colis.some(c => c.code === o.senditCode && estLivre(c)));
+// Juste après la confirmation : on propose d'envoyer le lien (attend la fiche quelques secondes, sinon le bouton reste sur la carte)
+function proposerSuivi(id) {
+  const fin = Date.now() + 12e3, t = setInterval(async () => {
+    const o = orders.find(x => x.id === id);
+    if (Date.now() > fin) { clearInterval(t); return; }
+    if (!o || !suiviPret(o) || document.querySelector('.sheet.open,.alerte')) return;
+    clearInterval(t);
+    if (await demander('Envoyer le lien de suivi ?', `${o.nom || 'La cliente'} pourra voir où en est sa commande.`, 'WhatsApp', { icone: 'envoi', ton: 'noir', non: 'Plus tard' })) window.open(waLink(o, msgSuivi(o)), '_blank', 'noopener');
+  }, 400);
+}
 const WA = '<svg viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1-.5-1.5-1-2-2l1-1-1-2z"/></svg>';
 const PHONE = '<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>';
 
@@ -3184,8 +3206,9 @@ function orderCard(o) {
       <div class="o2">${[o.ville, qteTxt(o) + o.couleur, o.prix ? fmt(o.prix) + ' DH' : ''].filter(Boolean).map(esc).join(' · ')}</div></div>
       <span class="spill ${stClass(o.statut)}">${esc(stLabel(o.statut))}</span></div>
     <div class="o3"><span>${esc(o.date || '')}</span>${envoiTag(o)}${sync}${o.senditCode ? colisBadge(o.senditCode) : ''}</div>
-    ${o.wa ? `<div class="oact">
+    ${o.wa ? `<div class="oact${suiviPret(o) ? ' trois' : ''}">
       <a class="call" href="tel:+${o.wa}" aria-label="Appeler">${PHONE}</a>
+      ${suiviPret(o) ? `<a class="wa" href="${esc(waLink(o, msgSuivi(o)))}" target="_blank" rel="noopener">${WA}Suivi</a>` : ''}
       <a class="wa" href="${waLink(o, msgLivraison(o))}" target="_blank" rel="noopener">${WA}Livraison</a>
       <a class="wa" href="${waLink(o, msgFeedback(o))}" target="_blank" rel="noopener">${WA}Feedback</a></div>` : ''}
   </div>`;
@@ -3302,9 +3325,9 @@ $('oCancel').onclick = closeOrder;
 function saveOrderStatus(o, pick, silent) {
   const maj = { statut: pick.statut, tentative: pick.tentative, appEdit: true, appEditAt: Date.now(), appEditBy: nameOf(me) };
   if (pick.livraison !== undefined) maj.livraison = pick.livraison;
-  const main = (pick.livraison ?? o.livraison) === 'main';
+  const main = (pick.livraison ?? o.livraison) === 'main', avantSt = stLabel(o.statut);
   return F.updateDoc(F.doc(fs, 'orders', o.id), maj)
-    .then(() => { pingSheet(); if (main) callScript({ action: 'stock' }); if (!silent) toast('Statut mis à jour');
+    .then(() => { pingSheet(); if (pick.statut === 'Confirmé' && avantSt !== 'Confirmé') proposerSuivi(o.id); if (main) callScript({ action: 'stock' }); if (!silent) toast('Statut mis à jour');
       if (stLabel(o.statut) !== pick.statut) journal('Statut commande', `${o.nom || 'Commande'} : ${stLabel(o.statut)} → ${pick.statut}${main ? ' (livrée à la main)' : ''}`); })
     .catch(err => toast(err.code === 'permission-denied' ? 'Accès refusé par le serveur' : 'Erreur d’enregistrement', false));
 }
@@ -4498,7 +4521,7 @@ majTaille();
     if (el.dataset.oid) {
       const o = orders.find(x => x.id === el.dataset.oid); if (!o) return null;
       return [['Ouvrir', 'ouvrir', () => openOrder(o)], ['Modifier', 'modif', () => openEdit(o)],
-        ...(o.wa ? [null, ['Appeler', 'tel', 'tel:+' + o.wa], ['WhatsApp · Livraison', 'msg', waLink(o, msgLivraison(o))], ['WhatsApp · Feedback', 'msg', waLink(o, msgFeedback(o))],
+        ...(o.wa ? [null, ['Appeler', 'tel', 'tel:+' + o.wa], ...(suiviPret(o) ? [['WhatsApp · Suivi', 'msg', waLink(o, msgSuivi(o))], ['Copier le lien de suivi', 'copie', () => navigator.clipboard.writeText(lienSuivi(o)).then(() => toast('Lien copié'), () => toast('Copie impossible', false))]] : []), ['WhatsApp · Livraison', 'msg', waLink(o, msgLivraison(o))], ['WhatsApp · Feedback', 'msg', waLink(o, msgFeedback(o))],
           ['Copier le numéro', 'copie', () => navigator.clipboard.writeText('+' + o.wa).then(() => toast('Numéro copié'), () => toast('Copie impossible', false))]] : [])];
     }
     const lance = k => { if (!el.querySelector('.acts')) el.click(); el.querySelector('.acts .' + k)?.click(); };
@@ -4983,7 +5006,7 @@ const roue = (id, inp, vals, court, lu) => {
   // pas d'ouverture de la commande (ni WhatsApp) juste après un glissement
   document.addEventListener('click', e => { if (Date.now() - fini < 350 && e.target.closest('.ocard')) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
-const APP_V = 'guvae-v112';                              // = nom du cache dans sw.js (à changer ensemble)
+const APP_V = 'guvae-v113';                              // = nom du cache dans sw.js (à changer ensemble)
 async function verifierVersion() {
   try {
     const txt = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text();
